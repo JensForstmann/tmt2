@@ -29,8 +29,14 @@ export const createWebSocket = (options?: Options) => {
 		'NEW'
 	);
 
+	const rejectPendingRequests = (reason: string) => {
+		requests.forEach((request) => request.reject(reason));
+		requests.clear();
+	};
+
 	const onClose = () => {
 		setState('CLOSED');
+		rejectPendingRequests('WebSocket connection closed');
 		if (options?.autoReconnect) {
 			setTimeout(() => reconnect(), 5_000);
 		}
@@ -43,6 +49,8 @@ export const createWebSocket = (options?: Options) => {
 			ws.onopen = null;
 			ws.onmessage = null;
 			ws.close();
+			// handlers are detached, so onClose will not run for the old connection
+			rejectPendingRequests('WebSocket is reconnecting');
 		}
 		setState('CONNECTING');
 		const newWs = new WebSocket(`${WS_HOST}/ws`);
@@ -85,6 +93,7 @@ export const createWebSocket = (options?: Options) => {
 		return new Promise((resolve, reject) => {
 			if (!ws || state() !== 'OPEN') {
 				reject('WebSocket is not ready');
+				return;
 			}
 			const message = {
 				type: 'REQUEST',
@@ -95,7 +104,12 @@ export const createWebSocket = (options?: Options) => {
 				resolve: resolve,
 				reject: reject,
 			});
-			ws?.send(JSON.stringify(message));
+			try {
+				ws.send(JSON.stringify(message));
+			} catch (err) {
+				requests.delete(message.msgId);
+				reject(err + '');
+			}
 		});
 	};
 

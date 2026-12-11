@@ -1,7 +1,8 @@
 import { useParams, useSearchParams } from '@solidjs/router';
-import { Component, createEffect, For, Show } from 'solid-js';
+import { Component, createEffect, createSignal, For, Show } from 'solid-js';
 import { connectionState, fetchMatch, fetchMatchEvents, globalStore } from '../App';
 import { Chat } from '../components/Chat';
+import { ErrorComponent } from '../components/ErrorComponent';
 import { MatchGameServerCard } from '../components/GameServerCard';
 import { Loader } from '../components/Loader';
 import { LogViewer } from '../components/LogViewer';
@@ -20,6 +21,7 @@ export const MatchPage: Component = () => {
 	const match = () => globalStore.matches?.find((m) => m.data.id === params.id)?.data;
 	const logEvents = () => globalStore.matches?.find((m) => m.data.id === params.id)?.logEvents;
 	const chatEvents = () => globalStore.matches?.find((m) => m.data.id === params.id)?.chatEvents;
+	const [errorMessage, setErrorMessage] = createSignal('');
 
 	createEffect(async () => {
 		const state = connectionState();
@@ -31,39 +33,44 @@ export const MatchPage: Component = () => {
 			return;
 		}
 		if (!m && params.id) {
-			fetchMatch(params.id, s);
+			setErrorMessage('');
+			fetchMatch(params.id, s).catch((err) => setErrorMessage(err + ''));
 			return;
 		}
 		if (!l && params.id) {
-			fetchMatchEvents(params.id);
+			setErrorMessage('');
+			fetchMatchEvents(params.id).catch((err) => setErrorMessage(err + ''));
 		}
 	});
 
 	return (
-		<Show when={match()} fallback={<Loader />}>
-			{(match) => (
-				<div class="space-y-5">
-					<Show when={!match().isLive}>
-						<NotLiveCard match={match()} />
-					</Show>
-					<Show when={match().isLive && match().needsAttentionSince !== null}>
-						<NeedsAttentionCard match={match()} />
-					</Show>
-					<MatchCard match={match()} />
-					<For each={match().matchMaps}>
-						{(map, i) => <MatchMapCard match={match()} map={map} mapIndex={i()} />}
-					</For>
-					<MatchGameServerCard match={match()} />
-					<PlayerListCard match={match()} />
-					<Show when={chatEvents()}>
-						<Chat matchId={match().id} messages={chatEvents()!} secret={secret()} />
-					</Show>
-					<Show when={logEvents()}>
-						<LogViewer logs={logEvents()!} />
-					</Show>
-					<Rcon match={match()} />
-				</div>
-			)}
-		</Show>
+		<>
+			<ErrorComponent errorMessage={errorMessage()} />
+			<Show when={match()} fallback={<Loader />}>
+				{(match) => (
+					<div class="space-y-5">
+						<Show when={!match().isLive}>
+							<NotLiveCard match={match()} />
+						</Show>
+						<Show when={match().isLive && match().needsAttentionSince !== null}>
+							<NeedsAttentionCard match={match()} />
+						</Show>
+						<MatchCard match={match()} />
+						<For each={match().matchMaps}>
+							{(map, i) => <MatchMapCard match={match()} map={map} mapIndex={i()} />}
+						</For>
+						<MatchGameServerCard match={match()} />
+						<PlayerListCard match={match()} />
+						<Show when={chatEvents()}>
+							<Chat matchId={match().id} messages={chatEvents()!} secret={secret()} />
+						</Show>
+						<Show when={logEvents()}>
+							<LogViewer logs={logEvents()!} />
+						</Show>
+						<Rcon match={match()} />
+					</div>
+				)}
+			</Show>
+		</>
 	);
 };
