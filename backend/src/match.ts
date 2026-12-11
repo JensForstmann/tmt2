@@ -1207,18 +1207,9 @@ export const onElectionFinished = async (match: Match) => {
 	}
 };
 
-const restartElection = async (match: Match) => {
-	match.log('Restart election');
-	match.data.state = 'ELECTION';
-	match.data.election = Election.create(match.data.mapPool, match.data.electionSteps);
-	match.data.matchMaps = [];
-	match.data.currentMap = 0;
-	await Election.auto(match);
-};
-
 const loopMatch = async (match: Match) => {
 	match.log('Loop mode is set, restart match');
-	await restartElection(match);
+	await Election.restart(match);
 	sleep(1000).then(() => {
 		// delay, because there might still be events left
 		match.log('Clear player list & player stats');
@@ -1374,7 +1365,7 @@ export const update = async (match: Match, dto: IMatchUpdateDto) => {
 	}
 
 	if (dto._restartElection) {
-		await restartElection(match);
+		await Election.restart(match);
 	}
 
 	if (dto._execRconCommandsInit) {

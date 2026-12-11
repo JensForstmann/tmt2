@@ -559,11 +559,7 @@ const onRestartCommand: commands.CommandHandler = async (e) => {
 		match.data.election.currentRestart.teamB = false;
 
 		try {
-			match.log('Restart election process');
-			match.data.election = create(match.data.mapPool, match.data.electionSteps);
-			match.data.matchMaps = [];
-			await Match.say(match, `ELECTION PROCESS RESTARTED`);
-			await sayWhatIsUp(match);
+			await restart(match);
 		} catch (err) {
 			match.log(`Error restarting the election process: ${err}`);
 			await Match.say(match, `${colors.red}ERROR RESTARTING THE ELECTION${colors.white}`);
@@ -606,6 +602,32 @@ const next = async (match: Match.Match) => {
 	}
 	MatchService.scheduleSave(match);
 	await auto(match);
+};
+
+/**
+ * Restart the election process from scratch: drops all elected maps (also from the database),
+ * sets the match back to the ELECTION state and executes automatic steps.
+ * Used when both teams agree via chat command and when triggered via the HTTP API.
+ * @throws if the election configuration (map pool & election steps) is invalid
+ */
+export const restart = async (match: Match.Match) => {
+	// create first: throws on an invalid configuration before anything is changed
+	const election = create(match.data.mapPool, match.data.electionSteps);
+
+	match.log('Restart election');
+	match.data.state = 'ELECTION';
+	match.data.election = election;
+	match.data.matchMaps = [];
+	match.data.currentMap = 0;
+	MatchMap.deleteMatchMapsFromDb(match.data.id, 0);
+	// save right away, so the stored election state matches the deleted maps
+	await MatchService.save(match.data);
+
+	await Match.say(match, `ELECTION PROCESS RESTARTED`);
+	await auto(match);
+	if (match.data.election.state !== 'FINISHED') {
+		await sayWhatIsUp(match);
+	}
 };
 
 export const auto = async (match: Match.Match) => {

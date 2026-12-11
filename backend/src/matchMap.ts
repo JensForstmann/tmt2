@@ -757,6 +757,17 @@ export const matchMapFromDb = (
 	};
 };
 
+/**
+ * Delete the match maps with an index >= fromIndex. Must be called whenever match maps are
+ * removed from match.data.matchMaps, because saving only inserts/updates rows.
+ * Player stats & player events of these maps are deleted by ON DELETE CASCADE.
+ */
+export const deleteMatchMapsFromDb = (matchId: string, fromIndex: number) => {
+	db.prepare<{ matchId: string; fromIndex: number }>(
+		'DELETE FROM matchMap WHERE matchId = :matchId AND "index" >= :fromIndex'
+	).run({ matchId: matchId, fromIndex: fromIndex });
+};
+
 export const saveMatchMapToDb = (matchId: string, matchMap: IMatchMap, index: number) => {
 	db.prepare<TDbMatchMap>(
 		`INSERT INTO matchMap (
