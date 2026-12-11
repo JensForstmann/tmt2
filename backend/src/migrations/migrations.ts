@@ -1,6 +1,7 @@
 import { basename, extname } from 'node:path';
 import { db } from '../database';
 import { migration001 } from './001';
+import { migration002 } from './002';
 
 type TDbMigration = {
 	file: string;
@@ -28,4 +29,5 @@ export const runMigrations = () => {
         ) STRICT`
 	).run();
 	migration001();
+	migration002();
 };

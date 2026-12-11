@@ -2,6 +2,7 @@ import { ValidateError } from '@tsoa/runtime';
 import { generate as shortUuid } from 'short-uuid';
 import { COMMIT_SHA, IMAGE_BUILD_TIMESTAMP, TMT_LOG_ADDRESS, VERSION } from '.';
 import {
+	IElection,
 	IElectionStep,
 	IGameServer,
 	IMatch,
@@ -1407,6 +1408,8 @@ export type TDbMatch = {
 	teamBAdvantage: number;
 	teamBPlayerSteamIds64: string;
 	electionSteps: string;
+	/** JSON of IElection, null for matches saved before migration 002 */
+	election: string | null;
 	gameServerIp: string;
 	gameServerPort: number;
 	gameServerRconPassword: string;
@@ -1445,6 +1448,7 @@ const matchToDb = (match: IMatch): TDbMatch => {
 		teamBAdvantage: match.teamB.advantage,
 		teamBPlayerSteamIds64: JSON.stringify(match.teamB.playerSteamIds64),
 		electionSteps: JSON.stringify(match.electionSteps),
+		election: JSON.stringify(match.election),
 		gameServerIp: match.gameServer.ip,
 		gameServerPort: match.gameServer.port,
 		gameServerRconPassword: match.gameServer.rconPassword,
@@ -1477,9 +1481,30 @@ export const matchFromDb = (
 ): IMatch => {
 	const mapPool = JSON.parse(dbMatch.mapPool) as string[];
 	const electionSteps = JSON.parse(dbMatch.electionSteps) as IElectionStep[];
+	const state = dbMatch.state as TMatchState;
+	let matchMaps = dbMatchMaps.map((dbMatchMap) =>
+		MatchMap.matchMapFromDb(
+			dbMatchMap,
+			dbMatchPlayerStats.filter((x) => x.mapIndex === dbMatchMap.index)
+		)
+	);
+	let election: IElection;
+	if (dbMatch.election !== null) {
+		election = JSON.parse(dbMatch.election) as IElection;
+	} else {
+		// saved before the election state was persisted (migration 002)
+		election = Election.create(mapPool, electionSteps);
+		if (state === 'ELECTION') {
+			// progress is unknown: restart the election cleanly instead of
+			// keeping already elected maps next to a fresh election
+			matchMaps = [];
+		} else {
+			election.state = 'FINISHED';
+		}
+	}
 	return {
 		id: dbMatch.id,
-		state: dbMatch.state as TMatchState,
+		state: state,
 		passthrough: dbMatch.passthrough,
 		mapPool: mapPool,
 		teamA: {
@@ -1495,15 +1520,10 @@ export const matchFromDb = (
 			playerSteamIds64: JSON.parse(dbMatch.teamBPlayerSteamIds64) as string[],
 		},
 		parseIncomingLogs: false,
-		matchMaps: dbMatchMaps.map((dbMatchMap) =>
-			MatchMap.matchMapFromDb(
-				dbMatchMap,
-				dbMatchPlayerStats.filter((x) => x.mapIndex === dbMatchMap.index)
-			)
-		),
+		matchMaps: matchMaps,
 		players: dbMatchPlayers.map(Player.matchPlayerFromDb),
 		electionSteps: electionSteps,
-		election: Election.create(mapPool, electionSteps),
+		election: election,
 		gameServer: {
 			ip: dbMatch.gameServerIp,
 			port: dbMatch.gameServerPort,
@@ -1550,6 +1570,7 @@ export const saveMatchToDb = (match: IMatch) => {
 				teamBAdvantage,
 				teamBPlayerSteamIds64,
 				electionSteps,
+				election,
 				gameServerIp,
 				gameServerPort,
 				gameServerRconPassword,
@@ -1585,6 +1606,7 @@ export const saveMatchToDb = (match: IMatch) => {
 				:teamBAdvantage,
 				:teamBPlayerSteamIds64,
 				:electionSteps,
+				:election,
 				:gameServerIp,
 				:gameServerPort,
 				:gameServerRconPassword,
@@ -1619,6 +1641,7 @@ export const saveMatchToDb = (match: IMatch) => {
 				teamBAdvantage = :teamBAdvantage,
 				teamBPlayerSteamIds64 = :teamBPlayerSteamIds64,
 				electionSteps = :electionSteps,
+				election = :election,
 				gameServerIp = :gameServerIp,
 				gameServerPort = :gameServerPort,
 				gameServerRconPassword = :gameServerRconPassword,
