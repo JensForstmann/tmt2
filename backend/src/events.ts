@@ -241,7 +241,8 @@ export const onMatchUpdate = (match: Match.Match, path: Array<string | number>, 
 			(value as IGameServer['rconPassword']) = '';
 		} else if (firstPath === 'gameServer' && secondPath === undefined) {
 			// complete gameServer object is updated
-			(value as IGameServer).rconPassword = '';
+			// copy it: value is the same object that is stored in match.data.gameServer
+			value = { ...(value as IGameServer), rconPassword: '' } satisfies IGameServer;
 		}
 	}
 
