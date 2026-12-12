@@ -660,10 +660,7 @@ const autoMap = async (match: Match.Match, currentElectionStep: IElectionStep) =
 		currentElectionStep.map.mode === 'RANDOM_BAN' ||
 		currentElectionStep.map.mode === 'RANDOM_PICK'
 	) {
-		const matchMap = Math.min(
-			Math.floor(Math.random() * match.data.election.remainingMaps.length),
-			match.data.election.remainingMaps.length
-		);
+		const matchMap = Math.floor(Math.random() * match.data.election.remainingMaps.length);
 		if (currentElectionStep.map.mode === 'RANDOM_PICK') {
 			match.data.election.currentStepMap = match.data.election.remainingMaps[matchMap]!;
 			Events.onElectionMapStep(
