@@ -257,25 +257,57 @@ export const parseMapParts = (mapName: string) => {
 	};
 };
 
-const refreshOvertimeAndMaxRoundsSettings = async (match: Match.Match, matchMap: IMatchMap) => {
-	const overTimeEnabled = (await Match.getConfigVar(match, 'mp_overtime_enable')) === 'true';
-	const overTimeMaxRounds = parseInt(await Match.getConfigVar(match, 'mp_overtime_maxrounds'));
-	const maxRounds = parseInt(await Match.getConfigVar(match, 'mp_maxrounds'));
-	if (
-		matchMap.overTimeEnabled !== overTimeEnabled ||
-		matchMap.overTimeMaxRounds !== overTimeMaxRounds ||
-		matchMap.maxRounds !== maxRounds
-	) {
+const refreshOverTimeEnabled = async (match: Match.Match, matchMap: IMatchMap) => {
+	const value = await Match.getConfigVar(match, 'mp_overtime_enable');
+	if (value === '') {
+		return;
+	}
+	const overTimeEnabled = value === 'true';
+	if (matchMap.overTimeEnabled !== overTimeEnabled) {
 		matchMap.overTimeEnabled = overTimeEnabled;
-		matchMap.overTimeMaxRounds = overTimeMaxRounds;
-		matchMap.maxRounds = maxRounds;
-		match.log(
-			`OverTime:${matchMap.overTimeEnabled ? 'on' : 'off'} OverTimeMaxRounds:${
-				matchMap.overTimeMaxRounds
-			} MaxRounds:${matchMap.maxRounds}`
-		);
+		match.log(`OverTime: ${overTimeEnabled ? 'on' : 'off'}`);
 		MatchService.scheduleSave(match);
 	}
+};
+
+const refreshOverTimeMaxRounds = async (match: Match.Match, matchMap: IMatchMap) => {
+	const value = await Match.getConfigVar(match, 'mp_overtime_maxrounds');
+	if (value === '') {
+		return;
+	}
+	const overTimeMaxRounds = parseInt(value);
+	if (isNaN(overTimeMaxRounds)) {
+		match.log(`Config var mp_overtime_maxrounds cannot be parsed to number: ${value}`);
+		return;
+	}
+	if (matchMap.overTimeMaxRounds !== overTimeMaxRounds) {
+		matchMap.overTimeMaxRounds = overTimeMaxRounds;
+		match.log(`OverTimeMaxRounds: ${overTimeMaxRounds}`);
+		MatchService.scheduleSave(match);
+	}
+};
+
+const refreshMaxRounds = async (match: Match.Match, matchMap: IMatchMap) => {
+	const value = await Match.getConfigVar(match, 'mp_maxrounds');
+	if (value === '') {
+		return;
+	}
+	const maxRounds = parseInt(value);
+	if (isNaN(maxRounds)) {
+		match.log(`Config var mp_maxrounds cannot be parsed to number: ${value}`);
+		return;
+	}
+	if (matchMap.maxRounds !== maxRounds) {
+		matchMap.maxRounds = maxRounds;
+		match.log(`MaxRounds: ${maxRounds}`);
+		MatchService.scheduleSave(match);
+	}
+};
+
+const refreshOvertimeAndMaxRoundsSettings = async (match: Match.Match, matchMap: IMatchMap) => {
+	await refreshOverTimeEnabled(match, matchMap);
+	await refreshOverTimeMaxRounds(match, matchMap);
+	await refreshMaxRounds(match, matchMap);
 };
 
 export const onMapEnd = async (match: Match.Match, matchMap: IMatchMap) => {
