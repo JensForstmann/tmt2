@@ -44,6 +44,8 @@ export type GetMatchesRequest = {
 };
 
 export type GetMatchesResponse = {
+	/** Current time of the server (ISO). */
+	timestamp: string;
 	matches: IMatch[];
 };
 

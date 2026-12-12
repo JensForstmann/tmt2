@@ -17,6 +17,30 @@ export type TMatchMapSate =
 	| 'PAUSED'
 	| 'FINISHED';
 
+/**
+ * Possible phases of a round.
+ */
+export type TPhase =
+	/** players can buy, but not move (also if the match is paused) */
+	| 'FREEZE_TIME'
+	/** a team took a tactical timeout, freeze time will start afterwards */
+	| 'TACTICAL_TIMEOUT'
+	| 'ROUND'
+	/** bomb is planted */
+	| 'BOMB';
+
+export interface IPhaseTimer {
+	phase: TPhase;
+	/**
+	 * Timestamp when the phase will end. `null` if it is unknown.
+	 *
+	 * (unix time in milliseconds)
+	 */
+	endsAt: number | null;
+	/** Team which took the tactical timeout. Only set if the phase is `TACTICAL_TIMEOUT`. */
+	timeoutTeam: TTeamAB | null;
+}
+
 export interface IMatchMap {
 	/** Map name, e.g. de_anubis. */
 	name: string;
@@ -59,6 +83,13 @@ export interface IMatchMap {
 	 * (unix time in milliseconds)
 	 */
 	lastRoundStart: number | null;
+	/**
+	 * Current phase of the round. `null` if it is unknown, e.g. after a restart of TMT.
+	 *
+	 * The match is paused if the phase is `FREEZE_TIME` and the state of the match map is `PAUSED`.
+	 * `endsAt` has no meaning in this case.
+	 */
+	phaseTimer: IPhaseTimer | null;
 }
 
 /**

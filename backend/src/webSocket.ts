@@ -145,6 +145,7 @@ const getMatches = (c: Client, req: Message, payload: GetMatchesRequest) => {
 	}
 
 	const res: GetMatchesResponse = {
+		timestamp: new Date().toISOString(),
 		matches: matches,
 	};
 	sendResponse(c, req, res);

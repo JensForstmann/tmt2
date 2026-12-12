@@ -13,6 +13,7 @@ import { db } from './database';
 import * as Match from './match';
 import * as MatchMap from './matchMap';
 import * as MatchService from './matchService';
+import * as PhaseTimer from './phaseTimer';
 import * as Player from './player';
 
 type BasePlayerEvent = {
@@ -495,7 +496,8 @@ export const saveMatchPlayerStatsToDb = (
 export const onPlayerLogLine = async (
 	match: Match.Match,
 	player: IPlayer,
-	remainingLine: string
+	remainingLine: string,
+	receivedAt: number
 ) => {
 	const currentMatchMap = Match.getCurrentMatchMap(match);
 	if (!currentMatchMap) {
@@ -873,6 +875,9 @@ export const onPlayerLogLine = async (
 			playerStats.items = playerStats.items.filter((item) => item !== 'C4');
 		} else if (x === 'Got_The_Bomb') {
 			playerStats.items.push('C4');
+		}
+		if (x === 'Planted_The_Bomb') {
+			await PhaseTimer.onBombPlanted(match, currentMatchMap, receivedAt);
 		}
 		MatchService.scheduleSave(match);
 		return;

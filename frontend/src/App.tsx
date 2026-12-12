@@ -15,6 +15,7 @@ import {
 import { ErrorComponent } from './components/ErrorComponent';
 import { NavBar } from './components/NavBar';
 import { getToken } from './utils/auth';
+import { syncServerTime } from './utils/serverTime';
 import { updateDarkClasses } from './utils/theme';
 import { createWebSocket } from './utils/webSocket';
 
@@ -42,6 +43,7 @@ export const fetchMatches = async (matches: GetMatchesRequest['matches']) => {
 		request: 'GET_MATCHES',
 		matches: matches,
 	});
+	syncServerTime(res.timestamp);
 	setGlobalStore('matches', (existing): GlobalStoreMatch[] => {
 		const existingWithoutNew =
 			existing?.filter((e) => res.matches.find((m) => m.id === e.data.id) === undefined) ??
@@ -78,6 +80,8 @@ const [connectionState, setConnectionState] = createSignal<'CLOSED' | 'AUTHED' |
 export { connectionState };
 
 const onEvent = (event: Event) => {
+	syncServerTime(event.timestamp);
+
 	if (event.type === 'MATCH_CREATE') {
 		setGlobalStore('matches', (existing) => [...(existing ?? []), { data: event.match }]);
 		return;

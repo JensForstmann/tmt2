@@ -381,6 +381,38 @@ const models: TsoaRoute.Models = {
 		additionalProperties: false,
 	},
 	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	TPhase: {
+		dataType: 'refAlias',
+		type: {
+			dataType: 'union',
+			subSchemas: [
+				{ dataType: 'enum', enums: ['FREEZE_TIME'] },
+				{ dataType: 'enum', enums: ['TACTICAL_TIMEOUT'] },
+				{ dataType: 'enum', enums: ['ROUND'] },
+				{ dataType: 'enum', enums: ['BOMB'] },
+			],
+			validators: {},
+		},
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	IPhaseTimer: {
+		dataType: 'refObject',
+		properties: {
+			phase: { ref: 'TPhase', required: true },
+			endsAt: {
+				dataType: 'union',
+				subSchemas: [{ dataType: 'double' }, { dataType: 'enum', enums: [null] }],
+				required: true,
+			},
+			timeoutTeam: {
+				dataType: 'union',
+				subSchemas: [{ ref: 'TTeamAB' }, { dataType: 'enum', enums: [null] }],
+				required: true,
+			},
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 	IMatchMap: {
 		dataType: 'refObject',
 		properties: {
@@ -433,6 +465,11 @@ const models: TsoaRoute.Models = {
 			lastRoundStart: {
 				dataType: 'union',
 				subSchemas: [{ dataType: 'double' }, { dataType: 'enum', enums: [null] }],
+				required: true,
+			},
+			phaseTimer: {
+				dataType: 'union',
+				subSchemas: [{ ref: 'IPhaseTimer' }, { dataType: 'enum', enums: [null] }],
 				required: true,
 			},
 		},
@@ -1211,6 +1248,7 @@ const models: TsoaRoute.Models = {
 			},
 			currentRoundNumber: { dataType: 'double' },
 			lastRoundStart: { dataType: 'double' },
+			phaseTimer: { ref: 'IPhaseTimer' },
 			_refreshOvertimeAndMaxRoundsSettings: {
 				dataType: 'union',
 				subSchemas: [{ dataType: 'boolean' }, { dataType: 'enum', enums: [null] }],

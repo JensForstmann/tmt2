@@ -179,5 +179,10 @@
 	"Custom Filter": "Filtre Personnalisé",
 	"Column Settings": "Paramètres de Colonnes",
 	"Error": "Erreur",
-	"caution, please confirm": "attention, veuillez confirmer"
+	"caution, please confirm": "attention, veuillez confirmer",
+	"Freeze time": "Temps de préparation",
+	"Paused": "En pause",
+	"Tactical timeout": "Temps mort tactique",
+	"Round": "Round",
+	"Bomb": "Bombe"
 }

@@ -48,6 +48,7 @@ export const create = (
 		playerStats: [],
 		currentRoundNumber: null,
 		lastRoundStart: null,
+		phaseTimer: null,
 	};
 };
 
@@ -220,11 +221,14 @@ export const loadMap = async (match: Match.Match, matchMap: IMatchMap, useDefaul
 	matchMap.score.teamA = 0;
 	matchMap.score.teamB = 0;
 	matchMap.knifeWinner = null;
+	matchMap.phaseTimer = null;
+	match.pendingTimeout = null;
 
 	MatchService.scheduleSave(match);
 };
 
 const startMatch = async (match: Match.Match, matchMap: IMatchMap) => {
+	matchMap.phaseTimer = null; // remove timer from warmup or knife round
 	matchMap.state = 'IN_PROGRESS';
 	MatchService.scheduleSave(match);
 
@@ -786,6 +790,7 @@ export const matchMapFromDb = (
 		playerStats: dbMatchPlayerStats.map((row) => PlayerEvent.playerStatsFromDb(row)),
 		currentRoundNumber: dbMatchMap.currentRoundNumber,
 		lastRoundStart: dbMatchMap.lastRoundStart,
+		phaseTimer: null,
 	};
 };
 

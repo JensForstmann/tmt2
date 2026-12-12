@@ -466,6 +466,36 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"TPhase": {
+				"type": "string",
+				"enum": ["FREEZE_TIME", "TACTICAL_TIMEOUT", "ROUND", "BOMB"],
+				"description": "Possible phases of a round."
+			},
+			"IPhaseTimer": {
+				"properties": {
+					"phase": {
+						"$ref": "#/components/schemas/TPhase"
+					},
+					"endsAt": {
+						"type": "number",
+						"format": "double",
+						"nullable": true,
+						"description": "Timestamp when the phase will end. `null` if it is unknown.\n\n(unix time in milliseconds)"
+					},
+					"timeoutTeam": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TTeamAB"
+							}
+						],
+						"nullable": true,
+						"description": "Team which took the tactical timeout. Only set if the phase is `TACTICAL_TIMEOUT`."
+					}
+				},
+				"required": ["phase", "endsAt", "timeoutTeam"],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"IMatchMap": {
 				"properties": {
 					"name": {
@@ -562,6 +592,15 @@
 						"format": "double",
 						"nullable": true,
 						"description": "Timestamp when the current round was started (end of freeze time when players can move).\n\n(unix time in milliseconds)"
+					},
+					"phaseTimer": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/IPhaseTimer"
+							}
+						],
+						"nullable": true,
+						"description": "Current phase of the round. `null` if it is unknown, e.g. after a restart of TMT.\n\nThe match is paused if the phase is `FREEZE_TIME` and the state of the match map is `PAUSED`.\n`endsAt` has no meaning in this case."
 					}
 				},
 				"required": [
@@ -578,7 +617,8 @@
 					"maxRounds",
 					"playerStats",
 					"currentRoundNumber",
-					"lastRoundStart"
+					"lastRoundStart",
+					"phaseTimer"
 				],
 				"type": "object",
 				"additionalProperties": false
@@ -1939,6 +1979,10 @@
 						"type": "number",
 						"format": "double",
 						"description": "Timestamp when the current round was started (end of freeze time when players can move).\n\n(unix time in milliseconds)"
+					},
+					"phaseTimer": {
+						"$ref": "#/components/schemas/IPhaseTimer",
+						"description": "Current phase of the round. `null` if it is unknown, e.g. after a restart of TMT.\n\nThe match is paused if the phase is `FREEZE_TIME` and the state of the match map is `PAUSED`.\n`endsAt` has no meaning in this case."
 					},
 					"_refreshOvertimeAndMaxRoundsSettings": {
 						"type": "boolean",

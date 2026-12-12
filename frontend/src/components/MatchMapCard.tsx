@@ -1,4 +1,4 @@
-import { Component, createSignal } from 'solid-js';
+import { Component, createSignal, Show } from 'solid-js';
 import {
 	IMatch,
 	IMatchMap,
@@ -15,6 +15,7 @@ import { mustConfirm } from '../utils/mustConfirm';
 import { Card } from './Card';
 import { CardMenu } from './CardMenu';
 import { Modal } from './Modal';
+import { PhaseTimer } from './PhaseTimer';
 import { RoundBackups } from './RoundBackups';
 import { Scoreboard } from './Scoreboard';
 
@@ -76,6 +77,12 @@ export const MatchMapCard: Component<{
 		}
 		return getCurrentTeamSideAndRoundSwitch(props.map).currentCtTeamAB === team ? 'CT' : 'T';
 	};
+	const visiblePhaseTimer = () =>
+		props.match.isLive &&
+		props.match.currentMap === props.mapIndex &&
+		(props.map.state === 'IN_PROGRESS' || props.map.state === 'PAUSED')
+			? props.map.phaseTimer
+			: null;
 	const teamASide = teamSide('TEAM_A');
 	const teamBSide = teamSide('TEAM_B');
 
@@ -108,6 +115,9 @@ export const MatchMapCard: Component<{
 					{teamBSide && <div class="badge badge-neutral">{teamBSide}</div>}
 				</span>
 			</p>
+			<Show when={visiblePhaseTimer()}>
+				{(timer) => <PhaseTimer match={props.match} map={props.map} timer={timer()} />}
+			</Show>
 			<p>
 				<span>{t(props.map.state)}</span>
 			</p>

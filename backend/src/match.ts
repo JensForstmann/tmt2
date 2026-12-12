@@ -30,6 +30,7 @@ import * as GameServer from './gameServer';
 import * as ManagedGameServers from './managedGameServers';
 import * as MatchMap from './matchMap';
 import * as MatchService from './matchService';
+import * as PhaseTimer from './phaseTimer';
 import * as Player from './player';
 import * as PlayerEvent from './playerEvent';
 import { Rcon } from './rcon-client';
@@ -43,9 +44,15 @@ export interface Match {
 	rconConnection?: Rcon;
 	periodicJobTimer?: NodeJS.Timeout;
 	periodicJobCounter: number;
-	logBuffer: string[];
+	logBuffer: {
+		line: string;
+		/** unix time in milliseconds */
+		receivedAt: number;
+	}[];
 	log: (msg: string) => void;
 	freezePeriodStarted: boolean;
+	/** Team which took a tactical timeout that will start at the next freeze time. */
+	pendingTimeout: TTeamAB | null;
 }
 
 export class GameServerInUseError extends Error {}
@@ -57,6 +64,7 @@ export const createFromData = async (data: IMatch, logMessage?: string) => {
 		logBuffer: [],
 		log: () => {},
 		freezePeriodStarted: false,
+		pendingTimeout: null,
 	};
 	match.data = addChangeListener(data, createOnDataChangeHandler(match));
 	await MatchService.save(data);
@@ -460,17 +468,20 @@ export const onLog = async (match: Match, body: string) => {
 	}
 
 	const lines = body.split('\n');
-	match.logBuffer.push(...lines);
+	const receivedAt = Date.now();
+	match.logBuffer.push(...lines.map((line) => ({ line, receivedAt })));
 
 	if (match.logBuffer.length === lines.length) {
 		// logBuffer was empty before -> no other onLogLine is in progress right now
 		while (match.logBuffer.length > 0) {
 			const oldestLine = match.logBuffer[0]!;
 			try {
-				await onLogLine(match, oldestLine);
+				await onLogLine(match, oldestLine.line, oldestLine.receivedAt);
 			} catch (err) {
-				match.log(`Error processing incoming log line from game server: ${oldestLine}`);
-				match.log(`Failed line: ${oldestLine}`);
+				match.log(
+					`Error processing incoming log line from game server: ${oldestLine.line}`
+				);
+				match.log(`Failed line: ${oldestLine.line}`);
 				match.log(`Message: ${err}`);
 			}
 			match.logBuffer.splice(0, 1);
@@ -478,7 +489,7 @@ export const onLog = async (match: Match, body: string) => {
 	}
 };
 
-const onLogLine = async (match: Match, line: string) => {
+const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 	if (!line) {
 		return;
 	}
@@ -515,7 +526,15 @@ const onLogLine = async (match: Match, line: string) => {
 			const steamId = playerMatch[3]!;
 			const teamString = (playerMatch[4] ?? '') as TTeamString; // playerMatch[4] may be undefined
 			const remainingLine = playerMatch[5]!;
-			await onPlayerLogLine(match, name, ingamePlayerId, steamId, teamString, remainingLine);
+			await onPlayerLogLine(
+				match,
+				name,
+				ingamePlayerId,
+				steamId,
+				teamString,
+				remainingLine,
+				receivedAt
+			);
 			return;
 		}
 
@@ -580,6 +599,14 @@ const onLogLine = async (match: Match, line: string) => {
 							roundsPlayed === 0 ? 0 : Math.round(ps.damage / roundsPlayed);
 					});
 					MatchService.scheduleSave(match);
+					if (match.freezePeriodStarted) {
+						await PhaseTimer.onFreezeTimeStart(
+							match,
+							currentMatchMap,
+							roundsPlayed,
+							receivedAt
+						);
+					}
 				}
 			}
 			if (match.freezePeriodStarted) {
@@ -631,6 +658,23 @@ const onLogLine = async (match: Match, line: string) => {
 					PlayerEvent.recalculatePlayerStats(match, currentMatchMap);
 				}
 			}
+			if (currentMatchMap) {
+				await PhaseTimer.onRoundStart(match, currentMatchMap, receivedAt);
+			}
+		}
+
+		// World triggered "Round_End"
+		// comes after the line with the winning team (see below)
+		const worldRoundEndPattern = /World triggered "Round_End"/;
+		const worldRoundEndMatch = line.match(
+			new RegExp(dateTimePattern.source + worldRoundEndPattern.source)
+		);
+		if (worldRoundEndMatch) {
+			const currentMatchMap = getCurrentMatchMap(match);
+			if (currentMatchMap) {
+				PhaseTimer.onRoundEnd(currentMatchMap, receivedAt);
+			}
+			return;
 		}
 
 		// comes directly after mp_backup_restore_load_file
@@ -674,6 +718,22 @@ const onLogLine = async (match: Match, line: string) => {
 			return;
 		}
 
+		// Match pause is enabled - TimeOutCTs
+		// Match pause is enabled - TimeOutTs
+		const tacticalTimeoutPattern = /Match pause is enabled - TimeOut(CT|T)s/;
+		const tacticalTimeoutMatch = line.match(
+			new RegExp(dateTimePattern.source + tacticalTimeoutPattern.source)
+		);
+		if (tacticalTimeoutMatch) {
+			const side = tacticalTimeoutMatch[1] === 'CT' ? 'CT' : 'T';
+			const currentMatchMap = getCurrentMatchMap(match);
+			if (currentMatchMap) {
+				await PhaseTimer.onTacticalTimeout(match, currentMatchMap, side, receivedAt);
+			}
+			return;
+		}
+
+		// Match pause is disabled - mp_unpause_match
 		// Match pause is disabled - TimeOutCTs
 		// Match pause is disabled - TimeOutTs
 		const matchPauseDisabledPattern = /Match pause is disabled.*/;
@@ -688,6 +748,9 @@ const onLogLine = async (match: Match, line: string) => {
 				currentMatchMap.readyTeams.teamB = false;
 				currentMatchMap.state = 'IN_PROGRESS';
 				MatchService.scheduleSave(match);
+			}
+			if (currentMatchMap) {
+				await PhaseTimer.onPauseEnd(match, currentMatchMap, receivedAt);
 			}
 			return;
 		}
@@ -772,7 +835,8 @@ const onPlayerLogLine = async (
 	ingamePlayerId: string,
 	steamId: string,
 	teamString: TTeamString,
-	remainingLine: string
+	remainingLine: string,
+	receivedAt: number
 ) => {
 	const player = getOrCreatePlayer(match, name, steamId, teamString);
 
@@ -843,7 +907,7 @@ const onPlayerLogLine = async (
 		return;
 	}
 
-	await PlayerEvent.onPlayerLogLine(match, player, remainingLine);
+	await PlayerEvent.onPlayerLogLine(match, player, remainingLine, receivedAt);
 };
 
 const onPlayerSay = async (
