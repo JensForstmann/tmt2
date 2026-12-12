@@ -30,7 +30,10 @@ import { Settings } from './settings';
 import * as WebSocket from './webSocket';
 
 const send = (match: Match.Match, data: Event) => {
-	saveEventToDb(data);
+	// MATCH_UPDATE events are only needed live (WebSocket), they are never read from the database
+	if (data.type !== 'MATCH_UPDATE') {
+		saveEventToDb(data);
+	}
 
 	WebSocket.publish(data);
 
@@ -313,9 +316,9 @@ export const saveEventToDb = (event: Event) => {
 
 export const getLatestEventsFromDatabase = (matchId: string, numberOfEvents = 1000): Event[] => {
 	const rows = db
-		.prepare<{ matchId: string; notType: EventType; numberOfEvents: number }, TDbEvent>(
-			`SELECT * FROM event WHERE matchId = :matchId AND type != :notType ORDER BY id DESC LIMIT :numberOfEvents`
+		.prepare<{ matchId: string; numberOfEvents: number }, TDbEvent>(
+			`SELECT * FROM event WHERE matchId = :matchId ORDER BY id DESC LIMIT :numberOfEvents`
 		)
-		.all({ matchId: matchId, notType: 'MATCH_UPDATE', numberOfEvents: numberOfEvents });
+		.all({ matchId: matchId, numberOfEvents: numberOfEvents });
 	return rows.map(eventFromDb).reverse();
 };
