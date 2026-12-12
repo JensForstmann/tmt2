@@ -36,11 +36,7 @@ export const createFetcher = (token?: string) => {
 				);
 				const errorString = errorStrings.join(', ');
 				console.error('Fetcher error:', errorString);
-				throw (
-					(errRespObj.fields.length === 1 ? t('Error') : t('Errors')) +
-					': ' +
-					errorStrings
-				);
+				throw (errorStrings.length === 1 ? t('Error') : t('Errors')) + ': ' + errorString;
 			} else {
 				throw JSON.stringify(errRespObj);
 			}
