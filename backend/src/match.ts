@@ -1349,13 +1349,6 @@ export const update = async (match: Match, dto: IMatchUpdateDto) => {
 		match.data.rconCommands.end = dto.rconCommands.end;
 	}
 
-	if (typeof dto.canClinch === 'boolean') {
-		match.data.canClinch = dto.canClinch;
-		if (isMatchEnd(match)) {
-			await onMatchEnd(match);
-		}
-	}
-
 	if (dto.matchEndAction) {
 		match.data.matchEndAction = dto.matchEndAction;
 	}
@@ -1382,6 +1375,15 @@ export const update = async (match: Match, dto: IMatchUpdateDto) => {
 
 	if (dto._execRconCommandsEnd) {
 		await execRconCommands(match, 'end');
+	}
+
+	if (typeof dto.canClinch === 'boolean') {
+		match.data.canClinch = dto.canClinch;
+		if (isMatchEnd(match)) {
+			onMatchEnd(match).catch((err) => {
+				match.log(`Error in onMatchEnd: ${err}`);
+			});
+		}
 	}
 };
 
