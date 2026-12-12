@@ -12,10 +12,20 @@ export const NotLiveCard: Component<{
 	const reload = () => location.reload();
 
 	const [reviveErrorMessage, setReviveErrorMessage] = createSignal('');
-	const revive = () =>
+	const [isReviving, setIsReviving] = createSignal(false);
+	const revive = () => {
+		if (isReviving()) {
+			return;
+		}
+		setIsReviving(true);
+		setReviveErrorMessage('');
 		fetcher('PATCH', `/api/matches/${props.match.id}/revive`)
 			.then(reload)
-			.catch((err) => setReviveErrorMessage(err + ''));
+			.catch((err) => {
+				setReviveErrorMessage(err + '');
+				setIsReviving(false);
+			});
+	};
 
 	const [stopErrorMessage, setStopErrorMessage] = createSignal('');
 	const stop = () =>
@@ -29,7 +39,7 @@ export const NotLiveCard: Component<{
 			<p>{t('This match is not being supervised.')}</p>
 			<ErrorComponent errorMessage={reviveErrorMessage()} />
 			<div class="h-4"></div>
-			<button class="btn" onClick={revive}>
+			<button class="btn" onClick={revive} disabled={isReviving()}>
 				{t('Start Supervising')}
 			</button>
 

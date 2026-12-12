@@ -19,6 +19,23 @@ import * as Match from './match';
 import * as MatchMap from './matchMap';
 import * as MatchService from './matchService';
 
+/**
+ * Error with a http status code, picked up by the error handler in index.ts.
+ * toString() is overwritten so that only the message is sent as response body.
+ */
+class HttpError extends Error {
+	constructor(
+		public status: number,
+		message: string
+	) {
+		super(message);
+	}
+
+	override toString() {
+		return this.message;
+	}
+}
+
 const checkRconCommands = (
 	rconCommands: IMatchCreateDto['rconCommands'] | IMatchUpdateDto['rconCommands'] | string[],
 	isLoggedIn: boolean
@@ -250,8 +267,11 @@ export class MatchesController extends Controller {
 	 */
 	@Patch('{id}/revive')
 	async reviveMatch(id: string, @Request() req: ExpressRequest<IAuthResponse>): Promise<void> {
-		if (!(await MatchService.revive(id))) {
+		const result = await MatchService.revive(id);
+		if (result === 'NOT_FOUND') {
 			this.setStatus(404);
+		} else if (result === 'ALREADY_LIVE') {
+			throw new HttpError(409, 'Match is already being supervised or is starting up');
 		}
 	}
 

@@ -144,18 +144,17 @@ export const removeStopped = async (id: string) => {
 	return true;
 };
 
-export const revive = async (id: string) => {
-	const match = matches.get(id);
-	if (match) {
-		return false;
+export const revive = async (id: string): Promise<'REVIVED' | 'NOT_FOUND' | 'ALREADY_LIVE'> => {
+	if (matches.has(id) || startingMatches.has(id)) {
+		return 'ALREADY_LIVE';
 	}
 	const matchFromStorage = getMatchFromDatabase(id);
 	if (!matchFromStorage) {
-		return false;
+		return 'NOT_FOUND';
 	}
 	matchFromStorage.isStopped = false;
 	await loadMatchFromStorage(matchFromStorage, '(revive)');
-	return true;
+	return 'REVIVED';
 };
 
 export const save = async (matchData: IMatch) => {
