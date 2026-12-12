@@ -1210,12 +1210,17 @@ export const onElectionFinished = async (match: Match) => {
 const loopMatch = async (match: Match) => {
 	match.log('Loop mode is set, restart match');
 	await Election.restart(match);
-	sleep(1000).then(() => {
-		// delay, because there might still be events left
-		match.log('Clear player list & player stats');
-		match.data.players = [];
-		match.data.matchMaps.forEach((mm) => (mm.playerStats = []));
-	});
+	sleep(1000)
+		.then(() => {
+			// delay, because there might still be events left
+			match.log('Clear player list & player stats');
+			match.data.players = [];
+			match.data.matchMaps.forEach((mm) => (mm.playerStats = []));
+			Player.deletePlayersFromDb(match.data.id);
+		})
+		.catch((err) => {
+			match.log(`Error clearing player list & player stats: ${err}`);
+		});
 };
 
 /**

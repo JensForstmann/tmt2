@@ -76,6 +76,12 @@ export const matchPlayerFromDb = (dbMatchPlayer: TDbMatchPlayer): IPlayer => {
 	};
 };
 
+export const deletePlayersFromDb = (matchId: string) => {
+	db.prepare<{ matchId: string }>('DELETE FROM matchPlayer WHERE matchId = :matchId').run({
+		matchId: matchId,
+	});
+};
+
 export const savePlayerToDb = (matchId: string, player: IPlayer) => {
 	db.prepare(
 		`INSERT INTO matchPlayer (
