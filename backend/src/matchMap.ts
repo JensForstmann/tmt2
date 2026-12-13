@@ -1,4 +1,6 @@
 import {
+	configVarToBoolean,
+	configVarToInteger,
 	escapeRconString,
 	getCurrentTeamSideAndRoundSwitch,
 	getOtherTeamAB,
@@ -202,7 +204,7 @@ export const loadMap = async (match: Match.Match, matchMap: IMatchMap, useDefaul
 		await Match.execRcon(match, `host_workshop_map ${internalMapName}`);
 	} else {
 		const response = await Match.execRcon(match, `changelevel ${internalMapName}`);
-		if (response.includes('invalid map name')) {
+		if (response?.includes('invalid map name')) {
 			match.log(`Map ${matchMap.name} could not be found on the server`);
 			await Match.say(
 				match,
@@ -263,10 +265,14 @@ export const parseMapParts = (mapName: string) => {
 
 const refreshOverTimeEnabled = async (match: Match.Match, matchMap: IMatchMap) => {
 	const value = await Match.getConfigVar(match, 'mp_overtime_enable');
-	if (value === '') {
+	if (!value) {
 		return;
 	}
-	const overTimeEnabled = value === 'true';
+	const overTimeEnabled = configVarToBoolean(value);
+	if (overTimeEnabled === null) {
+		match.log(`Config var mp_overtime_enable cannot be parsed to boolean: ${value}`);
+		return;
+	}
 	if (matchMap.overTimeEnabled !== overTimeEnabled) {
 		matchMap.overTimeEnabled = overTimeEnabled;
 		match.log(`OverTime: ${overTimeEnabled ? 'on' : 'off'}`);
@@ -276,11 +282,11 @@ const refreshOverTimeEnabled = async (match: Match.Match, matchMap: IMatchMap) =
 
 const refreshOverTimeMaxRounds = async (match: Match.Match, matchMap: IMatchMap) => {
 	const value = await Match.getConfigVar(match, 'mp_overtime_maxrounds');
-	if (value === '') {
+	if (!value) {
 		return;
 	}
-	const overTimeMaxRounds = parseInt(value);
-	if (isNaN(overTimeMaxRounds)) {
+	const overTimeMaxRounds = configVarToInteger(value);
+	if (overTimeMaxRounds === null) {
 		match.log(`Config var mp_overtime_maxrounds cannot be parsed to number: ${value}`);
 		return;
 	}
@@ -293,11 +299,11 @@ const refreshOverTimeMaxRounds = async (match: Match.Match, matchMap: IMatchMap)
 
 const refreshMaxRounds = async (match: Match.Match, matchMap: IMatchMap) => {
 	const value = await Match.getConfigVar(match, 'mp_maxrounds');
-	if (value === '') {
+	if (!value) {
 		return;
 	}
-	const maxRounds = parseInt(value);
-	if (isNaN(maxRounds)) {
+	const maxRounds = configVarToInteger(value);
+	if (maxRounds === null) {
 		match.log(`Config var mp_maxrounds cannot be parsed to number: ${value}`);
 		return;
 	}
@@ -490,9 +496,9 @@ const onTacticalCommand: commands.CommandHandler = async (e) => {
 	}
 	const command = e.teamString === 'CT' ? 'timeout_ct_start' : 'timeout_terrorist_start';
 	const response = await Match.execRcon(match, command);
-	if (response.trim().indexOf('Match pause is enabled') === -1) {
+	if (!response?.includes('Match pause is enabled')) {
 		// could not take tactical pause
-		// either one is already requested, or one is in progress or no timeouts are left
+		// either one is already requested, or one is in progress or no timeouts are left (or rcon failed)
 		return;
 	}
 	if (player.team) {

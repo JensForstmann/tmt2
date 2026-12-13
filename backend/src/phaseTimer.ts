@@ -1,4 +1,5 @@
 import {
+	configVarToFloat,
 	getCurrentTeamSideAndRoundSwitch,
 	IMatchMap,
 	IPhaseTimer,
@@ -17,8 +18,8 @@ const getNumberConfigVar = async (
 	match: Match.Match,
 	configVar: string
 ): Promise<number | null> => {
-	const value = parseFloat(await Match.getConfigVar(match, configVar));
-	return isNaN(value) ? null : value;
+	const value = await Match.getConfigVar(match, configVar);
+	return value === null ? null : configVarToFloat(value);
 };
 
 const getRoundTimeInSeconds = async (

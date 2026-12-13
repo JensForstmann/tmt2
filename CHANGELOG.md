@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING:** Remove `logs` field from match data API responses. It was never used but an empty array instead.
 - **BREAKING:** Remove HTTP `logs` endpoint for a specific match in favor of the `events` endpoint (which also contains logs).
 - **BREAKING:** All optional fields in API responses are now always present and might be `null` instead of being not there at all.
+- **BREAKING:** The HTTP `rcon` endpoint for a specific match now returns `null` instead of an empty string for commands which failed (e.g. no connection to the game server or timeout).
 - Move some navbar buttons to a new settings menu in the frontend: Login/logout, theme selection and hyperlink to info page.
 - Improve WebSocket connection between browser and TMT.
 - Some data is now saved in a SQLite database: `match`, `matchMap`, `matchPlayer`, `event`, `managedGameServer`. Existing data will be migrated from JSON files.

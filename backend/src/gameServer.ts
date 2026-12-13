@@ -37,19 +37,20 @@ export const create = async (
 	return rcon;
 };
 
-export const exec = async (match: Match.Match, command: string, suppressError: boolean = true) => {
+/**
+ * Executes a rcon command on the game server of the match. Errors are logged.
+ *
+ * @returns null if the command failed (e.g. no connection or timeout)
+ */
+export const exec = async (match: Match.Match, command: string): Promise<string | null> => {
 	try {
 		if (!match.rconConnection) {
 			throw 'rconConnection is falsy';
 		}
 		return await match.rconConnection.send(command);
 	} catch (err) {
-		if (suppressError) {
-			match.log(`Rcon error with command ${command}: ${err} -> return ''`);
-			return '';
-		} else {
-			throw err;
-		}
+		match.log(`Rcon error with command ${command}: ${err}`);
+		return null;
 	}
 };
 
@@ -58,7 +59,12 @@ type IngamePlayer = {
 	name: string;
 };
 
-export const getPlayers = async (match: Match.Match): Promise<IngamePlayer[]> => {
+/**
+ * Reads the players which are currently on the game server.
+ *
+ * @returns null if the rcon command failed
+ */
+export const getPlayers = async (match: Match.Match): Promise<IngamePlayer[] | null> => {
 	/* Example output from "rcon status":
 	...
 	...
@@ -78,6 +84,9 @@ export const getPlayers = async (match: Match.Match): Promise<IngamePlayer[]> =>
 	#end
 	*/
 	const status = await exec(match, 'status');
+	if (status === null) {
+		return null;
+	}
 	const playerLines =
 		status
 			.trim()
@@ -106,7 +115,7 @@ export const getPlayers = async (match: Match.Match): Promise<IngamePlayer[]> =>
 };
 
 export const kickAll = async (match: Match.Match) => {
-	const players = await getPlayers(match);
+	const players = (await getPlayers(match)) ?? [];
 	for (let i = 0; i < players.length; i++) {
 		const userId = players[i]?.userId!;
 		const name = players[i]?.name!;

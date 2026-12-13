@@ -15,10 +15,12 @@ import {
 	TMatchState,
 	TTeamAB,
 	TTeamString,
+	configVarToInteger,
 	escapeRconSayString,
 	escapeRconString,
 	getCurrentTeamSideAndRoundSwitch,
 	getOtherTeamAB,
+	parseConfigVar,
 	sleep,
 } from '../../common';
 import { addChangeListener } from './changeListener';
@@ -168,20 +170,34 @@ const connectToGameServer = async (match: Match): Promise<void> => {
 	const addr = `${match.data.gameServer.ip}:${match.data.gameServer.port}`;
 	match.log(`Connect rcon ${addr}`);
 	const gameServer = await GameServer.create(match.data.gameServer, match.log);
-	gameServer.on('end', () => onRconConnectionEnd(match));
 	const previous = match.rconConnection;
 	match.rconConnection = gameServer;
 	previous?.end().catch(() => {});
 	match.log(`Connect rcon successful ${addr}`);
-	await setup(match);
-	await init(match);
-	await ensureLogAddressIsRegistered(match);
+	try {
+		await setup(match);
+		await init(match);
+		await ensureLogAddressIsRegistered(match);
+		if (!gameServer.authenticated) {
+			throw new Error('Rcon connection lost during setup');
+		}
+	} catch (err) {
+		gameServer.end().catch(() => {});
+		throw err;
+	}
+	// Register the handler only after a successful setup. Otherwise closing a failed connection
+	// would trigger another reconnect in addition to the error handling of the caller.
+	gameServer.on('end', () => onRconConnectionEnd(match));
 	resetPeriodicJobTimer(match);
 };
 
 const init = async (match: Match) => {
 	const aliasKey = 'TMT_MATCH_ID';
 	const aliasResponse = await execRcon(match, 'alias');
+	if (aliasResponse === null) {
+		// do not assume a server restart, because that would reload the map of a running match
+		throw new Error('Cannot read alias to check if the game server was restarted');
+	}
 	const aliasMatchId = aliasResponse
 		.trim()
 		.split('\n')
@@ -275,10 +291,8 @@ const ensureLogAddressIsRegistered = async (match: Match) => {
 		match.data.id
 	}/server/log/${match.data.logSecret}`;
 
-	let logAddressList: string;
-	try {
-		logAddressList = await GameServer.exec(match, 'logaddress_list_http', false);
-	} catch (err) {
+	const logAddressList = await execRcon(match, 'logaddress_list_http');
+	if (logAddressList === null) {
 		return;
 	}
 
@@ -346,14 +360,14 @@ export const say = async (match: Match, message: string) => {
 	await execRcon(match, `say ${message}`);
 };
 
-export const getConfigVar = async (match: Match, configVar: string): Promise<string> => {
+/**
+ * Reads a config var from the game server.
+ *
+ * @returns null if the rcon command failed, empty string if the config var is empty or unknown
+ */
+export const getConfigVar = async (match: Match, configVar: string): Promise<string | null> => {
 	const response = await execRcon(match, configVar);
-	const configVarPattern = new RegExp(`^${configVar} = (.*)`);
-	const configVarMatch = response.match(configVarPattern);
-	if (configVarMatch) {
-		return configVarMatch[1]!;
-	}
-	return '';
+	return response === null ? null : parseConfigVar(configVar, response);
 };
 
 export const resetPeriodicJobTimer = (match: Match) => {
@@ -379,7 +393,7 @@ const periodicJob = async (match: Match) => {
 	await ensureLogAddressIsRegistered(match);
 
 	const sv_password = await getConfigVar(match, 'sv_password');
-	if (sv_password !== match.data.serverPassword) {
+	if (sv_password !== null && sv_password !== match.data.serverPassword) {
 		match.log('Server password updated');
 		match.data.serverPassword = sv_password;
 	}
@@ -427,6 +441,9 @@ export const setTeamNames = async (match: Match) => {
 
 export const getRoundBackups = async (match: Match, count: number = 5) => {
 	const response = await execRcon(match, `mp_backup_restore_list_files ${count}`);
+	if (response === null) {
+		return { latestFiles: [], total: 0 };
+	}
 	const lines = response.trim().split('\n');
 	const files = lines.filter((line) => line[0] === ' ').map((line) => line.trim());
 	const summaryPattern = /^(\d+) backup files/;
@@ -446,8 +463,8 @@ export const loadRoundBackup = async (match: Match, file: string) => {
 	await execRcon(match, 'mp_pause_match'); // mp_backup_restore_load_autopause doesn't work currently in CS2
 	await execRconCommands(match, 'match');
 	const response = await execRcon(match, `mp_backup_restore_load_file "${file}"`);
-	if (response.includes('Failed to load file:')) {
-		match.log(`Error loading round backup: ${response}`);
+	if (response === null || response.includes('Failed to load file:')) {
+		match.log(`Error loading round backup: ${response ?? 'rcon command failed'}`);
 		return false;
 	} else {
 		match.log(`Load round backup ${file}`);
@@ -891,7 +908,8 @@ const onPlayerLogLine = async (
 
 		if (match.data.mode === 'LOOP') {
 			const players = await GameServer.getPlayers(match);
-			if (players.length === 0) {
+			// null = rcon failed, it is unknown if the server is empty
+			if (players?.length === 0) {
 				await loopMatch(match);
 			}
 		}
@@ -1293,17 +1311,15 @@ const loopMatch = async (match: Match) => {
  * @param fallback
  */
 export const getMapEndDelayInSeconds = async (match: Match, fallback: number): Promise<number> => {
-	let delayInSeconds: number | undefined;
-	const cVar = await getConfigVar(match, 'mp_match_restart_delay');
-	if (/^\d+$/.test(cVar)) {
-		delayInSeconds = parseInt(cVar);
-	} else {
-		match.log('Config var mp_match_restart_delay cannot be parsed to number: ' + cVar);
+	const value = await getConfigVar(match, 'mp_match_restart_delay');
+	if (value === null) {
+		return fallback;
 	}
-	if (!delayInSeconds || isNaN(delayInSeconds)) {
-		delayInSeconds = fallback;
+	const delayInSeconds = configVarToInteger(value);
+	if (delayInSeconds === null) {
+		match.log(`Config var mp_match_restart_delay cannot be parsed to number: ${value}`);
 	}
-	return delayInSeconds;
+	return delayInSeconds || fallback; // also use the fallback if the delay is 0
 };
 
 export const update = async (match: Match, dto: IMatchUpdateDto) => {

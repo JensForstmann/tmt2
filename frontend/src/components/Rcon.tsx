@@ -66,7 +66,7 @@ const commandHistory = () => {
 };
 
 const RconCard: Component<{
-	exec: (commands: string[]) => Promise<string[] | undefined>;
+	exec: (commands: string[]) => Promise<(string | null)[] | undefined>;
 }> = (props) => {
 	const hist = commandHistory();
 
@@ -83,7 +83,7 @@ const RconCard: Component<{
 				hist.add(cmd);
 				setCommand('');
 				const newLines = response.reduce((pv: string[], cv) => {
-					return [...pv, ...formatRconResponse(cv)];
+					return [...pv, ...(cv === null ? ['error'] : formatRconResponse(cv))];
 				}, []);
 				setOutput([...output(), cmd, ...newLines]);
 			} else {
@@ -141,7 +141,11 @@ export const Rcon: Component<{
 	return (
 		<RconCard
 			exec={(commands) =>
-				fetcher<string[]>('POST', `/api/matches/${props.match.id}/server/rcon`, commands)
+				fetcher<(string | null)[]>(
+					'POST',
+					`/api/matches/${props.match.id}/server/rcon`,
+					commands
+				)
 			}
 		/>
 	);

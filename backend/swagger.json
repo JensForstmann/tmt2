@@ -2646,7 +2646,8 @@
 									"anyOf": [
 										{
 											"items": {
-												"type": "string"
+												"type": "string",
+												"nullable": true
 											},
 											"type": "array"
 										},
@@ -2657,7 +2658,7 @@
 						}
 					}
 				},
-				"description": "Execute a rcon command on the game server.",
+				"description": "Execute rcon commands on the game server. Returns one response per command, which is null if the command failed (e.g. no connection or timeout).",
 				"security": [
 					{
 						"bearer_token": []

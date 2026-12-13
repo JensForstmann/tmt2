@@ -1,5 +1,6 @@
 import { useParams } from '@solidjs/router';
 import { Component, createSignal, onMount } from 'solid-js';
+import { parseConfigVar } from '../../../common';
 import { ErrorComponent } from '../components/ErrorComponent';
 import { GameServerCard } from '../components/GameServerCard';
 import { RconServer } from '../components/Rcon';
@@ -17,11 +18,7 @@ export const GameServerPage: Component = () => {
 	onMount(() => {
 		fetcher<string[]>('POST', `/api/gameservers/${ip}/${port}`, ['sv_password']).then(
 			(response) => {
-				const configVarPattern = new RegExp(`^sv_password = (.*)`);
-				const configVarMatch = response?.[0]?.match(configVarPattern);
-				if (configVarMatch) {
-					setServerPassword(configVarMatch[1]);
-				}
+				setServerPassword(parseConfigVar('sv_password', response?.[0] ?? ''));
 			}
 		);
 	});

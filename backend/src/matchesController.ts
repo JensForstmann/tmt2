@@ -276,14 +276,14 @@ export class MatchesController extends Controller {
 	}
 
 	/**
-	 * Execute a rcon command on the game server.
+	 * Execute rcon commands on the game server. Returns one response per command, which is null if the command failed (e.g. no connection or timeout).
 	 */
 	@Post('{id}/server/rcon')
 	async rcon(
 		id: string,
 		@Body() requestBody: string[],
 		@Request() req: ExpressRequest<IAuthResponse>
-	): Promise<string[] | void> {
+	): Promise<(string | null)[] | void> {
 		const match = MatchService.get(id);
 		if (!match) {
 			this.setStatus(404);
