@@ -5,14 +5,22 @@
 	"repository": "github:JensForstmann/tmt2",
 	"author": "Jens Forstmann",
 	"license": "MIT",
+	"private": true,
+	"workspaces": [
+		"backend",
+		"frontend"
+	],
 	"scripts": {
-		"build": "cd backend && npm run build && cd ../frontend && npm run build",
-		"dev": "cd backend && npm run dev & cd frontend && npm run dev",
+		"build": "npm run build -w backend && npm run build -w frontend",
+		"dev": "npm run dev -w backend & npm run dev -w frontend",
 		"clean": "prettier '!**/*md' . --write",
 		"prettier-check": "prettier '!**/*md' . --check"
 	},
 	"devDependencies": {
 		"prettier": "^3.9.9",
 		"prettier-plugin-tailwindcss": "^0.8.1"
+	},
+	"allowScripts": {
+		"better-sqlite3": true
 	}
 }

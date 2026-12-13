@@ -1,35 +1,26 @@
-FROM node:24 AS backend_build_image
-WORKDIR /app/backend
-COPY backend/package-lock.json .
-COPY backend/package.json .
+FROM node:24 AS build_image
+WORKDIR /app
+COPY package.json package-lock.json .npmrc ./
+COPY backend/package.json backend/
+COPY frontend/package.json frontend/
 RUN npm ci
-COPY common ../common
-COPY backend/src src
-COPY backend/tsconfig.json .
-COPY backend/tsoa.json .
+COPY common common
+COPY backend/src backend/src
+COPY backend/tsconfig.json backend/tsoa.json backend/
+COPY frontend/src frontend/src
+COPY frontend/index.html frontend/tsconfig.json frontend/vite.config.mts frontend/
 RUN npm run build
-RUN npm prune --production
-
-FROM node:24 AS frontend_build_image
-WORKDIR /app/frontend
-COPY frontend/package-lock.json .
-COPY frontend/package.json .
-RUN npm ci
-COPY common ../common
-COPY frontend/src src
-COPY frontend/index.html .
-COPY frontend/tsconfig.json .
-COPY frontend/vite.config.mts .
-RUN npm run build
+# reinstall without dev dependencies for the final image
+RUN npm ci -w backend --omit=dev
 
 FROM node:24
 ENV TINI_VERSION=v0.19.0
 ADD https://github.com/krallin/tini/releases/download/${TINI_VERSION}/tini /tini
 RUN chmod +x /tini
-COPY --from=backend_build_image /app/backend/package.json /app/backend/swagger.json /app/backend/
-COPY --from=backend_build_image /app/backend/dist /app/backend/dist
-COPY --from=backend_build_image /app/backend/node_modules /app/backend/node_modules
-COPY --from=frontend_build_image /app/frontend/dist /app/frontend/dist
+COPY --from=build_image /app/backend/package.json /app/backend/swagger.json /app/backend/
+COPY --from=build_image /app/backend/dist /app/backend/dist
+COPY --from=build_image /app/node_modules /app/node_modules
+COPY --from=build_image /app/frontend/dist /app/frontend/dist
 VOLUME /app/backend/storage
 EXPOSE 8080
 ARG TMT_COMMIT_SHA

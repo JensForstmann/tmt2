@@ -251,28 +251,22 @@ Docker is recommended as it's easy to use and doesn't require any other software
 
 ## Install dependencies and run application in development mode
 
-Install dependencies:
+Install dependencies (backend and frontend are npm workspaces, so one install in the root folder is enough):
 
 ```sh
-npm install
-cd backend
-npm install
-cd ../frontend
 npm install
 ```
 
 Run backend with hot reloading:
 
 ```sh
-cd backend
-npm run dev
+npm run dev -w backend
 ```
 
 Run frontend with hot reloading:
 
 ```sh
-cd frontend
-npm run dev
+npm run dev -w frontend
 ```
 
 Run both backend and frontend with hot reloading:

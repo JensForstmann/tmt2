@@ -92,7 +92,8 @@ export const expressAuthentication = async (
 ): Promise<IAuthResponse | IAuthResponseOptional> => {
 	if (securityName === 'bearer_token' || securityName === 'bearer_token_optional') {
 		const bearerToken = req.get('Authorization');
-		const result = isAuthorized(bearerToken, req.params['id']);
+		const matchId = req.params['id'];
+		const result = isAuthorized(bearerToken, typeof matchId === 'string' ? matchId : undefined);
 		if (result) {
 			return Promise.resolve(result);
 		}
