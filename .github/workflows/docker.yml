@@ -25,6 +25,20 @@ jobs:
       - name: Check syntax (prettier)
         run: npm run prettier-check
 
+      - name: Check generated files are up to date (tsoa)
+        working-directory: backend
+        run: |
+          npx tsoa spec-and-routes
+          git diff --exit-code src/routes.ts swagger.json
+
+      - name: Type check (backend)
+        working-directory: backend
+        run: npx tsc --noEmit
+
+      - name: Type check (frontend)
+        working-directory: frontend
+        run: npx tsc --noEmit
+
   build:
     runs-on: ubuntu-latest
     steps:
