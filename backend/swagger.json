@@ -811,6 +811,40 @@
 						"type": "string",
 						"description": "Server password, periodically fetched from game server"
 					},
+					"tvPort": {
+						"type": "number",
+						"format": "double",
+						"nullable": true,
+						"description": "CSTV port (tv_port), periodically fetched from game server. tvPort, tvPassword and tvDelay are either all set or all null (CSTV disabled). If not all values can be read, the previous values are kept."
+					},
+					"tvPassword": {
+						"type": "string",
+						"nullable": true,
+						"description": "CSTV password (tv_password), see tvPort"
+					},
+					"tvDelay": {
+						"type": "number",
+						"format": "double",
+						"nullable": true,
+						"description": "CSTV delay in seconds (tv_delay), see tvPort"
+					},
+					"tvPort1": {
+						"type": "number",
+						"format": "double",
+						"nullable": true,
+						"description": "Second CSTV port (tv_port1), periodically fetched from game server. tvPort1, tvPassword1 and tvDelay1 are either all set or all null (second CSTV disabled). If not all values can be read, the previous values are kept."
+					},
+					"tvPassword1": {
+						"type": "string",
+						"nullable": true,
+						"description": "Second CSTV password (tv_password1), see tvPort1"
+					},
+					"tvDelay1": {
+						"type": "number",
+						"format": "double",
+						"nullable": true,
+						"description": "Second CSTV delay in seconds (tv_delay1), see tvPort1"
+					},
 					"tmtLogAddress": {
 						"type": "string",
 						"nullable": true,
@@ -865,6 +899,12 @@
 					"tmtSecret",
 					"isStopped",
 					"serverPassword",
+					"tvPort",
+					"tvPassword",
+					"tvDelay",
+					"tvPort1",
+					"tvPassword1",
+					"tvDelay1",
 					"tmtLogAddress",
 					"createdAt",
 					"lastSavedAt",

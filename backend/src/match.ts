@@ -15,6 +15,7 @@ import {
 	TMatchState,
 	TTeamAB,
 	TTeamString,
+	configVarToBoolean,
 	configVarToInteger,
 	escapeRconSayString,
 	escapeRconString,
@@ -132,6 +133,12 @@ export const createNew = async (dto: IMatchCreateDto, id: string, logSecret: str
 		isStopped: false,
 		tmtSecret: shortUuid(),
 		serverPassword: '',
+		tvPort: null,
+		tvPassword: null,
+		tvDelay: null,
+		tvPort1: null,
+		tvPassword1: null,
+		tvDelay1: null,
 		tmtLogAddress: dto.tmtLogAddress ?? null,
 		createdAt: Date.now(),
 		lastSavedAt: 0,
@@ -363,7 +370,7 @@ export const say = async (match: Match, message: string) => {
 /**
  * Reads a config var from the game server.
  *
- * @returns null if the rcon command failed, empty string if the config var is empty or unknown
+ * @returns null if the rcon command failed or the response does not contain the config var, empty string if the config var is empty
  */
 export const getConfigVar = async (match: Match, configVar: string): Promise<string | null> => {
 	const response = await execRcon(match, configVar);
@@ -392,11 +399,7 @@ const periodicJob = async (match: Match) => {
 
 	await ensureLogAddressIsRegistered(match);
 
-	const sv_password = await getConfigVar(match, 'sv_password');
-	if (sv_password !== null && sv_password !== match.data.serverPassword) {
-		match.log('Server password updated');
-		match.data.serverPassword = sv_password;
-	}
+	await getServerData(match);
 
 	if (match.data.state === 'ELECTION') {
 		await Election.periodicJob(match);
@@ -407,6 +410,66 @@ const periodicJob = async (match: Match) => {
 		}
 	} else if (match.data.state === 'FINISHED') {
 		await say(match, 'MATCH IS FINISHED');
+	}
+};
+
+/**
+ * Reads the server password and the CSTV connection info from the game server.
+ * If a rcon command fails, the previous values are kept.
+ */
+const getServerData = async (match: Match) => {
+	const sv_password = await getConfigVar(match, 'sv_password');
+	if (sv_password !== null && sv_password !== match.data.serverPassword) {
+		match.log('Server password updated');
+		match.data.serverPassword = sv_password;
+	}
+
+	await getTvData(match, '', 'tvPort', 'tvPassword', 'tvDelay');
+	await getTvData(match, '1', 'tvPort1', 'tvPassword1', 'tvDelay1');
+};
+
+const getTvData = async (
+	match: Match,
+	suffix: '' | '1',
+	portKey: 'tvPort' | 'tvPort1',
+	passwordKey: 'tvPassword' | 'tvPassword1',
+	delayKey: 'tvDelay' | 'tvDelay1'
+) => {
+	const tv_enable = await getConfigVar(match, `tv_enable${suffix}`);
+	const isEnabled = tv_enable === null ? null : configVarToBoolean(tv_enable);
+	if (isEnabled === null) {
+		// rcon failed or response is not a boolean
+		return;
+	}
+
+	let port: number | null = null;
+	let password: string | null = null;
+	let delay: number | null = null;
+	if (isEnabled) {
+		const tv_port = await getConfigVar(match, `tv_port${suffix}`);
+		const tv_password = await getConfigVar(match, `tv_password${suffix}`);
+		const tv_delay = await getConfigVar(match, `tv_delay${suffix}`);
+		if (tv_port === null || tv_password === null || tv_delay === null) {
+			return;
+		}
+		port = configVarToInteger(tv_port);
+		password = tv_password;
+		delay = configVarToInteger(tv_delay);
+		// skip the update if not all values could be extracted
+		if (port === null || delay === null) {
+			return;
+		}
+	}
+
+	// only assign changed values to not emit unnecessary match updates
+	if (match.data[portKey] !== port) {
+		match.data[portKey] = port;
+	}
+	if (match.data[passwordKey] !== password) {
+		match.data[passwordKey] = password;
+	}
+	if (match.data[delayKey] !== delay) {
+		match.data[delayKey] = delay;
 	}
 };
 
@@ -1626,6 +1689,12 @@ export const matchFromDb = (
 		createdAt: dbMatch.createdAt,
 		mode: dbMatch.mode as TMatchMode,
 		serverPassword: '',
+		tvPort: null,
+		tvPassword: null,
+		tvDelay: null,
+		tvPort1: null,
+		tvPassword1: null,
+		tvDelay1: null,
 		lastSavedAt: 0,
 		needsAttentionSince: dbMatch.needsAttentionSince,
 		isLive: false,

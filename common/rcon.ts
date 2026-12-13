@@ -9,11 +9,11 @@ export const escapeRconSayString = (str: string) => {
 /**
  * Extracts the value of a config var from the rcon response (`name = value`).
  *
- * @returns empty string if the value is empty or the response does not contain the config var
+ * @returns empty string if the value is empty, null if the response does not contain the config var
  */
-export const parseConfigVar = (configVar: string, response: string): string => {
+export const parseConfigVar = (configVar: string, response: string): string | null => {
 	const configVarMatch = response.match(new RegExp(`^${configVar} = (.*)`));
-	return configVarMatch?.[1] ?? '';
+	return configVarMatch?.[1] ?? null;
 };
 
 /**

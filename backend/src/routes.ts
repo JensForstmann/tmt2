@@ -585,6 +585,36 @@ const models: TsoaRoute.Models = {
 			tmtSecret: { dataType: 'string', required: true },
 			isStopped: { dataType: 'boolean', required: true },
 			serverPassword: { dataType: 'string', required: true },
+			tvPort: {
+				dataType: 'union',
+				subSchemas: [{ dataType: 'double' }, { dataType: 'enum', enums: [null] }],
+				required: true,
+			},
+			tvPassword: {
+				dataType: 'union',
+				subSchemas: [{ dataType: 'string' }, { dataType: 'enum', enums: [null] }],
+				required: true,
+			},
+			tvDelay: {
+				dataType: 'union',
+				subSchemas: [{ dataType: 'double' }, { dataType: 'enum', enums: [null] }],
+				required: true,
+			},
+			tvPort1: {
+				dataType: 'union',
+				subSchemas: [{ dataType: 'double' }, { dataType: 'enum', enums: [null] }],
+				required: true,
+			},
+			tvPassword1: {
+				dataType: 'union',
+				subSchemas: [{ dataType: 'string' }, { dataType: 'enum', enums: [null] }],
+				required: true,
+			},
+			tvDelay1: {
+				dataType: 'union',
+				subSchemas: [{ dataType: 'double' }, { dataType: 'enum', enums: [null] }],
+				required: true,
+			},
 			tmtLogAddress: {
 				dataType: 'union',
 				subSchemas: [{ dataType: 'string' }, { dataType: 'enum', enums: [null] }],

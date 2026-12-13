@@ -102,6 +102,18 @@ export interface IMatch {
 	isStopped: boolean;
 	/** Server password, periodically fetched from game server */
 	serverPassword: string;
+	/** CSTV port (tv_port), periodically fetched from game server. tvPort, tvPassword and tvDelay are either all set or all null (CSTV disabled). If not all values can be read, the previous values are kept. */
+	tvPort: number | null;
+	/** CSTV password (tv_password), see tvPort */
+	tvPassword: string | null;
+	/** CSTV delay in seconds (tv_delay), see tvPort */
+	tvDelay: number | null;
+	/** Second CSTV port (tv_port1), periodically fetched from game server. tvPort1, tvPassword1 and tvDelay1 are either all set or all null (second CSTV disabled). If not all values can be read, the previous values are kept. */
+	tvPort1: number | null;
+	/** Second CSTV password (tv_password1), see tvPort1 */
+	tvPassword1: string | null;
+	/** Second CSTV delay in seconds (tv_delay1), see tvPort1 */
+	tvDelay1: number | null;
 	/** if set will be used to register the target logaddress for the game server */
 	tmtLogAddress: string | null;
 	/** Creation date (unix time in milliseconds since midnight, January 1, 1970 UTC) */
