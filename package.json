@@ -13,8 +13,8 @@
 	"scripts": {
 		"build": "npm run build -w backend && npm run build -w frontend",
 		"dev": "npm run dev -w backend & npm run dev -w frontend",
-		"clean": "prettier '!**/*md' . --write",
-		"prettier-check": "prettier '!**/*md' . --check"
+		"clean": "prettier '!**/*md' '!backend/src/routes.ts' '!backend/swagger.json' . --write",
+		"prettier-check": "prettier '!**/*md' '!backend/src/routes.ts' '!backend/swagger.json' . --check"
 	},
 	"devDependencies": {
 		"prettier": "^3.9.9",
