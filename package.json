@@ -14,11 +14,17 @@
 		"build": "npm run build -w backend && npm run build -w frontend",
 		"dev": "npm run dev -w backend & npm run dev -w frontend",
 		"clean": "prettier '!**/*md' '!backend/src/routes.ts' '!backend/swagger.json' . --write",
-		"prettier-check": "prettier '!**/*md' '!backend/src/routes.ts' '!backend/swagger.json' . --check"
+		"prettier-check": "prettier '!**/*md' '!backend/src/routes.ts' '!backend/swagger.json' . --check",
+		"lint": "eslint . --max-warnings 0"
 	},
 	"devDependencies": {
+		"@eslint/js": "^10.0.1",
+		"eslint": "^10.16.0",
+		"eslint-config-prettier": "^10.1.9",
+		"eslint-plugin-solid": "^0.20.1",
 		"prettier": "^3.9.9",
-		"prettier-plugin-tailwindcss": "^0.8.1"
+		"prettier-plugin-tailwindcss": "^0.8.1",
+		"typescript-eslint": "^8.74.0"
 	},
 	"allowScripts": {
 		"better-sqlite3": true,

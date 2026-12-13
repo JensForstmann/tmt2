@@ -39,6 +39,9 @@ jobs:
         working-directory: frontend
         run: npx tsc --noEmit
 
+      - name: Lint (eslint)
+        run: npm run lint
+
   build:
     runs-on: ubuntu-latest
     steps:
