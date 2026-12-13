@@ -1,4 +1,4 @@
-FROM node:24 AS build_image
+FROM node:26 AS build_image
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 COPY backend/package.json backend/
@@ -13,10 +13,10 @@ RUN npm run build
 # reinstall without dev dependencies for the final image
 RUN npm ci -w backend --omit=dev
 
-FROM node:24
-ENV TINI_VERSION=v0.19.0
-ADD https://github.com/krallin/tini/releases/download/${TINI_VERSION}/tini /tini
-RUN chmod +x /tini
+FROM node:26-slim
+RUN apt-get update \
+	&& apt-get install -y --no-install-recommends tini \
+	&& rm -rf /var/lib/apt/lists/*
 COPY --from=build_image /app/backend/package.json /app/backend/swagger.json /app/backend/
 COPY --from=build_image /app/backend/dist /app/backend/dist
 COPY --from=build_image /app/node_modules /app/node_modules
@@ -29,4 +29,4 @@ ARG TMT_VERSION
 ENV TMT_VERSION=${TMT_VERSION}
 RUN date -u +"%Y-%m-%dT%H:%M:%SZ" > /app/.TMT_IMAGE_BUILD_TIMESTAMP
 WORKDIR /app/backend
-CMD ["/tini", "node", "./dist/backend/src/index.js"]
+CMD ["tini", "--", "node", "./dist/backend/src/index.js"]

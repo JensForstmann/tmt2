@@ -24,7 +24,7 @@
 		"@types/better-sqlite3": "^7.6.13",
 		"@types/debug": "^4.1.13",
 		"@types/express": "^5.0.6",
-		"@types/node": "^25.9.1",
+		"@types/node": "^26.6.11",
 		"@types/steamid": "^2.0.4",
 		"@types/ws": "^8.18.1",
 		"nodemon": "^3.1.14",
