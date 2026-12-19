@@ -253,7 +253,7 @@ const startMatch = async (match: Match.Match, matchMap: IMatchMap) => {
 };
 
 export const parseMapParts = (mapName: string) => {
-	if (mapName.indexOf('/') === -1) {
+	if (!mapName.includes('/')) {
 		mapName = mapName + '/' + mapName;
 	}
 	const parts = mapName.split('/', 2);

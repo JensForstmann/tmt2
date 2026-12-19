@@ -76,7 +76,6 @@ export default defineConfig(
 			'@typescript-eslint/only-throw-error': 'off',
 			'@typescript-eslint/prefer-find': 'off',
 			'@typescript-eslint/prefer-for-of': 'off',
-			'@typescript-eslint/prefer-includes': 'off',
 			'@typescript-eslint/prefer-nullish-coalescing': 'off',
 			'@typescript-eslint/prefer-optional-chain': 'off',
 			'@typescript-eslint/prefer-promise-reject-errors': 'off',
