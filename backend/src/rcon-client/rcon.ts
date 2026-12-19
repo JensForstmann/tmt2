@@ -1,5 +1,4 @@
 import { Socket, connect } from 'net';
-import TypedEmitter from 'typed-emitter';
 
 import { decodePacket, encodePacket, PacketType, Packet } from './packet';
 import { createSplitter } from './splitter';
@@ -30,11 +29,12 @@ const defaultOptions = {
 	maxPending: 1,
 };
 
+/** event name -> listener arguments */
 type Events = {
-	connect: () => void;
-	authenticated: () => void;
-	end: () => void;
-	error: (error: any) => void;
+	connect: [];
+	authenticated: [];
+	end: [];
+	error: [error: any];
 };
 
 export class Rcon {
@@ -50,19 +50,37 @@ export class Rcon {
 
 	config: Required<RconOptions>;
 
-	emitter = new EventEmitter() as TypedEmitter<Events>;
+	// untyped on purpose: only accessed via the strictly typed methods on/once/off/emit below
+	private emitter = new EventEmitter();
 	socket: Socket | null = null;
 	authenticated = false;
-
-	on = this.emitter.on.bind(this.emitter);
-	once = this.emitter.once.bind(this.emitter);
-	off = this.emitter.removeListener.bind(this.emitter);
 
 	constructor(config: RconOptions) {
 		this.config = { ...defaultOptions, ...config };
 		this.sendQueue = new PromiseQueue(this.config.maxPending);
 
 		if (config.maxPending) this.emitter.setMaxListeners(config.maxPending);
+	}
+
+	// Node's typed EventEmitter would also accept unknown event names,
+	// these methods only allow the events defined in `Events`.
+	on<E extends keyof Events>(event: E, listener: (...args: Events[E]) => void) {
+		this.emitter.on(event, listener);
+		return this;
+	}
+
+	once<E extends keyof Events>(event: E, listener: (...args: Events[E]) => void) {
+		this.emitter.once(event, listener);
+		return this;
+	}
+
+	off<E extends keyof Events>(event: E, listener: (...args: Events[E]) => void) {
+		this.emitter.removeListener(event, listener);
+		return this;
+	}
+
+	private emit<E extends keyof Events>(event: E, ...args: Events[E]) {
+		return this.emitter.emit(event, ...args);
 	}
 
 	async connect() {
@@ -96,12 +114,12 @@ export class Rcon {
 		}
 
 		socket.setNoDelay(true);
-		socket.on('error', (error) => this.emitter.emit('error', error));
+		socket.on('error', (error) => this.emit('error', error));
 
-		this.emitter.emit('connect');
+		this.emit('connect');
 
 		this.socket.on('close', () => {
-			this.emitter.emit('end');
+			this.emit('end');
 			this.sendQueue.pause();
 			this.socket = null;
 			this.authenticated = false;
@@ -122,7 +140,7 @@ export class Rcon {
 		}
 
 		this.authenticated = true;
-		this.emitter.emit('authenticated');
+		this.emit('authenticated');
 		return this;
 	}
 
@@ -164,7 +182,7 @@ export class Rcon {
 
 			return new Promise<Packet>((resolve, reject) => {
 				const onEnd = () => (reject(new Error('Connection closed')), clearTimeout(timeout));
-				this.emitter.on('end', onEnd);
+				this.on('end', onEnd);
 
 				const timeout = setTimeout(() => {
 					this.off('end', onEnd);
