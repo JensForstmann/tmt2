@@ -78,7 +78,6 @@ export default defineConfig(
 			'@typescript-eslint/restrict-plus-operands': 'off',
 			'@typescript-eslint/restrict-template-expressions': 'off',
 			'@typescript-eslint/use-unknown-in-catch-callback-variable': 'off',
-			'solid/components-return-once': 'off',
 			'solid/event-handlers': 'off',
 		},
 	},

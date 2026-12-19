@@ -1,5 +1,5 @@
 import { useParams } from '@solidjs/router';
-import { Component, createSignal, onMount } from 'solid-js';
+import { Component, createMemo, createSignal, onMount, Show } from 'solid-js';
 import { configVarToBoolean, configVarToInteger, parseConfigVar } from '../../../common';
 import { ErrorComponent } from '../components/ErrorComponent';
 import { GameServerCard, ITvServer } from '../components/GameServerCard';
@@ -29,11 +29,7 @@ const parseTvServer = (responses: string[], offset: number, suffix: string): ITv
 	return [{ port, password, delay }];
 };
 
-export const GameServerPage: Component = () => {
-	const params = useParams();
-	const parts = params.ipPort?.split(':', 2);
-	const ip = parts?.[0];
-	const port = parts?.[1];
+const GameServer: Component<{ ip: string; port: string }> = (props) => {
 	const [serverPassword, setServerPassword] = createSignal('');
 	const [tvServers, setTvServers] = createSignal<ITvServer[]>([]);
 	const fetcher = createFetcher();
@@ -45,7 +41,10 @@ export const GameServerPage: Component = () => {
 			`tv_password${suffix}`,
 			`tv_delay${suffix}`,
 		]);
-		fetcher<string[]>('POST', `/api/gameservers/${ip}/${port}`, ['sv_password', ...tvCommands])
+		fetcher<string[]>('POST', `/api/gameservers/${props.ip}/${props.port}`, [
+			'sv_password',
+			...tvCommands,
+		])
 			.then((response) => {
 				const responses = response ?? [];
 				setServerPassword(parseConfigVar('sv_password', responses[0] ?? '') ?? '');
@@ -56,17 +55,33 @@ export const GameServerPage: Component = () => {
 			.catch((err) => setGlobalErrorMessage(err + ''));
 	});
 
-	return !ip || !port ? (
-		<ErrorComponent errorMessage={t('ip: port invalid')} />
-	) : (
+	return (
 		<div class="space-y-5">
 			<GameServerCard
-				ip={ip}
-				port={port}
+				ip={props.ip}
+				port={props.port}
 				serverPassword={serverPassword()}
 				tvServers={tvServers()}
 			/>
-			<RconServer ip={ip} port={port} />
+			<RconServer ip={props.ip} port={props.port} />
 		</div>
+	);
+};
+
+export const GameServerPage: Component = () => {
+	const params = useParams();
+	const address = createMemo(() => {
+		const [ip, port] = params.ipPort?.split(':', 2) ?? [];
+		return ip && port ? { ip, port } : undefined;
+	});
+
+	return (
+		<Show
+			when={address()}
+			keyed
+			fallback={<ErrorComponent errorMessage={t('ip: port invalid')} />}
+		>
+			{(address) => <GameServer ip={address.ip} port={address.port} />}
+		</Show>
 	);
 };
