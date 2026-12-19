@@ -37,7 +37,7 @@ class HttpError extends Error {
 }
 
 const checkRconCommands = (
-	rconCommands: IMatchCreateDto['rconCommands'] | IMatchUpdateDto['rconCommands'] | string[],
+	rconCommands: IMatchCreateDto['rconCommands'] | string[],
 	isLoggedIn: boolean
 ) => {
 	if (isLoggedIn) {
