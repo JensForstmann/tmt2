@@ -5,12 +5,12 @@ const WS_HOST = import.meta.env.DEV
 	? `${window.location.protocol.replace('http', 'ws')}//${window.location.hostname}:8080`
 	: `${window.location.protocol.replace('http', 'ws')}//${window.location.host}`;
 
-type Options = {
+interface Options {
 	onEvent?: (event: Event) => void;
 	afterConnect?: () => void;
 	connect?: boolean;
 	autoReconnect?: boolean;
-};
+}
 
 type Requests = Map<
 	number,

@@ -288,13 +288,13 @@ const eventFromDb = (dbEvent: TDbEvent): Event => {
 	};
 };
 
-type TDbEvent = {
+interface TDbEvent {
 	timestamp: string;
 	matchId: string;
 	matchPassthrough: string | null;
 	type: string;
 	payload: string;
-};
+}
 
 export const saveEventToDb = (event: Event) => {
 	db.prepare<TDbEvent>(

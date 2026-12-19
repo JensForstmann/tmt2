@@ -43,7 +43,7 @@ export const getSideFromTeamString = (teamString: TTeamString): TTeamSides | nul
 	return null;
 };
 
-export type TDbMatchPlayer = {
+export interface TDbMatchPlayer {
 	matchId: string;
 	steamId64: string;
 	name: string;
@@ -51,7 +51,7 @@ export type TDbMatchPlayer = {
 	side: string | null;
 	online: number | null;
 	isBot: number;
-};
+}
 
 export const matchPlayerToDb = (matchId: string, player: IPlayer): TDbMatchPlayer => {
 	return {

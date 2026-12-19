@@ -27,11 +27,11 @@ const defaultColumns: TColumnsToShow = {
 	GAME_SERVER: true,
 };
 
-type FilterOption = {
+interface FilterOption {
 	title: string;
 	filter: string;
 	label: string;
-};
+}
 export const MatchesNeedingAttention: FilterOption = {
 	title: t('Matches needing Attention'),
 	filter: 'isLive=true&needsAttention=true',

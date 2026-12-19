@@ -14,10 +14,10 @@ export const write = async <T>(fileName: string, content: T) => {
 	await fsp.writeFile(path.join(STORAGE_FOLDER, fileName), JSON.stringify(content, null, 4));
 };
 
-type TRead = {
+interface TRead {
 	<T>(fileName: string, fallback: T): Promise<T>;
 	<T>(fileName: string, fallback?: T): Promise<T | undefined>;
-};
+}
 export const read: TRead = async <T>(fileName: string, fallback?: T) => {
 	try {
 		const fullPath = path.join(STORAGE_FOLDER, fileName);

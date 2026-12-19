@@ -730,7 +730,7 @@ export const update = async (
 	MatchService.scheduleSave(match);
 };
 
-export type TDbMatchMap = {
+export interface TDbMatchMap {
 	matchId: string;
 	index: number;
 	name: string;
@@ -746,7 +746,7 @@ export type TDbMatchMap = {
 	scoreTeamB: number;
 	currentRoundNumber: number | null;
 	lastRoundStart: number | null;
-};
+}
 
 const matchMapToDb = (matchId: string, matchMap: IMatchMap, index: number): TDbMatchMap => {
 	return {

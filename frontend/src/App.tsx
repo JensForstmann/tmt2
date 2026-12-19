@@ -19,13 +19,13 @@ import { syncServerTime } from './utils/serverTime';
 import { updateDarkClasses } from './utils/theme';
 import { createWebSocket } from './utils/webSocket';
 
-type GlobalStoreMatch = {
+interface GlobalStoreMatch {
 	data: IMatch;
 	/** undefined until explicitly requested */
 	chatEvents?: ChatEvent[];
 	/** undefined until explicitly requested */
 	logEvents?: LogEvent[];
-};
+}
 const [globalStore, setGlobalStore] = createStore<{
 	matches?: GlobalStoreMatch[];
 }>();

@@ -63,13 +63,13 @@ export const getUserCommandsByInternalCommand = (internalCommand: TCommand) => {
 	return userCommands;
 };
 
-export type CommandEvent = {
+export interface CommandEvent {
 	match: Match;
 	player: IPlayer;
 	command: TCommand;
 	parameters: string[];
 	teamString: TTeamString;
-};
+}
 
 export type CommandHandler = (e: CommandEvent) => Promise<void>;
 

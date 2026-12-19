@@ -4,9 +4,9 @@ import { migration001 } from './001';
 import { migration002 } from './002';
 import { migration003 } from './003';
 
-type TDbMigration = {
+interface TDbMigration {
 	file: string;
-};
+}
 let migrations: TDbMigration[] | null = null;
 
 export const isMigrationDone = (filename: string) => {

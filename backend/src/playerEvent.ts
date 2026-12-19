@@ -16,12 +16,12 @@ import * as MatchService from './matchService';
 import * as PhaseTimer from './phaseTimer';
 import * as Player from './player';
 
-type BasePlayerEvent = {
+interface BasePlayerEvent {
 	timestamp: string;
 	matchId: string;
 	mapIndex: number;
 	roundNumber: number;
-};
+}
 
 type BasePlayerEventWithTime = BasePlayerEvent & {
 	roundTimeMs: number;
@@ -73,7 +73,7 @@ export type TDbPlayerEventBlind = BasePlayerEventWithTime & {
 	isFriendlyFire: number;
 };
 
-export type TDbPlayerStats = {
+export interface TDbPlayerStats {
 	matchId: string;
 	mapIndex: number;
 	steamId64: string;
@@ -92,7 +92,7 @@ export type TDbPlayerStats = {
 	headshots: number;
 	/** JSON string */
 	items: string;
-};
+}
 
 export const playerEventAttackToDb = (pe: PlayerEventAttack): TDbPlayerEventAttack => {
 	return {

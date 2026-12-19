@@ -54,10 +54,10 @@ export const exec = async (match: Match.Match, command: string): Promise<string 
 	}
 };
 
-type IngamePlayer = {
+interface IngamePlayer {
 	userId: string;
 	name: string;
-};
+}
 
 /**
  * Reads the players which are currently on the game server.

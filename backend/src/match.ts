@@ -1535,7 +1535,7 @@ export const update = async (match: Match, dto: IMatchUpdateDto) => {
 	}
 };
 
-export type TDbMatch = {
+export interface TDbMatch {
 	id: string;
 	state: string;
 	passthrough: string | null;
@@ -1572,7 +1572,7 @@ export type TDbMatch = {
 	lastSavedAt: number;
 	mode: string;
 	needsAttentionSince: number | null;
-};
+}
 
 const matchToDb = (match: IMatch): TDbMatch => {
 	return {

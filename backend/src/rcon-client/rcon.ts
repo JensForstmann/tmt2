@@ -30,12 +30,12 @@ const defaultOptions = {
 };
 
 /** event name -> listener arguments */
-type Events = {
+interface Events {
 	connect: [];
 	authenticated: [];
 	end: [];
 	error: [error: any];
-};
+}
 
 export class Rcon {
 	static async connect(config: RconOptions): Promise<Rcon> {

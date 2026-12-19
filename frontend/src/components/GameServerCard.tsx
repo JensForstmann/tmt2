@@ -5,11 +5,11 @@ import { copyToClipboard } from '../utils/copyToClipboard';
 import { t } from '../utils/locale';
 import { Card } from './Card';
 
-export type TTvServer = {
+export interface TTvServer {
 	port: number;
 	password: string;
 	delay: number;
-};
+}
 
 const ConnectInfo: Component<{
 	ipPort: string;

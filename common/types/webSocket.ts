@@ -1,7 +1,7 @@
 import { Event } from './events';
 import { IMatch } from './match';
 
-export type Message<T = Payload> = {
+export interface Message<T = Payload> {
 	type: 'REQUEST' | 'RESPONSE' | 'EVENT';
 	/**
 	 * Set by requester, response will have the same message id.
@@ -9,7 +9,7 @@ export type Message<T = Payload> = {
 	msgId?: number;
 	error?: string;
 	payload?: T;
-};
+}
 
 export type Payload =
 	| AuthRequest
@@ -20,10 +20,10 @@ export type Payload =
 	| GetEventsResponse
 	| Event;
 
-export type AuthRequest = {
+export interface AuthRequest {
 	request: 'AUTH';
 	token: string;
-};
+}
 
 // export type SubRequest = {
 //     request: "SUB";
@@ -31,30 +31,30 @@ export type AuthRequest = {
 //     secret: string;
 // };
 
-export type AckResponse = {
+export interface AckResponse {
 	type: 'ACK';
-};
+}
 
-export type GetMatchesRequest = {
+export interface GetMatchesRequest {
 	request: 'GET_MATCHES';
 	matches?: {
 		id: string;
 		secret?: string;
 	}[];
-};
+}
 
-export type GetMatchesResponse = {
+export interface GetMatchesResponse {
 	/** Current time of the server (ISO). */
 	timestamp: string;
 	matches: IMatch[];
-};
+}
 
-export type GetEventsRequest = {
+export interface GetEventsRequest {
 	request: 'GET_EVENTS';
 	matchId: string;
 	eventTypes: Event['type'][];
-};
+}
 
-export type GetEventsResponse = {
+export interface GetEventsResponse {
 	events: Event[];
-};
+}

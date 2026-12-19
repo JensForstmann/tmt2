@@ -15,14 +15,14 @@ import {
 } from '../../common';
 import { getLatestEventsFromDatabase } from './events';
 
-type Client = {
+interface Client {
 	ws: WebSocket;
 	ip?: string;
 	forwardedFor?: string | string[];
 	userAgent?: string;
 	matches: Set<string>;
 	isGlobalAdmin: boolean;
-};
+}
 const CLIENTS = new Map<WebSocket, Client>();
 
 class FatalError extends Error {}

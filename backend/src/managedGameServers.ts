@@ -103,13 +103,13 @@ export const execManyRcon = async (managedGameServer: IManagedGameServer, comman
 	return responses;
 };
 
-export type TDbManagedGameServer = {
+export interface TDbManagedGameServer {
 	ip: string;
 	port: number;
 	rconPassword: string;
 	canBeUsed: number;
 	usedBy: string | null;
-};
+}
 
 const managedGameServerToDb = (managedGameServer: IManagedGameServer): TDbManagedGameServer => {
 	return {
