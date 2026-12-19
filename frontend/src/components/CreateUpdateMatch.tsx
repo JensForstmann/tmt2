@@ -126,7 +126,7 @@ const Presets: Component<{
 						}}
 						disabled={presets().length === 0}
 					>
-						<option value=""></option>
+						<option value="" />
 						<For each={presets()}>
 							{(preset) => (
 								<option

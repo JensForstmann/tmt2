@@ -77,7 +77,7 @@ export const MatchEditPage: Component = () => {
 				<SvgNavigateBefore class="inline-block" />
 				{t('Back to the Match')}
 			</A>
-			<div class="h-4"></div>
+			<div class="h-4" />
 			<Show when={data.match} fallback={<Loader />}>
 				{(match) => (
 					<div class="space-y-5">

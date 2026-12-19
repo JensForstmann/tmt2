@@ -84,7 +84,6 @@ export default defineConfig(
 			'solid/components-return-once': 'off',
 			'solid/event-handlers': 'off',
 			'solid/reactivity': 'off',
-			'solid/self-closing-comp': 'off',
 			'solid/style-prop': 'off',
 		},
 	},

@@ -13,8 +13,8 @@ export const PlayerListCard: Component<{
 				<div class="text-right">
 					<div class="inline-grid grid-cols-[auto_auto_auto] items-baseline gap-x-2">
 						<h4 class="text-sm font-bold">{props.match.teamA.name}</h4>
-						<div></div>
-						<div></div>
+						<div />
+						<div />
 						<For
 							each={props.match.players.filter(
 								(p) => !p.isBot && p.team === 'TEAM_A'
@@ -32,8 +32,8 @@ export const PlayerListCard: Component<{
 				</div>
 				<div class="text-left">
 					<div class="inline-grid grid-cols-[auto_auto_auto] items-baseline gap-x-2">
-						<div></div>
-						<div></div>
+						<div />
+						<div />
 						<h4 class="text-sm font-bold">{props.match.teamB.name}</h4>
 						<For
 							each={props.match.players.filter(
@@ -84,7 +84,7 @@ const Player: Component<{ player: IPlayer }> = (props) => {
 
 const Side: Component<{ player: IPlayer }> = (props) => {
 	return (
-		<Show when={props.player.side} fallback={<div></div>}>
+		<Show when={props.player.side} fallback={<div />}>
 			<div class="badge badge-neutral w-full">{props.player.side}</div>
 		</Show>
 	);

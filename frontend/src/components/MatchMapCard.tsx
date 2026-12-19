@@ -121,7 +121,7 @@ export const MatchMapCard: Component<{
 			<p>
 				<span>{t(props.map.state)}</span>
 			</p>
-			<div class="h-4"></div>
+			<div class="h-4" />
 			<Scoreboard match={props.match} map={props.map} />
 			<Modal ref={modalRef} onClose={() => setRoundBackupFiles(undefined)}>
 				<h4>{t('Load Round Backup')}</h4>

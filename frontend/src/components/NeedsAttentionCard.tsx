@@ -21,7 +21,7 @@ export const NeedsAttentionCard: Component<{
 			<h2 class="text-lg font-bold">{t('Match needs attention')}</h2>
 			<p>{t('An admin was called by a player.')}</p>
 			<ErrorComponent errorMessage={errorMessage()} />
-			<div class="h-4"></div>
+			<div class="h-4" />
 			<button class="btn btn-primary" onClick={unsetNeedsAttention}>
 				{t('All is good. Reset attention flag.')}
 			</button>

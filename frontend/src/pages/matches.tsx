@@ -161,7 +161,7 @@ export const MatchesPage: Component = () => {
 					</For>
 				</SelectInput>
 
-				<div class="flex-grow"></div>
+				<div class="flex-grow" />
 
 				<div class="flex flex-row place-items-center">
 					<div class="dropdown dropdown-end w-1/2 lg:w-auto">
@@ -196,7 +196,7 @@ export const MatchesPage: Component = () => {
 							</For>
 						</div>
 					</div>
-					<div class="w-4"></div>
+					<div class="w-4" />
 					<A href="/matches/create" class="btn btn-primary align-right w-1/2 lg:w-auto">
 						<SvgAdd />
 						{t('Create new Match')}

@@ -76,7 +76,7 @@ export const Scoreboard: Component<{
 				</tbody>
 				<tbody>
 					<tr>
-						<td colspan="100%" class="h-15"></td>
+						<td colspan="100%" class="h-15" />
 					</tr>
 				</tbody>
 				<tbody class="text-t">
@@ -90,7 +90,7 @@ export const Scoreboard: Component<{
 				</tbody>
 				<tbody>
 					<tr>
-						<td colspan="100%" class="h-15"></td>
+						<td colspan="100%" class="h-15" />
 					</tr>
 				</tbody>
 				<tbody class="text-spec">

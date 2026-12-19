@@ -35,7 +35,7 @@ export const Chat: Component<{
 		<Card class="text-center">
 			<h2 class="text-lg font-bold">{t('Chat')}</h2>
 			<ScrollArea scroll>{props.messages.map(formatChatEvent)}</ScrollArea>
-			<div class="h-4"></div>
+			<div class="h-4" />
 			<div class="flex">
 				<TextInput
 					type="text"

@@ -2,7 +2,7 @@ import { Component, Show } from 'solid-js';
 
 export const ErrorComponent: Component<{ errorMessage?: string }> = (props) => (
 	<Show when={props.errorMessage}>
-		<div class="h-4"></div>
+		<div class="h-4" />
 		<div class="alert alert-error">
 			<svg
 				xmlns="http://www.w3.org/2000/svg"

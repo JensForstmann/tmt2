@@ -30,7 +30,7 @@ export const NavBar: Component = () => {
 		globalStore.matches?.filter((m) => m.data.isLive && m.data.needsAttentionSince);
 	return (
 		<nav class="bg-base-300 flex items-center justify-center space-x-1 p-2 lg:space-x-10">
-			<div class="w-1 lg:w-20"></div>
+			<div class="w-1 lg:w-20" />
 			<A href="/">
 				<div>
 					<img class="mr-1 inline-block h-10 w-auto align-middle" src={logo} alt="Logo" />
@@ -41,9 +41,9 @@ export const NavBar: Component = () => {
 					</div>
 				</div>
 			</A>
-			<div class="grow"></div>
+			<div class="grow" />
 			<NavLink href="/matches">{t('Matches')}</NavLink>
-			<div class="grow"></div>
+			<div class="grow" />
 			<A
 				tabindex="0"
 				role="button"
@@ -140,7 +140,7 @@ export const NavBar: Component = () => {
 					</li>
 				</ul>
 			</div>
-			<div class="w-1 lg:w-20"></div>
+			<div class="w-1 lg:w-20" />
 		</nav>
 	);
 };

@@ -165,7 +165,7 @@ export const App: Component<RouteSectionProps> = (props) => {
 				<ErrorComponent errorMessage={errorMessage()} />
 				{props.children}
 			</main>
-			<footer class="pt-8"></footer>
+			<footer class="pt-8" />
 		</>
 	);
 };

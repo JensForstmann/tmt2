@@ -38,13 +38,13 @@ export const NotLiveCard: Component<{
 			<h2 class="text-lg font-bold">{t('Match is not live')}</h2>
 			<p>{t('This match is not being supervised.')}</p>
 			<ErrorComponent errorMessage={reviveErrorMessage()} />
-			<div class="h-4"></div>
+			<div class="h-4" />
 			<button class="btn" onClick={revive} disabled={isReviving()}>
 				{t('Start Supervising')}
 			</button>
 
 			<Show when={!props.match.isStopped}>
-				<div class="h-4"></div>
+				<div class="h-4" />
 				<p>
 					{t('This match was not stopped properly.')}
 					<br />
@@ -53,7 +53,7 @@ export const NotLiveCard: Component<{
 					{t('Stop it to prevent supervising retries.')}
 				</p>
 				<ErrorComponent errorMessage={stopErrorMessage()} />
-				<div class="h-4"></div>
+				<div class="h-4" />
 				<button class="btn" onClick={stop}>
 					{t('Stop Supervising')}
 				</button>

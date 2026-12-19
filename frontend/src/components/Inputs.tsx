@@ -62,7 +62,7 @@ export const TextArea: Component<
 					<span class="label grow">{local.label}</span>
 					<span class="label">{local.labelTopRight}</span>
 				</div>
-				<textarea {...others} class={(local.class ?? '') + ' textarea w-full'}></textarea>
+				<textarea {...others} class={(local.class ?? '') + ' textarea w-full'} />
 			</label>
 		</div>
 	);
