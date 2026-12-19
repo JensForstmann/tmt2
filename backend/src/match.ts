@@ -508,7 +508,7 @@ export const getRoundBackups = async (match: Match, count = 5) => {
 		return { latestFiles: [], total: 0 };
 	}
 	const lines = response.trim().split('\n');
-	const files = lines.filter((line) => line[0] === ' ').map((line) => line.trim());
+	const files = lines.filter((line) => line.startsWith(' ')).map((line) => line.trim());
 	const summaryPattern = /^(\d+) backup files/;
 	const summaryMatch = lines
 		.map((line) => line.match(summaryPattern))

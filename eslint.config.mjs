@@ -80,7 +80,6 @@ export default defineConfig(
 			'@typescript-eslint/prefer-optional-chain': 'off',
 			'@typescript-eslint/prefer-promise-reject-errors': 'off',
 			'@typescript-eslint/prefer-regexp-exec': 'off',
-			'@typescript-eslint/prefer-string-starts-ends-with': 'off',
 			'@typescript-eslint/require-await': 'off',
 			'@typescript-eslint/restrict-plus-operands': 'off',
 			'@typescript-eslint/restrict-template-expressions': 'off',
