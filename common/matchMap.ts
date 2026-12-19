@@ -58,7 +58,7 @@ const getOvertimeNumber = (
 	overTimeEnabled: boolean,
 	overTimeMaxRounds: number
 ) => {
-	if (overTimeMaxRounds <= 0 || overTimeEnabled === false) {
+	if (overTimeMaxRounds <= 0 || !overTimeEnabled) {
 		return 0;
 	}
 	return Math.max(0, Math.ceil((roundsPlayed - maxRounds) / overTimeMaxRounds));

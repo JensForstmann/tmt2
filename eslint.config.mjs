@@ -62,7 +62,6 @@ export default defineConfig(
 			'@typescript-eslint/no-misused-promises': 'off',
 			'@typescript-eslint/no-non-null-asserted-optional-chain': 'off',
 			'@typescript-eslint/no-non-null-assertion': 'off',
-			'@typescript-eslint/no-unnecessary-boolean-literal-compare': 'off',
 			'@typescript-eslint/no-unnecessary-condition': 'off',
 			'@typescript-eslint/no-unnecessary-type-parameters': 'off',
 			'@typescript-eslint/no-unsafe-argument': 'off',

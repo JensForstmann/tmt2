@@ -94,7 +94,7 @@ export const MatchesPage: Component = () => {
 				(isLive === undefined || m.data.isLive === isLive) &&
 				(isStopped === undefined || m.data.isStopped === isStopped) &&
 				(needsAttention === undefined ||
-					(needsAttention === true
+					(needsAttention
 						? m.data.needsAttentionSince !== null
 						: m.data.needsAttentionSince === null))
 			);
