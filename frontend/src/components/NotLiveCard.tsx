@@ -8,7 +8,7 @@ import { IMatch } from '../../../common';
 export const NotLiveCard: Component<{
 	match: IMatch;
 }> = (props) => {
-	const fetcher = createFetcher(props.match.tmtSecret);
+	const fetcher = createFetcher(() => props.match.tmtSecret);
 	const reload = () => location.reload();
 
 	const [reviveErrorMessage, setReviveErrorMessage] = createSignal('');

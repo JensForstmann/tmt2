@@ -144,7 +144,7 @@ const RconCard: Component<{
 export const Rcon: Component<{
 	match: IMatch;
 }> = (props) => {
-	const fetcher = createFetcher(props.match.tmtSecret);
+	const fetcher = createFetcher(() => props.match.tmtSecret);
 	return (
 		<RconCard
 			exec={(commands) =>

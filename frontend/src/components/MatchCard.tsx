@@ -17,14 +17,15 @@ export const MatchCard: Component<{
 }> = (props) => {
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
-	const fetcher = createFetcher(props.match.tmtSecret);
+	const fetcher = createFetcher(() => props.match.tmtSecret);
 	const patchMatch = (dto: IMatchUpdateDto) =>
 		fetcher('PATCH', `/api/matches/${props.match.id}`, dto);
 	const stop = () =>
 		fetcher('DELETE', `/api/matches/${props.match.id}`).finally(() => location.reload());
 	const restartElection = () => patchMatch({ _restartElection: true });
 	const l = window.location;
-	const shareLink = l.protocol + '//' + l.host + l.pathname + '?secret=' + props.match.tmtSecret;
+	const shareLink = () =>
+		l.protocol + '//' + l.host + l.pathname + '?secret=' + props.match.tmtSecret;
 	let modalRef: HTMLDialogElement | undefined;
 	let divRef: HTMLDivElement | undefined;
 
@@ -90,14 +91,14 @@ export const MatchCard: Component<{
 					<p>{t('Copy & share the link below.')}</p>
 					<div class="flex" ref={divRef}>
 						<TextInput
-							value={shareLink}
+							value={shareLink()}
 							class="bg-base-300 w-full"
 							containerClass="w-full"
 						/>
 						<button
 							class="btn ml-4"
 							onClick={() => {
-								copyToClipboard(shareLink, divRef).catch((err) =>
+								copyToClipboard(shareLink(), divRef).catch((err) =>
 									setGlobalErrorMessage(err + '')
 								);
 							}}

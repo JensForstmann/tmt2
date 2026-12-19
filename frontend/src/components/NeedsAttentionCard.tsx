@@ -8,7 +8,7 @@ import { ErrorComponent } from './ErrorComponent';
 export const NeedsAttentionCard: Component<{
 	match: IMatch;
 }> = (props) => {
-	const fetcher = createFetcher(props.match.tmtSecret);
+	const fetcher = createFetcher(() => props.match.tmtSecret);
 
 	const [errorMessage, setErrorMessage] = createSignal('');
 	const unsetNeedsAttention = () => {

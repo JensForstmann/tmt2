@@ -80,7 +80,6 @@ export default defineConfig(
 			'@typescript-eslint/use-unknown-in-catch-callback-variable': 'off',
 			'solid/components-return-once': 'off',
 			'solid/event-handlers': 'off',
-			'solid/reactivity': 'off',
 		},
 	},
 	// must be last: turns off rules that conflict with prettier

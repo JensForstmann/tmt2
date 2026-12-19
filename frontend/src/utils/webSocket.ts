@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js';
+import { createSignal, untrack } from 'solid-js';
 import { Event, Message, Payload } from '../../../common';
 
 const WS_HOST = import.meta.env.DEV
@@ -91,7 +91,7 @@ export const createWebSocket = (options?: Options) => {
 		payload: RequestPayload
 	): Promise<ResponsePayload> => {
 		return new Promise((resolve, reject) => {
-			if (!ws || state() !== 'OPEN') {
+			if (!ws || untrack(state) !== 'OPEN') {
 				reject('WebSocket is not ready');
 				return;
 			}

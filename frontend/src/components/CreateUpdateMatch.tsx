@@ -1,5 +1,15 @@
 import autoAnimate from '@formkit/auto-animate';
-import { Component, For, Match, Show, Switch, createEffect, createSignal, onMount } from 'solid-js';
+import {
+	Component,
+	For,
+	Match,
+	Show,
+	Switch,
+	createEffect,
+	createSignal,
+	onMount,
+	untrack,
+} from 'solid-js';
 import { createStore } from 'solid-js/store';
 import {
 	IConfig,
@@ -270,7 +280,10 @@ export const CreateUpdateMatch: Component<
 	let electionStepsRef: HTMLDivElement | undefined;
 	const [errorMessage, setErrorMessage] = createSignal('');
 	const [electionErrorMessage, setElectionErrorMessage] = createSignal('');
-	const [dto, setDto] = createStore<IMatchUpdateDto & IMatchCreateDto>(copyObject(props.match));
+	// The form works on a copy of the initial match, later changes of props.match are ignored on purpose.
+	const [dto, setDto] = createStore<IMatchUpdateDto & IMatchCreateDto>(
+		untrack(() => copyObject(props.match))
+	);
 	const [showAdvanced, setShowAdvanced] = createSignal(false);
 	const [json, setJson] = createSignal('');
 	const [webhookHeadersErrorMessage, setWebhookHeadersErrorMessage] = createSignal('');

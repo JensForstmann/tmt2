@@ -11,7 +11,7 @@ export const RoundBackups: Component<{
 	roundBackupFiles?: string[];
 	onClose?: () => void;
 }> = (props) => {
-	const fetcher = createFetcher(props.match.tmtSecret);
+	const fetcher = createFetcher(() => props.match.tmtSecret);
 	const [selectedFile, setSelectedFile] = createSignal<string>();
 
 	const loadBackup = async () => {

@@ -1,6 +1,6 @@
 import { useNavigate } from '@solidjs/router';
 import { Component } from 'solid-js';
-import { IMatch } from '../../../common';
+import { IMatch, IMatchCreateDto, IMatchUpdateDto } from '../../../common';
 import { Card } from '../components/Card';
 import { CreateUpdateMatch, getSimpleElectionSteps } from '../components/CreateUpdateMatch';
 import { createFetcher } from '../utils/fetcher';
@@ -36,6 +36,15 @@ export const CreatePage: Component = () => {
 	const navigate = useNavigate();
 	const fetcher = createFetcher();
 
+	const submit = async (dto: IMatchUpdateDto & IMatchCreateDto) => {
+		const response = await fetcher<IMatch>('POST', '/api/matches', dto);
+		if (response?.id) {
+			navigate(`/matches/${response.id}?secret=${response.tmtSecret}`);
+		} else {
+			throw response + '';
+		}
+	};
+
 	return (
 		<Card>
 			<CreateUpdateMatch
@@ -63,14 +72,7 @@ export const CreatePage: Component = () => {
 					tmtLogAddress: undefined, // will be updated int CreateUpdateMatch component
 					canClinch: true,
 				}}
-				callback={async (dto) => {
-					const response = await fetcher<IMatch>('POST', '/api/matches', dto);
-					if (response?.id) {
-						navigate(`/matches/${response.id}?secret=${response.tmtSecret}`);
-					} else {
-						throw response + '';
-					}
-				}}
+				callback={submit}
 			/>
 		</Card>
 	);

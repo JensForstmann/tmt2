@@ -56,7 +56,7 @@ export const MatchEditPage: Component = () => {
 	const navigate = useNavigate();
 	const params = useParams();
 	const [searchParams] = useSearchParams();
-	const fetcher = createFetcher(
+	const fetcher = createFetcher(() =>
 		typeof searchParams.secret === 'string' ? searchParams.secret : undefined
 	);
 	const [data, setData] = createStore<{
@@ -73,6 +73,11 @@ export const MatchEditPage: Component = () => {
 
 	const matchLink = () =>
 		`/matches/${params.id}` + (searchParams.secret ? `?secret=${searchParams.secret}` : '');
+
+	const submit = async (dto: IMatchUpdateDto & IMatchCreateDto) => {
+		await fetcher('PATCH', `/api/matches/${params.id}`, dto);
+		navigate(matchLink());
+	};
 
 	return (
 		<>
@@ -91,10 +96,7 @@ export const MatchEditPage: Component = () => {
 							<CreateUpdateMatch
 								mode="UPDATE"
 								match={match()}
-								callback={async (dto) => {
-									await fetcher('PATCH', `/api/matches/${params.id}`, dto);
-									navigate(matchLink());
-								}}
+								callback={submit}
 								getFinalDto={(dto) =>
 									JSON.stringify(getUpdateDto(match(), dto), undefined, 4)
 								}

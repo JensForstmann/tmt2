@@ -16,7 +16,7 @@ export const Chat: Component<{
 }> = (props) => {
 	const [chatMessage, setChatMessage] = createSignal('');
 	const [errorMessage, setErrorMessage] = createSignal('');
-	const fetcher = createFetcher(props.secret);
+	const fetcher = createFetcher(() => props.secret);
 	const sendChatMessage = () => {
 		if (chatMessage().trim() === '') {
 			return;

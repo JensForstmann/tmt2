@@ -25,7 +25,7 @@ export const MatchMapCard: Component<{
 	map: IMatchMap;
 	mapIndex: number;
 }> = (props) => {
-	const fetcher = createFetcher(props.match.tmtSecret);
+	const fetcher = createFetcher(() => props.match.tmtSecret);
 	const patchMatch = (dto: IMatchUpdateDto) =>
 		fetcher('PATCH', `/api/matches/${props.match.id}`, dto);
 	const patchMatchMap = (dto: IMatchMapUpdateDto) =>
@@ -84,8 +84,8 @@ export const MatchMapCard: Component<{
 		(props.map.state === 'IN_PROGRESS' || props.map.state === 'PAUSED')
 			? props.map.phaseTimer
 			: null;
-	const teamASide = teamSide('TEAM_A');
-	const teamBSide = teamSide('TEAM_B');
+	const teamASide = () => teamSide('TEAM_A');
+	const teamBSide = () => teamSide('TEAM_B');
 
 	return (
 		<Card class="text-center">
@@ -103,7 +103,7 @@ export const MatchMapCard: Component<{
 			<h3 class="text-base font-light">{props.map.name}</h3>
 			<p class="flex basis-1/3 items-center justify-center space-x-5">
 				<span class="flex-1 text-right">
-					{teamASide && <div class="badge badge-neutral">{teamASide}</div>}{' '}
+					{teamASide() && <div class="badge badge-neutral">{teamASide()}</div>}{' '}
 					{props.match.teamA.name}
 				</span>
 				<span class="text-center text-2xl">
@@ -113,7 +113,7 @@ export const MatchMapCard: Component<{
 				</span>
 				<span class="flex-1 text-left">
 					{props.match.teamB.name}{' '}
-					{teamBSide && <div class="badge badge-neutral">{teamBSide}</div>}
+					{teamBSide() && <div class="badge badge-neutral">{teamBSide()}</div>}
 				</span>
 			</p>
 			<Show when={visiblePhaseTimer()}>
