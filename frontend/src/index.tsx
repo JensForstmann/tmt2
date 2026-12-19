@@ -13,6 +13,11 @@ import { MatchEditPage } from './pages/matchEdit';
 import { MatchesPage } from './pages/matches';
 import { NotFoundPage } from './pages/notFound';
 
+const root = document.getElementById('root');
+if (!root) {
+	throw new Error('Element with id "root" not found');
+}
+
 render(
 	() => (
 		<Router root={App}>
@@ -28,5 +33,5 @@ render(
 			<Route path="/*" component={NotFoundPage} />
 		</Router>
 	),
-	document.getElementById('root') as HTMLElement
+	root
 );
