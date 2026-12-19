@@ -22,7 +22,7 @@ import * as MatchService from './matchService';
  */
 export const create = (
 	mapPool: string[],
-	steps: Array<IElectionStepAdd | IElectionStepSkip>
+	steps: (IElectionStepAdd | IElectionStepSkip)[]
 ): IElection => {
 	checkValidConfiguration(mapPool, steps);
 	return {
@@ -49,7 +49,7 @@ export const create = (
  */
 export const checkValidConfiguration = (
 	mapPool: string[],
-	steps: Array<IElectionStepAdd | IElectionStepSkip>
+	steps: (IElectionStepAdd | IElectionStepSkip)[]
 ) => {
 	const stepsWhichRemovesAMapFromMapPool = steps.filter((step): boolean => {
 		switch (step.map.mode) {

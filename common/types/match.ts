@@ -155,7 +155,7 @@ export interface IMatchCreateDto {
 	mapPool: string[];
 	teamA: ITeamCreateDto;
 	teamB: ITeamCreateDto;
-	electionSteps: Array<IElectionStepAdd | IElectionStepSkip>;
+	electionSteps: (IElectionStepAdd | IElectionStepSkip)[];
 	gameServer: {
 		ip: string;
 		port: number;

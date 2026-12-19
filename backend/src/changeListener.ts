@@ -2,7 +2,7 @@ import { isProxy } from 'util/types';
 
 export const addChangeListener = <T extends object>(
 	obj: T,
-	onChange: (path: Array<string | number>, value: any) => void
+	onChange: (path: (string | number)[], value: any) => void
 ) => {
 	if (isProxy(obj)) {
 		console.warn(

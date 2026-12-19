@@ -132,7 +132,7 @@ export interface MatchCreateEvent extends BaseEvent {
 
 export interface MatchUpdateEvent extends BaseEvent {
 	type: 'MATCH_UPDATE';
-	path: Array<string | number>;
+	path: (string | number)[];
 	value: any;
 }
 

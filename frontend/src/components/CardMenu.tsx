@@ -3,7 +3,7 @@ import { SvgThreeDotsVertical } from '../assets/Icons';
 
 export const CardMenu: Component<{
 	show: boolean;
-	entries: Array<false | [JSX.Element, () => void]>;
+	entries: (false | [JSX.Element, () => void])[];
 }> = (props) => {
 	let ref: HTMLDivElement | undefined;
 

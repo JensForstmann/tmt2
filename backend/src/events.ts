@@ -234,7 +234,7 @@ export const onMatchCreate = (match: Match.Match) => {
 	send(match, data);
 };
 
-export const onMatchUpdate = (match: Match.Match, path: Array<string | number>, value: any) => {
+export const onMatchUpdate = (match: Match.Match, path: (string | number)[], value: any) => {
 	// change value if it's a rconPassword and the hideRconPassword flag is set
 	const firstPath = path[0] as keyof Match.Match['data'] | undefined;
 	const secondPath = path[1] as keyof Match.Match['data']['gameServer'] | undefined;
