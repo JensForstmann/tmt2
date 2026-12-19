@@ -49,7 +49,6 @@ export default defineConfig(
 			'no-case-declarations': 'off',
 			'no-empty': 'off',
 			'no-useless-assignment': 'off',
-			'@typescript-eslint/consistent-indexed-object-style': 'off',
 			'@typescript-eslint/consistent-type-definitions': 'off',
 			'@typescript-eslint/no-base-to-string': 'off',
 			'@typescript-eslint/no-confusing-void-expression': 'off',

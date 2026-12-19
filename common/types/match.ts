@@ -80,7 +80,7 @@ export interface IMatch {
 	/** Send various events to this url (HTTP POST) */
 	webhookUrl: string | null;
 	/** Additional headers that will be added to each webhook request */
-	webhookHeaders: { [key: string]: string };
+	webhookHeaders: Record<string, string>;
 	rconCommands: {
 		/** executed exactly once on match init */
 		init: string[];
@@ -164,7 +164,7 @@ export interface IMatchCreateDto {
 	/** Send various events to this url (HTTP POST) */
 	webhookUrl?: string | null;
 	/** Additional headers that will be added to each webhook request */
-	webhookHeaders?: { [key: string]: string } | null;
+	webhookHeaders?: Record<string, string> | null;
 	rconCommands?: {
 		/** executed exactly once on match init */
 		init?: string[] | null;

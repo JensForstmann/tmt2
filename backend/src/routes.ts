@@ -253,6 +253,11 @@ const models: TsoaRoute.Models = {
         "additionalProperties": false,
     },
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "Record_string.string_": {
+        "dataType": "refAlias",
+        "type": {"dataType":"nestedObjectLiteral","nestedProperties":{},"additionalProperties":{"dataType":"string"},"validators":{}},
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "TMatchEndAction": {
         "dataType": "refAlias",
         "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["KICK_ALL"]},{"dataType":"enum","enums":["QUIT_SERVER"]},{"dataType":"enum","enums":["NONE"]}],"validators":{}},
@@ -293,7 +298,7 @@ const models: TsoaRoute.Models = {
             "matchMaps": {"dataType":"array","array":{"dataType":"refObject","ref":"IMatchMap"},"required":true},
             "currentMap": {"dataType":"double","required":true},
             "webhookUrl": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
-            "webhookHeaders": {"dataType":"nestedObjectLiteral","nestedProperties":{},"additionalProperties":{"dataType":"string"},"required":true},
+            "webhookHeaders": {"ref":"Record_string.string_","required":true},
             "rconCommands": {"dataType":"nestedObjectLiteral","nestedProperties":{"end":{"dataType":"array","array":{"dataType":"string"},"required":true},"match":{"dataType":"array","array":{"dataType":"string"},"required":true},"knife":{"dataType":"array","array":{"dataType":"string"},"required":true},"init":{"dataType":"array","array":{"dataType":"string"},"required":true}},"required":true},
             "canClinch": {"dataType":"boolean","required":true},
             "matchEndAction": {"ref":"TMatchEndAction","required":true},
@@ -338,7 +343,7 @@ const models: TsoaRoute.Models = {
             "electionSteps": {"dataType":"array","array":{"dataType":"union","subSchemas":[{"ref":"IElectionStepAdd"},{"ref":"IElectionStepSkip"}]},"required":true},
             "gameServer": {"dataType":"union","subSchemas":[{"dataType":"nestedObjectLiteral","nestedProperties":{"rconPassword":{"dataType":"string","required":true},"port":{"dataType":"double","required":true},"ip":{"dataType":"string","required":true}}},{"dataType":"enum","enums":[null]}],"required":true},
             "webhookUrl": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}]},
-            "webhookHeaders": {"dataType":"union","subSchemas":[{"dataType":"nestedObjectLiteral","nestedProperties":{},"additionalProperties":{"dataType":"string"}},{"dataType":"enum","enums":[null]}]},
+            "webhookHeaders": {"dataType":"union","subSchemas":[{"ref":"Record_string.string_"},{"dataType":"enum","enums":[null]}]},
             "rconCommands": {"dataType":"nestedObjectLiteral","nestedProperties":{"end":{"dataType":"union","subSchemas":[{"dataType":"array","array":{"dataType":"string"}},{"dataType":"enum","enums":[null]}]},"match":{"dataType":"union","subSchemas":[{"dataType":"array","array":{"dataType":"string"}},{"dataType":"enum","enums":[null]}]},"knife":{"dataType":"union","subSchemas":[{"dataType":"array","array":{"dataType":"string"}},{"dataType":"enum","enums":[null]}]},"init":{"dataType":"union","subSchemas":[{"dataType":"array","array":{"dataType":"string"}},{"dataType":"enum","enums":[null]}]}}},
             "canClinch": {"dataType":"union","subSchemas":[{"dataType":"boolean"},{"dataType":"enum","enums":[null]}]},
             "matchEndAction": {"dataType":"union","subSchemas":[{"ref":"TMatchEndAction"},{"dataType":"enum","enums":[null]}]},
@@ -568,7 +573,7 @@ const models: TsoaRoute.Models = {
             "electionSteps": {"dataType":"array","array":{"dataType":"union","subSchemas":[{"ref":"IElectionStepAdd"},{"ref":"IElectionStepSkip"}]}},
             "gameServer": {"dataType":"nestedObjectLiteral","nestedProperties":{"rconPassword":{"dataType":"string","required":true},"port":{"dataType":"double","required":true},"ip":{"dataType":"string","required":true}}},
             "webhookUrl": {"dataType":"string"},
-            "webhookHeaders": {"dataType":"nestedObjectLiteral","nestedProperties":{},"additionalProperties":{"dataType":"string"}},
+            "webhookHeaders": {"ref":"Record_string.string_"},
             "rconCommands": {"dataType":"nestedObjectLiteral","nestedProperties":{"end":{"dataType":"array","array":{"dataType":"string"}},"match":{"dataType":"array","array":{"dataType":"string"}},"knife":{"dataType":"array","array":{"dataType":"string"}},"init":{"dataType":"array","array":{"dataType":"string"}}}},
             "canClinch": {"dataType":"boolean"},
             "matchEndAction": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["KICK_ALL"]},{"dataType":"enum","enums":["QUIT_SERVER"]},{"dataType":"enum","enums":["NONE"]}]},

@@ -728,6 +728,14 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"Record_string.string_": {
+				"properties": {},
+				"additionalProperties": {
+					"type": "string"
+				},
+				"type": "object",
+				"description": "Construct a type with a set of properties K of type T"
+			},
 			"TMatchEndAction": {
 				"type": "string",
 				"enum": [
@@ -863,11 +871,7 @@
 						"description": "Send various events to this url (HTTP POST)"
 					},
 					"webhookHeaders": {
-						"properties": {},
-						"additionalProperties": {
-							"type": "string"
-						},
-						"type": "object",
+						"$ref": "#/components/schemas/Record_string.string_",
 						"description": "Additional headers that will be added to each webhook request"
 					},
 					"rconCommands": {
@@ -1131,11 +1135,11 @@
 						"description": "Send various events to this url (HTTP POST)"
 					},
 					"webhookHeaders": {
-						"properties": {},
-						"additionalProperties": {
-							"type": "string"
-						},
-						"type": "object",
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/Record_string.string_"
+							}
+						],
 						"nullable": true,
 						"description": "Additional headers that will be added to each webhook request"
 					},
@@ -2044,11 +2048,7 @@
 						"description": "Send various events to this url (HTTP POST)"
 					},
 					"webhookHeaders": {
-						"properties": {},
-						"additionalProperties": {
-							"type": "string"
-						},
-						"type": "object",
+						"$ref": "#/components/schemas/Record_string.string_",
 						"description": "Additional headers that will be added to each webhook request"
 					},
 					"rconCommands": {

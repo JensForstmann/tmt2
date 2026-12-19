@@ -24,9 +24,7 @@ interface ITokenContent {
 	comment?: string;
 }
 
-interface IAccessTokens {
-	[token: string]: ITokenContent;
-}
+type IAccessTokens = Record<string, ITokenContent>;
 
 export const setup = async () => {
 	const randomKey = shortUuid();

@@ -4,7 +4,7 @@ import en from '../locales/en.json';
 import fr from '../locales/fr.json';
 
 export const t = (key: string) => {
-	const l = getCurrentLocale() as { [key: string]: string };
+	const l = getCurrentLocale() as Record<string, string>;
 	const value = l[key];
 	if (!value) {
 		console.debug(`No entry for "${key}" in locale "${currentLocale()}"`);

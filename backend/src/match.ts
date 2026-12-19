@@ -1674,7 +1674,7 @@ export const matchFromDb = (
 		logSecret: dbMatch.logSecret,
 		currentMap: dbMatch.currentMap,
 		webhookUrl: dbMatch.webhookUrl,
-		webhookHeaders: JSON.parse(dbMatch.webhookHeaders) as { [key: string]: string },
+		webhookHeaders: JSON.parse(dbMatch.webhookHeaders) as Record<string, string>,
 		rconCommands: {
 			init: JSON.parse(dbMatch.rconCommandsInit) as string[],
 			knife: JSON.parse(dbMatch.rconCommandsKnife) as string[],
