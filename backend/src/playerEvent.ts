@@ -813,7 +813,7 @@ export const onPlayerLogLine = async (
 
 	// money change 6500+300 = $6800 (tracked)
 	const moneyPattern = new RegExp(/^money change (\d+)(\+|-)(\d+) = \$(\d+) \(tracked\)/);
-	const moneyMatch = remainingLine.match(moneyPattern);
+	const moneyMatch = moneyPattern.exec(remainingLine);
 	if (remainingLine.includes('money') && !moneyMatch) {
 		console.log('found "money" but got no regexp match:');
 		console.log('line', remainingLine);
@@ -830,7 +830,7 @@ export const onPlayerLogLine = async (
 	// left buyzone with [ weapon_knife_t weapon_glock weapon_p90 weapon_c4 kevlar(93) helmet C4 ]
 	// left buyzone with [ ]
 	const leftBuyzonePattern = new RegExp(/^left buyzone with \[(.*)\]/);
-	const leftBuyzoneMatch = remainingLine.match(leftBuyzonePattern);
+	const leftBuyzoneMatch = leftBuyzonePattern.exec(remainingLine);
 	if (remainingLine.includes('buyzone') && !leftBuyzoneMatch) {
 		console.log('found "buyzone" but got no regexp match:');
 		console.log('line', remainingLine);
@@ -841,7 +841,7 @@ export const onPlayerLogLine = async (
 		let armorUpdated = false;
 		const newItems: string[] = [];
 		items.forEach((item) => {
-			const kevlarMatch = item.match(/kevlar\((\d+)\)/);
+			const kevlarMatch = /kevlar\((\d+)\)/.exec(item);
 			if (kevlarMatch) {
 				playerStats.armor = parseInt(kevlarMatch[1]!);
 				armorUpdated = true;
@@ -862,7 +862,7 @@ export const onPlayerLogLine = async (
 	// triggered "Begin_Bomb_Defuse_Without_Kit"
 	// triggered "Begin_Bomb_Defuse_With_Kit"
 	const triggerPattern = new RegExp(/^triggered "(.*)"(?: at bombsite (A|B))?/);
-	const triggerMatch = remainingLine.match(triggerPattern);
+	const triggerMatch = triggerPattern.exec(remainingLine);
 	if (remainingLine.includes('triggered') && !triggerMatch) {
 		console.log('found "triggered" but got no regexp match:');
 		console.log('line', remainingLine);
@@ -885,7 +885,7 @@ export const onPlayerLogLine = async (
 
 	// picked up "hegrenade"
 	const pickedUpPattern = new RegExp(/^picked up "(.*)"/);
-	const pickedUpMatch = remainingLine.match(pickedUpPattern);
+	const pickedUpMatch = pickedUpPattern.exec(remainingLine);
 	if (pickedUpMatch) {
 		const item = pickedUpMatch[1]!.toUpperCase();
 		if (!playerStats.items.includes(item)) {

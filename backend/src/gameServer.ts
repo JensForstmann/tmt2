@@ -101,7 +101,7 @@ export const getPlayers = async (match: Match.Match): Promise<IngamePlayer[] | n
 	// 2    00:40    0    0     active 786432 127.0.0.1:65498 'Nickname'
 	const players = playerLines
 		.map((line) => {
-			const matcher = line.match(/^(\d+)\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+'(.+)'$/);
+			const matcher = /^(\d+)\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+'(.+)'$/.exec(line);
 			return matcher
 				? {
 						userId: matcher[1],

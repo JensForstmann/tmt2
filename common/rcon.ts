@@ -12,7 +12,7 @@ export const escapeRconSayString = (str: string) => {
  * @returns empty string if the value is empty, null if the response does not contain the config var
  */
 export const parseConfigVar = (configVar: string, response: string): string | null => {
-	const configVarMatch = response.match(new RegExp(`^${configVar} = (.*)`));
+	const configVarMatch = new RegExp(`^${configVar} = (.*)`).exec(response);
 	return configVarMatch?.[1] ?? null;
 };
 

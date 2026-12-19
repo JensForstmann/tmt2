@@ -511,7 +511,7 @@ export const getRoundBackups = async (match: Match, count = 5) => {
 	const files = lines.filter((line) => line.startsWith(' ')).map((line) => line.trim());
 	const summaryPattern = /^(\d+) backup files/;
 	const summaryMatch = lines
-		.map((line) => line.match(summaryPattern))
+		.map((line) => summaryPattern.exec(line))
 		.filter((match) => match !== null)[0];
 	const totalFiles = summaryMatch ? parseInt(summaryMatch[1]!) : 0;
 	return {
@@ -581,7 +581,7 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		const dateTimePattern = /^\d\d\/\d\d\/\d\d\d\d - \d\d:\d\d:\d\d\.\d\d\d - /;
 
 		const consolePattern = /"Console<0>" (.*)$/;
-		const consoleMatch = line.match(new RegExp(dateTimePattern.source + consolePattern.source));
+		const consoleMatch = new RegExp(dateTimePattern.source + consolePattern.source).exec(line);
 		if (consoleMatch) {
 			const remainingLine = consoleMatch[1]!;
 			await onConsoleLogLine(match, remainingLine);
@@ -589,7 +589,7 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		}
 
 		const rconPattern = /rcon from "(.*?)": (.*)$/;
-		const rconMatch = line.match(new RegExp(dateTimePattern.source + rconPattern.source));
+		const rconMatch = new RegExp(dateTimePattern.source + rconPattern.source).exec(line);
 		if (rconMatch) {
 			return;
 		}
@@ -599,7 +599,7 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		// "Nickname<0><[U:1:12345678]>" switched from team <CT> to <TERRORIST>
 		const playerPattern =
 			/"(.*?)<(\d+)><(.*?)>(?:<(|Unassigned|CT|TERRORIST|Spectator)>)?" (.*)$/;
-		const playerMatch = line.match(new RegExp(dateTimePattern.source + playerPattern.source));
+		const playerMatch = new RegExp(dateTimePattern.source + playerPattern.source).exec(line);
 		if (playerMatch) {
 			const name = playerMatch[1]!;
 			const ingamePlayerId = playerMatch[2]!;
@@ -622,7 +622,7 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		// Game Over: scrimcomp2v2  de_overpass score 9:0 after 3 min
 		// Game Over: competitive mg_active fy_pool_day score 0:13 after 4 min
 		const mapEndPattern = /Game Over: .*? score (\d+):(\d+)/;
-		const mapEndMatch = line.match(new RegExp(dateTimePattern.source + mapEndPattern.source));
+		const mapEndMatch = new RegExp(dateTimePattern.source + mapEndPattern.source).exec(line);
 		if (mapEndMatch) {
 			await onMapEnd(match);
 			return;
@@ -632,9 +632,9 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		// comes when match is paused or round backup is loaded
 		// Starting Freeze period
 		const startingFreezeTimePattern = /Starting Freeze period/;
-		const startingFreezeTimeMatch = line.match(
-			new RegExp(dateTimePattern.source + startingFreezeTimePattern.source)
-		);
+		const startingFreezeTimeMatch = new RegExp(
+			dateTimePattern.source + startingFreezeTimePattern.source
+		).exec(line);
 		if (startingFreezeTimeMatch) {
 			match.freezePeriodStarted = true;
 			const currentMatchMap = getCurrentMatchMap(match);
@@ -656,9 +656,9 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		// 2. at freeze time start (but after 'Starting Freeze period')
 		const matchStatusPattern =
 			/MatchStatus: Score: (\d+):(\d+) on map "(.*)" RoundsPlayed: (-?\d+)/;
-		const matchStatusMatch = line.match(
-			new RegExp(dateTimePattern.source + matchStatusPattern.source)
-		);
+		const matchStatusMatch = new RegExp(
+			dateTimePattern.source + matchStatusPattern.source
+		).exec(line);
 		if (matchStatusMatch) {
 			const score1 = Number.parseInt(matchStatusMatch[1]!);
 			const score2 = Number.parseInt(matchStatusMatch[2]!);
@@ -697,8 +697,8 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		// World triggered "Round_Start"
 		// end of freezetime, players can move
 		const roundStartPattern = /World triggered "Round_Start"/;
-		const roundStartMatch = line.match(
-			new RegExp(dateTimePattern.source + roundStartPattern.source)
+		const roundStartMatch = new RegExp(dateTimePattern.source + roundStartPattern.source).exec(
+			line
 		);
 		if (roundStartMatch) {
 			const currentMatchMap = getCurrentMatchMap(match);
@@ -746,9 +746,9 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		// World triggered "Round_End"
 		// comes after the line with the winning team (see below)
 		const worldRoundEndPattern = /World triggered "Round_End"/;
-		const worldRoundEndMatch = line.match(
-			new RegExp(dateTimePattern.source + worldRoundEndPattern.source)
-		);
+		const worldRoundEndMatch = new RegExp(
+			dateTimePattern.source + worldRoundEndPattern.source
+		).exec(line);
 		if (worldRoundEndMatch) {
 			const currentMatchMap = getCurrentMatchMap(match);
 			if (currentMatchMap) {
@@ -767,8 +767,8 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		// Team "CT" triggered "SFUI_Notice_CTs_Win" (CT "3") (T "8")
 		const roundEndPattern =
 			/Team "(CT|TERRORIST)" triggered "([a-zA-Z_]+)" \(CT "(\d+)"\) \(T "(\d+)"\)/;
-		const roundEndMatch = line.match(
-			new RegExp(dateTimePattern.source + roundEndPattern.source)
+		const roundEndMatch = new RegExp(dateTimePattern.source + roundEndPattern.source).exec(
+			line
 		);
 		if (roundEndMatch) {
 			const winningTeam = roundEndMatch[1]!;
@@ -791,8 +791,8 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 
 		// World triggered "Match_Start" on "de_dust2"
 		const matchStartPattern = /World triggered "Match_Start" on .*/;
-		const matchStartMatch = line.match(
-			new RegExp(dateTimePattern.source + matchStartPattern.source)
+		const matchStartMatch = new RegExp(dateTimePattern.source + matchStartPattern.source).exec(
+			line
 		);
 		if (matchStartMatch) {
 			return;
@@ -801,9 +801,9 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		// Match pause is enabled - TimeOutCTs
 		// Match pause is enabled - TimeOutTs
 		const tacticalTimeoutPattern = /Match pause is enabled - TimeOut(CT|T)s/;
-		const tacticalTimeoutMatch = line.match(
-			new RegExp(dateTimePattern.source + tacticalTimeoutPattern.source)
-		);
+		const tacticalTimeoutMatch = new RegExp(
+			dateTimePattern.source + tacticalTimeoutPattern.source
+		).exec(line);
 		if (tacticalTimeoutMatch) {
 			const side = tacticalTimeoutMatch[1] === 'CT' ? 'CT' : 'T';
 			const currentMatchMap = getCurrentMatchMap(match);
@@ -817,9 +817,9 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		// Match pause is disabled - TimeOutCTs
 		// Match pause is disabled - TimeOutTs
 		const matchPauseDisabledPattern = /Match pause is disabled.*/;
-		const matchPauseDisabledMatch = line.match(
-			new RegExp(dateTimePattern.source + matchPauseDisabledPattern.source)
-		);
+		const matchPauseDisabledMatch = new RegExp(
+			dateTimePattern.source + matchPauseDisabledPattern.source
+		).exec(line);
 		if (matchPauseDisabledMatch) {
 			// Workaround: Match map being in wrong (paused) state when ingame vote for tactical timeout is used together with TMT's `.pause` command.
 			const currentMatchMap = getCurrentMatchMap(match);
@@ -842,7 +842,7 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 };
 
 const onConsoleLogLine = async (match: Match, remainingLine: string) => {
-	const sayMatch = remainingLine.match(/^say(_team)? "(.*)"$/);
+	const sayMatch = /^say(_team)? "(.*)"$/.exec(remainingLine);
 	if (sayMatch) {
 		const message = sayMatch[2]!;
 		await onConsoleSay(match, message);
@@ -927,9 +927,10 @@ const onPlayerLogLine = async (
 	}
 
 	//switched from team <CT> to <TERRORIST>
-	const switchTeamMatch = remainingLine.match(
-		/^switched from team <(|Unassigned|CT|TERRORIST|Spectator)> to <(|Unassigned|CT|TERRORIST|Spectator)>/
-	);
+	const switchTeamMatch =
+		/^switched from team <(|Unassigned|CT|TERRORIST|Spectator)> to <(|Unassigned|CT|TERRORIST|Spectator)>/.exec(
+			remainingLine
+		);
 	if (switchTeamMatch) {
 		const fromTeam = switchTeamMatch[1] as TTeamString;
 		const toTeam = switchTeamMatch[2] as TTeamString;
@@ -949,7 +950,7 @@ const onPlayerLogLine = async (
 	updatePlayerSide(match, player, teamString, true); // update player side in case no "switched from team" log line was received
 
 	//connected, address "127.0.0.1:56202"
-	const connectMatch = remainingLine.match(/^connected/);
+	const connectMatch = /^connected/.exec(remainingLine);
 	if (connectMatch) {
 		match.log(`Player ${player.steamId64} (${player.name}) connected`);
 		player.online = true;
@@ -958,7 +959,7 @@ const onPlayerLogLine = async (
 	}
 
 	//disconnected (reason "Disconnect")
-	const disconnectMatch = remainingLine.match(/^disconnected/);
+	const disconnectMatch = /^disconnected/.exec(remainingLine);
 	if (disconnectMatch) {
 		match.log(`Player ${player.steamId64} (${player.name}) disconnected`);
 		player.online = false;
@@ -980,7 +981,7 @@ const onPlayerLogLine = async (
 	}
 
 	//say "Hello World"
-	const sayMatch = remainingLine.match(/^say(_team)? "(.*)"$/);
+	const sayMatch = /^say(_team)? "(.*)"$/.exec(remainingLine);
 	if (sayMatch) {
 		const isTeamChat = sayMatch[1] === '_team';
 		const message = sayMatch[2]!;
