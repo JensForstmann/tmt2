@@ -111,7 +111,9 @@ const RconCard: Component<{
 					value={command()}
 					onInput={(e) => setCommand(e.currentTarget.value)}
 					onKeyDown={onEnter(
-						() => execRcon(),
+						() => {
+							void execRcon();
+						},
 						(e) => {
 							if (e.key === 'ArrowUp') {
 								e.preventDefault();
@@ -124,7 +126,12 @@ const RconCard: Component<{
 					)}
 					placeholder={t('Execute RCON command...')}
 				/>
-				<button class="ml-2 btn" onClick={() => execRcon()}>
+				<button
+					class="ml-2 btn"
+					onClick={() => {
+						void execRcon();
+					}}
+				>
 					<SvgSend />
 					{t('Send')}
 				</button>

@@ -30,12 +30,17 @@ export const LoginPage: Component = () => {
 				onInput={(e) => setToken(e.currentTarget.value)}
 				onKeyDown={(e) => {
 					if (e.key === 'Enter') {
-						submit();
+						submit().catch((err) => setMsg(err + ''));
 					}
 				}}
 			/>
 			<div class="pt-4 text-center">
-				<button onClick={() => submit()} class="btn btn-primary">
+				<button
+					onClick={() => {
+						submit().catch((err) => setMsg(err + ''));
+					}}
+					class="btn btn-primary"
+				>
 					{t('Login')}
 				</button>
 			</div>

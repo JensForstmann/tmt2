@@ -194,7 +194,9 @@ const connectToGameServer = async (match: Match): Promise<void> => {
 	}
 	// Register the handler only after a successful setup. Otherwise closing a failed connection
 	// would trigger another reconnect in addition to the error handling of the caller.
-	gameServer.on('end', () => onRconConnectionEnd(match));
+	gameServer.on('end', () => {
+		void onRconConnectionEnd(match);
+	});
 	resetPeriodicJobTimer(match);
 };
 
@@ -384,12 +386,10 @@ export const resetPeriodicJobTimer = (match: Match) => {
 
 	match.periodicJobTimer = match.data.isStopped
 		? undefined
-		: setTimeout(async () => {
-				try {
-					await periodicJob(match);
-				} catch (err) {
+		: setTimeout(() => {
+				periodicJob(match).catch((err) => {
 					match.log(`Error in periodicJob: ${err}`);
-				}
+				});
 			}, Settings.PERIODIC_JOB_FREQUENCY);
 };
 

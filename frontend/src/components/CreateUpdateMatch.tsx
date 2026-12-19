@@ -31,6 +31,7 @@ import { ErrorComponent } from './ErrorComponent';
 import { SelectInput, TextArea, TextInput, CheckboxInput } from './Inputs';
 import { Modal } from './Modal';
 import { isLoggedIn } from '../utils/auth';
+import { setGlobalErrorMessage } from '../App';
 
 const Presets: Component<{
 	onSelect: (preset: IMatchCreateDto) => void;
@@ -45,11 +46,13 @@ const Presets: Component<{
 	onMount(() => refreshPresets());
 
 	const refreshPresets = () => {
-		fetcher<IPreset[]>('GET', `/api/presets`).then((presets) => {
-			if (presets) {
-				setPresets(presets);
-			}
-		});
+		fetcher<IPreset[]>('GET', `/api/presets`)
+			.then((presets) => {
+				if (presets) {
+					setPresets(presets);
+				}
+			})
+			.catch((err) => setGlobalErrorMessage(err + ''));
 	};
 	const addPreset = () => {
 		if (!presetName() || !isLoggedIn()) {
@@ -60,14 +63,16 @@ const Presets: Component<{
 			isPublic: presetIsPublic(),
 			data: props.matchCreateDto,
 		};
-		fetcher<IPreset>('POST', `/api/presets`, presetCreateDto).then((preset) => {
-			if (preset) {
-				setPresets((presets) => [...presets, preset]);
-				setSelectedPresetId(preset.id);
-				setPresetName(preset.name);
-				setPresetIsPublic(preset.isPublic ?? false);
-			}
-		});
+		fetcher<IPreset>('POST', `/api/presets`, presetCreateDto)
+			.then((preset) => {
+				if (preset) {
+					setPresets((presets) => [...presets, preset]);
+					setSelectedPresetId(preset.id);
+					setPresetName(preset.name);
+					setPresetIsPublic(preset.isPublic ?? false);
+				}
+			})
+			.catch((err) => setGlobalErrorMessage(err + ''));
 	};
 	const updatePreset = () => {
 		if (!selectedPresetId() || !presetName() || !isLoggedIn()) {
@@ -79,25 +84,29 @@ const Presets: Component<{
 			isPublic: presetIsPublic(),
 			data: props.matchCreateDto,
 		};
-		fetcher('PUT', `/api/presets`, updatePresetDto).then(() => {
-			setPresets((presets) =>
-				presets.map((preset) =>
-					preset.id === updatePresetDto.id ? updatePresetDto : preset
-				)
-			);
-		});
+		fetcher('PUT', `/api/presets`, updatePresetDto)
+			.then(() => {
+				setPresets((presets) =>
+					presets.map((preset) =>
+						preset.id === updatePresetDto.id ? updatePresetDto : preset
+					)
+				);
+			})
+			.catch((err) => setGlobalErrorMessage(err + ''));
 	};
 	const deletePreset = () => {
 		const presetIdToDelete = selectedPresetId();
 		if (!presetIdToDelete || !isLoggedIn()) {
 			return;
 		}
-		fetcher('DELETE', `/api/presets/${presetIdToDelete}`).then(() => {
-			setPresets((presets) => presets.filter((preset) => preset.id !== presetIdToDelete));
-			setSelectedPresetId('');
-			setPresetIsPublic(true);
-			setPresetName('');
-		});
+		fetcher('DELETE', `/api/presets/${presetIdToDelete}`)
+			.then(() => {
+				setPresets((presets) => presets.filter((preset) => preset.id !== presetIdToDelete));
+				setSelectedPresetId('');
+				setPresetIsPublic(true);
+				setPresetName('');
+			})
+			.catch((err) => setGlobalErrorMessage(err + ''));
 	};
 
 	const setMatchDataFromPreset = (presetId: string) => {

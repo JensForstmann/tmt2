@@ -4,6 +4,7 @@ import { SvgCopyAll, SvgOpenInNew } from '../assets/Icons';
 import { copyToClipboard } from '../utils/copyToClipboard';
 import { t } from '../utils/locale';
 import { Card } from './Card';
+import { setGlobalErrorMessage } from '../App';
 
 export interface ITvServer {
 	port: number;
@@ -26,7 +27,12 @@ const ConnectInfo: Component<{
 			</a>
 			<br />
 			<span class="align-middle">{command()}</span>
-			<button class="btn ml-1 align-middle" onClick={() => copyToClipboard(command())}>
+			<button
+				class="btn ml-1 align-middle"
+				onClick={() => {
+					copyToClipboard(command()).catch((err) => setGlobalErrorMessage(err + ''));
+				}}
+			>
 				<SvgCopyAll />
 			</button>
 		</p>

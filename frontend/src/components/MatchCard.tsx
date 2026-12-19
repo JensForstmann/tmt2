@@ -10,6 +10,7 @@ import { Card } from './Card';
 import { CardMenu } from './CardMenu';
 import { TextInput } from './Inputs';
 import { Modal } from './Modal';
+import { setGlobalErrorMessage } from '../App';
 
 export const MatchCard: Component<{
 	match: IMatch;
@@ -93,7 +94,14 @@ export const MatchCard: Component<{
 							class="bg-base-300 w-full"
 							containerClass="w-full"
 						/>
-						<button class="btn ml-4" onClick={() => copyToClipboard(shareLink, divRef)}>
+						<button
+							class="btn ml-4"
+							onClick={() => {
+								copyToClipboard(shareLink, divRef).catch((err) =>
+									setGlobalErrorMessage(err + '')
+								);
+							}}
+						>
 							<SvgCopyAll />
 						</button>
 					</div>

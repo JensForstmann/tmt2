@@ -44,7 +44,9 @@ export const setup = async (httpServer: http.Server) => {
 			isGlobalAdmin: false,
 		});
 
-		webSocket.on('message', (data) => onMessage(webSocket, data));
+		webSocket.on('message', (data) => {
+			void onMessage(webSocket, data);
+		});
 
 		webSocket.on('close', () => CLIENTS.delete(webSocket));
 	});

@@ -11,10 +11,11 @@ export const NeedsAttentionCard: Component<{
 	const fetcher = createFetcher(props.match.tmtSecret);
 
 	const [errorMessage, setErrorMessage] = createSignal('');
-	const unsetNeedsAttention = () =>
+	const unsetNeedsAttention = () => {
 		fetcher('PATCH', `/api/matches/${props.match.id}`, {
 			needsAttentionSince: null,
 		} satisfies IMatchUpdateDto).catch((err) => setErrorMessage(err + ''));
+	};
 
 	return (
 		<Card class="text-center">

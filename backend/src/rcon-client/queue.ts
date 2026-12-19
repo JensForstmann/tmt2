@@ -14,7 +14,7 @@ export class PromiseQueue {
 	async add<T>(promiseGenerator: () => Promise<T>) {
 		return new Promise<T>((resolve, reject) => {
 			this.queue.push({ promiseGenerator, resolve, reject });
-			this.dequeue();
+			void this.dequeue();
 		});
 	}
 
@@ -24,7 +24,7 @@ export class PromiseQueue {
 
 	resume() {
 		this.paused = false;
-		this.dequeue();
+		void this.dequeue();
 	}
 
 	private async dequeue() {
@@ -42,7 +42,7 @@ export class PromiseQueue {
 			item.reject(error);
 		} finally {
 			this.pendingPromiseCount--;
-			this.dequeue();
+			void this.dequeue();
 		}
 	}
 }

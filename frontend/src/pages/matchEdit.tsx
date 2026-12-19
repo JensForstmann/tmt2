@@ -9,6 +9,7 @@ import { Loader } from '../components/Loader';
 import { NotLiveCard } from '../components/NotLiveCard';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
+import { setGlobalErrorMessage } from '../App';
 
 const getUpdateDtoAttribute = <T,>(pre: T, post: T): T | undefined => {
 	if (Array.isArray(pre) || (pre && typeof pre === 'object')) {
@@ -62,10 +63,12 @@ export const MatchEditPage: Component = () => {
 		match?: IMatch;
 	}>({});
 
-	onMount(async () => {
-		fetcher<IMatch>('GET', `/api/matches/${params.id}`).then((match) => {
-			setData('match', match);
-		});
+	onMount(() => {
+		fetcher<IMatch>('GET', `/api/matches/${params.id}`)
+			.then((match) => {
+				setData('match', match);
+			})
+			.catch((err) => setGlobalErrorMessage(err + ''));
 	});
 
 	const matchLink = () =>

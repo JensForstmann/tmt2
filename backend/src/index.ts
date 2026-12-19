@@ -136,9 +136,14 @@ const main = async () => {
 	MatchMap.registerCommandHandlers();
 	Election.registerCommandHandlers();
 
-	httpServer.listen(PORT, async () => {
+	httpServer.listen(PORT, () => {
 		console.info(`App listening on port ${PORT}`);
-		await MatchService.setup(); // can only be done when http server is up and running (so that incoming logs can be handled)
+		// can only be done when http server is up and running (so that incoming logs can be handled)
+		MatchService.setup().catch((err) => {
+			console.error(err);
+			console.error(`Error in MatchService.setup(): ${err}`);
+			process.exit(1);
+		});
 	});
 };
 

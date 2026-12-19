@@ -6,6 +6,7 @@ import { GameServerCard, ITvServer } from '../components/GameServerCard';
 import { RconServer } from '../components/Rcon';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
+import { setGlobalErrorMessage } from '../App';
 
 const TV_SUFFIXES = ['', '1'];
 
@@ -44,16 +45,15 @@ export const GameServerPage: Component = () => {
 			`tv_password${suffix}`,
 			`tv_delay${suffix}`,
 		]);
-		fetcher<string[]>('POST', `/api/gameservers/${ip}/${port}`, [
-			'sv_password',
-			...tvCommands,
-		]).then((response) => {
-			const responses = response ?? [];
-			setServerPassword(parseConfigVar('sv_password', responses[0] ?? '') ?? '');
-			setTvServers(
-				TV_SUFFIXES.flatMap((suffix, i) => parseTvServer(responses, 1 + i * 4, suffix))
-			);
-		});
+		fetcher<string[]>('POST', `/api/gameservers/${ip}/${port}`, ['sv_password', ...tvCommands])
+			.then((response) => {
+				const responses = response ?? [];
+				setServerPassword(parseConfigVar('sv_password', responses[0] ?? '') ?? '');
+				setTvServers(
+					TV_SUFFIXES.flatMap((suffix, i) => parseTvServer(responses, 1 + i * 4, suffix))
+				);
+			})
+			.catch((err) => setGlobalErrorMessage(err + ''));
 	});
 
 	return !ip || !port ? (

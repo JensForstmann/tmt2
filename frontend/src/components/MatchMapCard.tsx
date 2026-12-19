@@ -18,6 +18,7 @@ import { Modal } from './Modal';
 import { PhaseTimer } from './PhaseTimer';
 import { RoundBackups } from './RoundBackups';
 import { Scoreboard } from './Scoreboard';
+import { setGlobalErrorMessage } from '../App';
 
 export const MatchMapCard: Component<{
 	match: IMatch;
@@ -38,7 +39,7 @@ export const MatchMapCard: Component<{
 		if (response) {
 			patchMatchMap({
 				name: response,
-			});
+			}).catch((err) => setGlobalErrorMessage(err + ''));
 		}
 	};
 	const changeMapState = () => {
@@ -46,13 +47,13 @@ export const MatchMapCard: Component<{
 		if (response) {
 			patchMatchMap({
 				state: response as TMatchMapSate,
-			});
+			}).catch((err) => setGlobalErrorMessage(err + ''));
 		}
 	};
 	const switchTeamInternals = () => {
 		patchMatchMap({
 			_switchTeamInternals: true,
-		});
+		}).catch((err) => setGlobalErrorMessage(err + ''));
 	};
 	const [roundBackupFiles, setRoundBackupFiles] = createSignal<string[]>();
 	const loadRoundBackupFiles = async () => {
@@ -65,7 +66,7 @@ export const MatchMapCard: Component<{
 		}
 	};
 	const openRoundBackup = () => {
-		loadRoundBackupFiles();
+		loadRoundBackupFiles().catch((err) => setGlobalErrorMessage(err + ''));
 		modalRef?.showModal();
 	};
 

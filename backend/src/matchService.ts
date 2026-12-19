@@ -42,7 +42,7 @@ export const setup = async () => {
 		}
 	}
 
-	periodicSaver();
+	void periodicSaver();
 };
 
 const loadMatchFromStorage = async (matchData: IMatch, logMessageSuffix?: string) => {
@@ -99,7 +99,9 @@ const periodicSaver = async () => {
 			}
 		}
 	}
-	timeout = setTimeout(periodicSaver, 2_000);
+	timeout = setTimeout(() => {
+		void periodicSaver();
+	}, 2_000);
 };
 
 export const scheduleSave = (match: Match.Match) => {
@@ -127,7 +129,7 @@ export const remove = async (id: string) => {
 		await Match.stop(match);
 		match.data.isLive = false;
 		matches.delete(id);
-		save(match.data);
+		await save(match.data);
 		return true;
 	} else {
 		return false;

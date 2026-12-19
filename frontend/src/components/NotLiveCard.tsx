@@ -28,10 +28,11 @@ export const NotLiveCard: Component<{
 	};
 
 	const [stopErrorMessage, setStopErrorMessage] = createSignal('');
-	const stop = () =>
+	const stop = () => {
 		fetcher('DELETE', `/api/matches/${props.match.id}`)
 			.then(reload)
 			.catch((err) => setStopErrorMessage(err + ''));
+	};
 
 	return (
 		<Card class="text-center">

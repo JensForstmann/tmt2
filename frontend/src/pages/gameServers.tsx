@@ -10,6 +10,7 @@ import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
 import { Card } from '../components/Card';
 import { TextInput, CheckboxInput } from '../components/Inputs';
+import { setGlobalErrorMessage } from '../App';
 
 export const GameServersPage: Component = () => {
 	const fetcher = createFetcher();
@@ -22,9 +23,11 @@ export const GameServersPage: Component = () => {
 	const [canBeUsed, setCanBeUsed] = createSignal(true);
 
 	createEffect(() => {
-		fetcher<IManagedGameServer[]>('GET', `/api/gameservers`).then((managedGameServers) => {
-			setData('managedGameServers', managedGameServers);
-		});
+		fetcher<IManagedGameServer[]>('GET', `/api/gameservers`)
+			.then((managedGameServers) => {
+				setData('managedGameServers', managedGameServers);
+			})
+			.catch((err) => setGlobalErrorMessage(err + ''));
 	});
 
 	const createGameServer = async () => {
@@ -72,8 +75,14 @@ export const GameServersPage: Component = () => {
 				<>
 					<ManagedGameServerList
 						managedGameServers={managedGameServers()}
-						update={update}
-						delete={remove}
+						update={(dto) => {
+							update(dto).catch((err) => setGlobalErrorMessage(err + ''));
+						}}
+						delete={(managedGameServer) => {
+							remove(managedGameServer).catch((err) =>
+								setGlobalErrorMessage(err + '')
+							);
+						}}
 					/>
 
 					<div class="h-8" />
@@ -115,7 +124,14 @@ export const GameServersPage: Component = () => {
 							/>
 
 							<div class="pt-4 text-center">
-								<button class="btn btn-primary" onClick={() => createGameServer()}>
+								<button
+									class="btn btn-primary"
+									onClick={() => {
+										createGameServer().catch((err) =>
+											setGlobalErrorMessage(err + '')
+										);
+									}}
+								>
 									{t('Add Game Server')}
 								</button>
 							</div>

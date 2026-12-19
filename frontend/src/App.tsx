@@ -111,6 +111,7 @@ const onEvent = (event: Event) => {
 };
 
 const [errorMessage, setErrorMessage] = createSignal('');
+export { setErrorMessage as setGlobalErrorMessage };
 
 const onConnect = () => {
 	if (!globalStore || !globalStore.matches || globalStore.matches.length === 0) {
