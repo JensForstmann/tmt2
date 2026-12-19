@@ -10,7 +10,7 @@ export class ConfigController extends Controller {
 	 */
 	@Get()
 	@NoSecurity()
-	async getConfig(): Promise<IConfig> {
+	getConfig(): IConfig {
 		return {
 			tmtLogAddress: TMT_LOG_ADDRESS,
 		};

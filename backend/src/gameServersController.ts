@@ -23,7 +23,7 @@ export class GameServersController extends Controller {
 	 * Get all managed game servers.
 	 */
 	@Get()
-	async getGameServers(): Promise<IManagedGameServer[]> {
+	getGameServers(): IManagedGameServer[] {
 		return ManagedGameServers.getAll();
 	}
 
@@ -31,9 +31,7 @@ export class GameServersController extends Controller {
 	 * Add a new managed game server.
 	 */
 	@Post()
-	async createGameServer(
-		@Body() requestBody: IManagedGameServerCreateDto
-	): Promise<IManagedGameServer> {
+	createGameServer(@Body() requestBody: IManagedGameServerCreateDto): IManagedGameServer {
 		const managedGameServer: IManagedGameServer = {
 			...requestBody,
 			canBeUsed: requestBody.canBeUsed ?? true,
@@ -50,11 +48,11 @@ export class GameServersController extends Controller {
 	 * Change an existing managed game server.
 	 */
 	@Patch('{ip}/{port}')
-	async updateGameServer(
+	updateGameServer(
 		@Body() requestBody: IManagedGameServerUpdateDto,
 		ip: string,
 		port: number
-	): Promise<IManagedGameServer> {
+	): IManagedGameServer {
 		return ManagedGameServers.update(requestBody);
 	}
 
@@ -62,7 +60,7 @@ export class GameServersController extends Controller {
 	 * Delete an existing managed game server.
 	 */
 	@Delete('{ip}/{port}')
-	async deleteGameServer(ip: string, port: number): Promise<void> {
+	deleteGameServer(ip: string, port: number): void {
 		ManagedGameServers.remove({
 			ip: ip,
 			port: port,

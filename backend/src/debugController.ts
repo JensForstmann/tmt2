@@ -12,12 +12,12 @@ export class DebugController extends Controller {
 	 * Get all connected web socket clients.
 	 */
 	@Get('webSockets')
-	async getWebSocketClients() {
+	getWebSocketClients() {
 		return WebSocket.getClients();
 	}
 
 	@Get('/')
-	async getInfos(): Promise<IDebugResponse> {
+	getInfos(): IDebugResponse {
 		return {
 			tmtVersion: VERSION,
 			tmtCommitSha: COMMIT_SHA,

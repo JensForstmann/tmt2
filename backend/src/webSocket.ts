@@ -29,7 +29,7 @@ class FatalError extends Error {}
 
 class ResponseError extends Error {}
 
-export const setup = async (httpServer: http.Server) => {
+export const setup = (httpServer: http.Server) => {
 	const wsServer = new WebSocket.Server({
 		server: httpServer,
 		path: '/ws',
@@ -45,7 +45,7 @@ export const setup = async (httpServer: http.Server) => {
 		});
 
 		webSocket.on('message', (data) => {
-			void onMessage(webSocket, data);
+			onMessage(webSocket, data);
 		});
 
 		webSocket.on('close', () => CLIENTS.delete(webSocket));
@@ -56,7 +56,7 @@ export const getClients = () => {
 	return [...CLIENTS.values()];
 };
 
-const onMessage = async (webSocket: WebSocket, data: WebSocket.RawData) => {
+const onMessage = (webSocket: WebSocket, data: WebSocket.RawData) => {
 	let msg: Message | undefined;
 	let c: Client | undefined;
 	try {
@@ -86,7 +86,7 @@ const onMessage = async (webSocket: WebSocket, data: WebSocket.RawData) => {
 		const request = msg.payload.request;
 
 		if (request === 'AUTH') {
-			await auth(c, msg, msg.payload);
+			auth(c, msg, msg.payload);
 		} else if (request === 'GET_MATCHES') {
 			getMatches(c, msg, msg.payload);
 		} else if (request === 'GET_EVENTS') {
@@ -120,7 +120,7 @@ const sendResponse = (c: Client, req: Message, payload: Payload) => {
 	);
 };
 
-const auth = async (c: Client, req: Message, payload: AuthRequest) => {
+const auth = (c: Client, req: Message, payload: AuthRequest) => {
 	const authResponse = Auth.isAuthorized(payload.token);
 	if (!authResponse) {
 		throw new ResponseError('Auth failed');

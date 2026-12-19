@@ -129,7 +129,7 @@ const main = async () => {
 	console.info(`App dir: ${APP_DIR}, frontend dir: ${FRONTEND_DIR}`);
 	await Storage.setup();
 	await Auth.setup();
-	await WebSocket.setup(httpServer);
+	WebSocket.setup(httpServer);
 	ManagedGameServers.setup();
 	await Presets.setup();
 	Match.registerCommandHandlers();

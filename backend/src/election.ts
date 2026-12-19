@@ -621,7 +621,7 @@ export const restart = async (match: Match.Match) => {
 	match.data.currentMap = 0;
 	MatchMap.deleteMatchMapsFromDb(match.data.id, 0);
 	// save right away, so the stored election state matches the deleted maps
-	await MatchService.save(match.data);
+	MatchService.save(match.data);
 
 	await Match.say(match, `ELECTION PROCESS RESTARTED`);
 	await auto(match);

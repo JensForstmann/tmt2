@@ -86,14 +86,14 @@ export class MatchesController extends Controller {
 	 * @param isLive Filter for only live (currently active) matches, or the opposite.
 	 */
 	@Get()
-	async getAllMatches(
+	getAllMatches(
 		@Request() req: ExpressRequest<IAuthResponse>,
 		@Query('state') state?: string[],
 		@Query('passthrough') passthrough?: string[],
 		@Query('isStopped') isStopped?: boolean,
 		@Query('isLive') isLive?: boolean,
 		@Query('needsAttention') needsAttention?: boolean
-	): Promise<IMatch[]> {
+	): IMatch[] {
 		const live = MatchService.getAllLive();
 		const storage = isLive === true ? [] : MatchService.getAllMatchesFromDatabase();
 		const notLive = storage.filter((match) => !live.find((m) => match.id === m.id));
@@ -119,10 +119,7 @@ export class MatchesController extends Controller {
 	 * Get a specific match by id.
 	 */
 	@Get('{id}')
-	async getMatch(
-		id: string,
-		@Request() req: ExpressRequest<IAuthResponse>
-	): Promise<IMatch | void> {
+	getMatch(id: string, @Request() req: ExpressRequest<IAuthResponse>): IMatch | void {
 		const match = MatchService.get(id);
 		if (match) {
 			return {
@@ -145,7 +142,7 @@ export class MatchesController extends Controller {
 	 * Get the last 1000 events from a specific match.
 	 */
 	@Get('{id}/events')
-	async getEvents(id: string, @Request() req: ExpressRequest<IAuthResponse>): Promise<Event[]> {
+	getEvents(id: string, @Request() req: ExpressRequest<IAuthResponse>): Event[] {
 		return getLatestEventsFromDatabase(id, 1000);
 	}
 
@@ -220,7 +217,7 @@ export class MatchesController extends Controller {
 					hideRconPassword: offlineMatch.gameServer.hideRconPassword,
 				};
 				offlineMatch.gameServer = gameServer;
-				await MatchService.save(offlineMatch);
+				MatchService.save(offlineMatch);
 			}
 		} else {
 			this.setStatus(404);
@@ -256,7 +253,7 @@ export class MatchesController extends Controller {
 	@Delete('{id}')
 	async deleteMatch(id: string, @Request() req: ExpressRequest<IAuthResponse>): Promise<void> {
 		if (!(await MatchService.remove(id))) {
-			if (!(await MatchService.removeStopped(id))) {
+			if (!MatchService.removeStopped(id)) {
 				this.setStatus(404);
 			}
 		}

@@ -70,7 +70,7 @@ export const createFromData = async (data: IMatch, logMessage?: string) => {
 		pendingTimeout: null,
 	};
 	match.data = addChangeListener(data, createOnDataChangeHandler(match));
-	await MatchService.save(data);
+	MatchService.save(data);
 	match.log = createLogger(match);
 	if (logMessage) {
 		match.log(logMessage);
@@ -584,7 +584,7 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		const consoleMatch = new RegExp(dateTimePattern.source + consolePattern.source).exec(line);
 		if (consoleMatch) {
 			const remainingLine = consoleMatch[1]!;
-			await onConsoleLogLine(match, remainingLine);
+			onConsoleLogLine(match, remainingLine);
 			return;
 		}
 
@@ -841,11 +841,11 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 	}
 };
 
-const onConsoleLogLine = async (match: Match, remainingLine: string) => {
+const onConsoleLogLine = (match: Match, remainingLine: string) => {
 	const sayMatch = /^say(_team)? "(.*)"$/.exec(remainingLine);
 	if (sayMatch) {
 		const message = sayMatch[2]!;
-		await onConsoleSay(match, message);
+		onConsoleSay(match, message);
 	}
 };
 
@@ -1031,7 +1031,7 @@ const onPlayerSay = async (
 	}
 };
 
-const onConsoleSay = async (match: Match, message: string) => {
+const onConsoleSay = (match: Match, message: string) => {
 	message = message.trim();
 	if (!message.startsWith(SAY_PREFIX())) {
 		message = GameServer.removeColors(message);

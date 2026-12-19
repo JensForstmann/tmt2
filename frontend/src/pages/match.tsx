@@ -23,7 +23,7 @@ export const MatchPage: Component = () => {
 	const chatEvents = () => globalStore.matches?.find((m) => m.data.id === params.id)?.chatEvents;
 	const [errorMessage, setErrorMessage] = createSignal('');
 
-	createEffect(async () => {
+	createEffect(() => {
 		const state = connectionState();
 		const m = match();
 		const l = logEvents();

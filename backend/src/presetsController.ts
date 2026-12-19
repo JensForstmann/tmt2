@@ -22,7 +22,7 @@ export class PresetsController extends Controller {
 	 */
 	@Get()
 	@Security('bearer_token_optional')
-	async getPresets(@Request() req: ExpressRequest<IAuthResponse>): Promise<IPreset[]> {
+	getPresets(@Request() req: ExpressRequest<IAuthResponse>): IPreset[] {
 		return Presets.getAll().filter((preset) => preset.isPublic || req.user.type === 'GLOBAL');
 	}
 

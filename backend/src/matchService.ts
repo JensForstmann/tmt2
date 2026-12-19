@@ -36,13 +36,13 @@ export const setup = async () => {
 				console.error(`Error creating match ${matchData.id} from storage: ${err}`);
 				if (err instanceof Match.GameServerInUseError) {
 					matchData.isStopped = true;
-					await save(matchData);
+					save(matchData);
 				}
 			}
 		}
 	}
 
-	void periodicSaver();
+	periodicSaver();
 };
 
 const loadMatchFromStorage = async (matchData: IMatch, logMessageSuffix?: string) => {
@@ -56,7 +56,7 @@ const loadMatchFromStorage = async (matchData: IMatch, logMessageSuffix?: string
 		);
 		match.data.isLive = true;
 		matches.set(match.data.id, match);
-		await save(match.data);
+		save(match.data);
 	} finally {
 		startingMatches.delete(matchData.id);
 	}
@@ -70,7 +70,7 @@ export const create = async (dto: IMatchCreateDto) => {
 		const match = await Match.createNew(dto, id, logSecret);
 		match.data.isLive = true;
 		matches.set(match.data.id, match);
-		await save(match.data);
+		save(match.data);
 		Events.onMatchCreate(match);
 		return match;
 	} catch (err) {
@@ -81,7 +81,7 @@ export const create = async (dto: IMatchCreateDto) => {
 	}
 };
 
-const periodicSaver = async () => {
+const periodicSaver = () => {
 	if (timeout) {
 		clearTimeout(timeout);
 	}
@@ -92,16 +92,14 @@ const periodicSaver = async () => {
 		const match = get(id);
 		if (match) {
 			try {
-				await save(match.data);
+				save(match.data);
 			} catch (err) {
 				match.log(`Error saving match: ${err}`);
 				matchesToSave.add(id);
 			}
 		}
 	}
-	timeout = setTimeout(() => {
-		void periodicSaver();
-	}, 2_000);
+	timeout = setTimeout(periodicSaver, 2_000);
 };
 
 export const scheduleSave = (match: Match.Match) => {
@@ -129,20 +127,20 @@ export const remove = async (id: string) => {
 		await Match.stop(match);
 		match.data.isLive = false;
 		matches.delete(id);
-		await save(match.data);
+		save(match.data);
 		return true;
 	} else {
 		return false;
 	}
 };
 
-export const removeStopped = async (id: string) => {
+export const removeStopped = (id: string) => {
 	const matchFromStorage = getMatchFromDatabase(id);
 	if (!matchFromStorage) {
 		return false;
 	}
 	matchFromStorage.isStopped = true;
-	await save(matchFromStorage);
+	save(matchFromStorage);
 	return true;
 };
 
@@ -159,7 +157,7 @@ export const revive = async (id: string): Promise<'REVIVED' | 'NOT_FOUND' | 'ALR
 	return 'REVIVED';
 };
 
-export const save = async (matchData: IMatch) => {
+export const save = (matchData: IMatch) => {
 	const previousLastSavedAt = matchData.lastSavedAt;
 	matchData.lastSavedAt = Date.now();
 	try {
@@ -177,10 +175,10 @@ export const save = async (matchData: IMatch) => {
 	}
 };
 
-export const saveAll = async () => {
+export const saveAll = () => {
 	const allMatches = Array.from(matches.values());
 	for (let i = 0; i < allMatches.length; i++) {
-		await save(allMatches[i]!.data);
+		save(allMatches[i]!.data);
 	}
 };
 
