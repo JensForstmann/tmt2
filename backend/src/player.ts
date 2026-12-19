@@ -43,7 +43,7 @@ export const getSideFromTeamString = (teamString: TTeamString): TTeamSides | nul
 	return null;
 };
 
-export interface TDbMatchPlayer {
+export interface IDbMatchPlayer {
 	matchId: string;
 	steamId64: string;
 	name: string;
@@ -53,7 +53,7 @@ export interface TDbMatchPlayer {
 	isBot: number;
 }
 
-export const matchPlayerToDb = (matchId: string, player: IPlayer): TDbMatchPlayer => {
+export const matchPlayerToDb = (matchId: string, player: IPlayer): IDbMatchPlayer => {
 	return {
 		matchId: matchId,
 		steamId64: player.steamId64,
@@ -65,7 +65,7 @@ export const matchPlayerToDb = (matchId: string, player: IPlayer): TDbMatchPlaye
 	};
 };
 
-export const matchPlayerFromDb = (dbMatchPlayer: TDbMatchPlayer): IPlayer => {
+export const matchPlayerFromDb = (dbMatchPlayer: IDbMatchPlayer): IPlayer => {
 	return {
 		steamId64: dbMatchPlayer.steamId64,
 		name: dbMatchPlayer.name,

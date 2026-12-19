@@ -1535,7 +1535,7 @@ export const update = async (match: Match, dto: IMatchUpdateDto) => {
 	}
 };
 
-export interface TDbMatch {
+export interface IDbMatch {
 	id: string;
 	state: string;
 	passthrough: string | null;
@@ -1574,7 +1574,7 @@ export interface TDbMatch {
 	needsAttentionSince: number | null;
 }
 
-const matchToDb = (match: IMatch): TDbMatch => {
+const matchToDb = (match: IMatch): IDbMatch => {
 	return {
 		id: match.id,
 		state: match.state,
@@ -1615,10 +1615,10 @@ const matchToDb = (match: IMatch): TDbMatch => {
 };
 
 export const matchFromDb = (
-	dbMatch: TDbMatch,
-	dbMatchMaps: MatchMap.TDbMatchMap[],
-	dbMatchPlayers: Player.TDbMatchPlayer[],
-	dbMatchPlayerStats: PlayerEvent.TDbPlayerStats[]
+	dbMatch: IDbMatch,
+	dbMatchMaps: MatchMap.IDbMatchMap[],
+	dbMatchPlayers: Player.IDbMatchPlayer[],
+	dbMatchPlayerStats: PlayerEvent.IDbPlayerStats[]
 ): IMatch => {
 	const mapPool = JSON.parse(dbMatch.mapPool) as string[];
 	const electionSteps = JSON.parse(dbMatch.electionSteps) as IElectionStep[];
@@ -1702,7 +1702,7 @@ export const matchFromDb = (
 };
 
 export const saveMatchToDb = (match: IMatch) => {
-	db.prepare<TDbMatch>(
+	db.prepare<IDbMatch>(
 		`INSERT INTO match (
 				id,
 				state,

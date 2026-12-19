@@ -73,7 +73,7 @@ export type TDbPlayerEventBlind = BasePlayerEventWithTime & {
 	isFriendlyFire: number;
 };
 
-export interface TDbPlayerStats {
+export interface IDbPlayerStats {
 	matchId: string;
 	mapIndex: number;
 	steamId64: string;
@@ -228,7 +228,7 @@ export const playerStatsToDb = (
 	matchId: string,
 	mapIndex: number,
 	playerStats: PlayerStats
-): TDbPlayerStats => {
+): IDbPlayerStats => {
 	return {
 		matchId: matchId,
 		mapIndex: mapIndex,
@@ -249,7 +249,7 @@ export const playerStatsToDb = (
 		items: JSON.stringify(playerStats.items),
 	};
 };
-export const playerStatsFromDb = (dbRow: TDbPlayerStats): PlayerStats => {
+export const playerStatsFromDb = (dbRow: IDbPlayerStats): PlayerStats => {
 	return {
 		steamId64: dbRow.steamId64,
 		side: dbRow.side as PlayerStats['side'],
@@ -434,7 +434,7 @@ export const saveMatchPlayerStatsToDb = (
 	mapIndex: number,
 	playerStats: PlayerStats
 ) => {
-	db.prepare<TDbPlayerStats>(
+	db.prepare<IDbPlayerStats>(
 		`INSERT INTO matchPlayerStats (
 			matchId,
 			mapIndex,

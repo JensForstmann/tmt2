@@ -14,11 +14,11 @@ export const write = async <T>(fileName: string, content: T) => {
 	await fsp.writeFile(path.join(STORAGE_FOLDER, fileName), JSON.stringify(content, null, 4));
 };
 
-interface TRead {
+interface IRead {
 	<T>(fileName: string, fallback: T): Promise<T>;
 	<T>(fileName: string, fallback?: T): Promise<T | undefined>;
 }
-export const read: TRead = async <T>(fileName: string, fallback?: T) => {
+export const read: IRead = async <T>(fileName: string, fallback?: T) => {
 	try {
 		const fullPath = path.join(STORAGE_FOLDER, fileName);
 		if (!fs.existsSync(fullPath) && fallback) {

@@ -262,7 +262,7 @@ export const onMatchStop = (match: Match.Match) => {
 	send(match, data);
 };
 
-const eventToDb = (event: Event): TDbEvent => {
+const eventToDb = (event: Event): IDbEvent => {
 	const copy: any = { ...event };
 	delete copy.timestamp;
 	delete copy.matchId;
@@ -278,7 +278,7 @@ const eventToDb = (event: Event): TDbEvent => {
 	};
 };
 
-const eventFromDb = (dbEvent: TDbEvent): Event => {
+const eventFromDb = (dbEvent: IDbEvent): Event => {
 	return {
 		...JSON.parse((dbEvent as any).payload),
 		timestamp: dbEvent.timestamp,
@@ -288,7 +288,7 @@ const eventFromDb = (dbEvent: TDbEvent): Event => {
 	};
 };
 
-interface TDbEvent {
+interface IDbEvent {
 	timestamp: string;
 	matchId: string;
 	matchPassthrough: string | null;
@@ -297,7 +297,7 @@ interface TDbEvent {
 }
 
 export const saveEventToDb = (event: Event) => {
-	db.prepare<TDbEvent>(
+	db.prepare<IDbEvent>(
 		`INSERT INTO event (
 			timestamp,
 			matchId,
@@ -316,7 +316,7 @@ export const saveEventToDb = (event: Event) => {
 
 export const getLatestEventsFromDatabase = (matchId: string, numberOfEvents = 1000): Event[] => {
 	const rows = db
-		.prepare<{ matchId: string; numberOfEvents: number }, TDbEvent>(
+		.prepare<{ matchId: string; numberOfEvents: number }, IDbEvent>(
 			`SELECT * FROM event WHERE matchId = :matchId ORDER BY id DESC LIMIT :numberOfEvents`
 		)
 		.all({ matchId: matchId, numberOfEvents: numberOfEvents });

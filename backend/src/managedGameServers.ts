@@ -9,7 +9,7 @@ const key = (gameServer: IManagedGameServerUpdateDto) => {
 };
 
 export const setup = () => {
-	const rows = db.prepare<[], TDbManagedGameServer>('SELECT * FROM managedGameServer').all();
+	const rows = db.prepare<[], IDbManagedGameServer>('SELECT * FROM managedGameServer').all();
 	rows.map((row) => managedGameServerFromDb(row)).forEach((managedGameServer) =>
 		add(managedGameServer, false)
 	);
@@ -103,7 +103,7 @@ export const execManyRcon = async (managedGameServer: IManagedGameServer, comman
 	return responses;
 };
 
-export interface TDbManagedGameServer {
+export interface IDbManagedGameServer {
 	ip: string;
 	port: number;
 	rconPassword: string;
@@ -111,7 +111,7 @@ export interface TDbManagedGameServer {
 	usedBy: string | null;
 }
 
-const managedGameServerToDb = (managedGameServer: IManagedGameServer): TDbManagedGameServer => {
+const managedGameServerToDb = (managedGameServer: IManagedGameServer): IDbManagedGameServer => {
 	return {
 		ip: managedGameServer.ip,
 		port: managedGameServer.port,
@@ -121,7 +121,7 @@ const managedGameServerToDb = (managedGameServer: IManagedGameServer): TDbManage
 	};
 };
 
-const managedGameServerFromDb = (dbManagedGameServer: TDbManagedGameServer): IManagedGameServer => {
+const managedGameServerFromDb = (dbManagedGameServer: IDbManagedGameServer): IManagedGameServer => {
 	return {
 		ip: dbManagedGameServer.ip,
 		port: dbManagedGameServer.port,
@@ -132,7 +132,7 @@ const managedGameServerFromDb = (dbManagedGameServer: TDbManagedGameServer): IMa
 };
 
 const saveManagedGameServerToDb = (managedGameServer: IManagedGameServer) => {
-	db.prepare<TDbManagedGameServer>(
+	db.prepare<IDbManagedGameServer>(
 		`
 		INSERT INTO managedGameServer (
             ip,

@@ -4,14 +4,14 @@ import { migration001 } from './001';
 import { migration002 } from './002';
 import { migration003 } from './003';
 
-interface TDbMigration {
+interface IDbMigration {
 	file: string;
 }
-let migrations: TDbMigration[] | null = null;
+let migrations: IDbMigration[] | null = null;
 
 export const isMigrationDone = (filename: string) => {
 	if (migrations === null) {
-		migrations = db.prepare<[], TDbMigration>('SELECT file FROM migration').all();
+		migrations = db.prepare<[], IDbMigration>('SELECT file FROM migration').all();
 	}
 
 	const file = basename(filename, extname(filename));
@@ -20,7 +20,7 @@ export const isMigrationDone = (filename: string) => {
 
 export const setMigrationDone = (filename: string) => {
 	const file = basename(filename, extname(filename));
-	db.prepare<TDbMigration>('INSERT INTO migration (file) VALUES (:file)').run({ file: file });
+	db.prepare<IDbMigration>('INSERT INTO migration (file) VALUES (:file)').run({ file: file });
 };
 
 export const runMigrations = () => {

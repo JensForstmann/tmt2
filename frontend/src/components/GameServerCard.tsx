@@ -5,7 +5,7 @@ import { copyToClipboard } from '../utils/copyToClipboard';
 import { t } from '../utils/locale';
 import { Card } from './Card';
 
-export interface TTvServer {
+export interface ITvServer {
 	port: number;
 	password: string;
 	delay: number;
@@ -37,9 +37,9 @@ export const GameServerCard: Component<{
 	ip: string;
 	port: string | number;
 	serverPassword: string;
-	tvServers: TTvServer[];
+	tvServers: ITvServer[];
 }> = (props) => {
-	const tvLabel = (tvServer: TTvServer, index: number) =>
+	const tvLabel = (tvServer: ITvServer, index: number) =>
 		'CSTV' +
 		(props.tvServers.length > 1 ? ` ${index + 1}` : '') +
 		` (${tvServer.delay} ${t('s delay')})`;
@@ -67,7 +67,7 @@ const toTvServer = (
 	port: number | null,
 	password: string | null,
 	delay: number | null
-): TTvServer[] =>
+): ITvServer[] =>
 	port === null || password === null || delay === null ? [] : [{ port, password, delay }];
 
 export const MatchGameServerCard: Component<{

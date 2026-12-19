@@ -2,14 +2,14 @@ import { useParams } from '@solidjs/router';
 import { Component, createSignal, onMount } from 'solid-js';
 import { configVarToBoolean, configVarToInteger, parseConfigVar } from '../../../common';
 import { ErrorComponent } from '../components/ErrorComponent';
-import { GameServerCard, TTvServer } from '../components/GameServerCard';
+import { GameServerCard, ITvServer } from '../components/GameServerCard';
 import { RconServer } from '../components/Rcon';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
 
 const TV_SUFFIXES = ['', '1'];
 
-const parseTvServer = (responses: string[], offset: number, suffix: string): TTvServer[] => {
+const parseTvServer = (responses: string[], offset: number, suffix: string): ITvServer[] => {
 	const enable = parseConfigVar(`tv_enable${suffix}`, responses[offset] ?? '');
 	const portValue = parseConfigVar(`tv_port${suffix}`, responses[offset + 1] ?? '');
 	const password = parseConfigVar(`tv_password${suffix}`, responses[offset + 2] ?? '');
@@ -34,7 +34,7 @@ export const GameServerPage: Component = () => {
 	const ip = parts?.[0];
 	const port = parts?.[1];
 	const [serverPassword, setServerPassword] = createSignal('');
-	const [tvServers, setTvServers] = createSignal<TTvServer[]>([]);
+	const [tvServers, setTvServers] = createSignal<ITvServer[]>([]);
 	const fetcher = createFetcher();
 
 	onMount(() => {

@@ -3,9 +3,9 @@ import { IGameServer, IMatch, IMatchCreateDto } from '../../common';
 import { db } from './database';
 import * as Events from './events';
 import * as Match from './match';
-import { saveMatchMapToDb, TDbMatchMap } from './matchMap';
-import { savePlayerToDb, TDbMatchPlayer } from './player';
-import { saveMatchPlayerStatsToDb, TDbPlayerStats } from './playerEvent';
+import { saveMatchMapToDb, IDbMatchMap } from './matchMap';
+import { savePlayerToDb, IDbMatchPlayer } from './player';
+import { saveMatchPlayerStatsToDb, IDbPlayerStats } from './playerEvent';
 
 const matches = new Map<string, Match.Match>();
 
@@ -208,23 +208,23 @@ export const getLiveMatchesByGameServer = (gameServer: IGameServer) => {
 
 export const getMatchFromDatabase = (id: string): IMatch | undefined => {
 	const matchRow = db
-		.prepare<{ id: string }, Match.TDbMatch>('SELECT * FROM match WHERE id = :id')
+		.prepare<{ id: string }, Match.IDbMatch>('SELECT * FROM match WHERE id = :id')
 		.get({ id: id });
 	if (!matchRow) {
 		return undefined;
 	}
 	const matchMapRows = db
-		.prepare<{ matchId: string }, TDbMatchMap>(
+		.prepare<{ matchId: string }, IDbMatchMap>(
 			'SELECT * FROM matchMap WHERE matchId = :matchId ORDER BY "index"'
 		)
 		.all({ matchId: id });
 	const matchPlayerRows = db
-		.prepare<{ matchId: string }, TDbMatchPlayer>(
+		.prepare<{ matchId: string }, IDbMatchPlayer>(
 			'SELECT * FROM matchPlayer WHERE matchId = :matchId'
 		)
 		.all({ matchId: id });
 	const matchPlayerStats = db
-		.prepare<{ matchId: string }, TDbPlayerStats>(
+		.prepare<{ matchId: string }, IDbPlayerStats>(
 			'SELECT * FROM matchPlayerStats WHERE matchId = :matchId ORDER BY mapIndex'
 		)
 		.all({ matchId: id });
@@ -232,13 +232,13 @@ export const getMatchFromDatabase = (id: string): IMatch | undefined => {
 };
 
 export const getAllMatchesFromDatabase = () => {
-	const matchRows = db.prepare<[], Match.TDbMatch>('SELECT * FROM match').all();
+	const matchRows = db.prepare<[], Match.IDbMatch>('SELECT * FROM match').all();
 	const matchMapRows = db
-		.prepare<[], TDbMatchMap>('SELECT * FROM matchMap ORDER BY "index"')
+		.prepare<[], IDbMatchMap>('SELECT * FROM matchMap ORDER BY "index"')
 		.all();
-	const matchPlayerRows = db.prepare<[], TDbMatchPlayer>('SELECT * FROM matchPlayer').all();
+	const matchPlayerRows = db.prepare<[], IDbMatchPlayer>('SELECT * FROM matchPlayer').all();
 	const matchPlayerStats = db
-		.prepare<[], TDbPlayerStats>('SELECT * FROM matchPlayerStats ORDER BY mapIndex')
+		.prepare<[], IDbPlayerStats>('SELECT * FROM matchPlayerStats ORDER BY mapIndex')
 		.all();
 
 	const matches: IMatch[] = [];

@@ -730,7 +730,7 @@ export const update = async (
 	MatchService.scheduleSave(match);
 };
 
-export interface TDbMatchMap {
+export interface IDbMatchMap {
 	matchId: string;
 	index: number;
 	name: string;
@@ -748,7 +748,7 @@ export interface TDbMatchMap {
 	lastRoundStart: number | null;
 }
 
-const matchMapToDb = (matchId: string, matchMap: IMatchMap, index: number): TDbMatchMap => {
+const matchMapToDb = (matchId: string, matchMap: IMatchMap, index: number): IDbMatchMap => {
 	return {
 		matchId: matchId,
 		index: index,
@@ -769,8 +769,8 @@ const matchMapToDb = (matchId: string, matchMap: IMatchMap, index: number): TDbM
 };
 
 export const matchMapFromDb = (
-	dbMatchMap: TDbMatchMap,
-	dbMatchPlayerStats: PlayerEvent.TDbPlayerStats[]
+	dbMatchMap: IDbMatchMap,
+	dbMatchPlayerStats: PlayerEvent.IDbPlayerStats[]
 ): IMatchMap => {
 	return {
 		name: dbMatchMap.name,
@@ -812,7 +812,7 @@ export const deleteMatchMapsFromDb = (matchId: string, fromIndex: number) => {
 };
 
 export const saveMatchMapToDb = (matchId: string, matchMap: IMatchMap, index: number) => {
-	db.prepare<TDbMatchMap>(
+	db.prepare<IDbMatchMap>(
 		`INSERT INTO matchMap (
 			matchId,
 			"index",
