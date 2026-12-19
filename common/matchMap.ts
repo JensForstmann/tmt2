@@ -21,7 +21,7 @@ export const getCurrentTeamSideAndRoundSwitch = (matchMap: IMatchMap) => {
 		}
 	}
 
-	let isSideSwitchNextRound = isSideSwitch(
+	const isSideSwitchNextRound = isSideSwitch(
 		roundsPlayed + 1,
 		maxRounds,
 		overTimeEnabled,

@@ -4,7 +4,7 @@ import { Transform } from 'stream';
   Creates a transform stream which splits / combines the buffer chunks to single messages.
 */
 export function createSplitter() {
-	let transform = new Transform();
+	const transform = new Transform();
 	let buffer = Buffer.alloc(0);
 
 	transform._transform = (chunk, _encoding, callback) => {
