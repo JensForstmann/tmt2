@@ -3,7 +3,7 @@ import { generate as shortUuid } from 'short-uuid';
 import * as MatchService from './matchService';
 import * as Storage from './storage';
 
-const tokens: Map<string, ITokenContent> = new Map();
+const tokens = new Map<string, ITokenContent>();
 
 export interface IAuthResponse {
 	type: 'GLOBAL' | 'MATCH';

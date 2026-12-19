@@ -7,16 +7,16 @@ import { saveMatchMapToDb, TDbMatchMap } from './matchMap';
 import { savePlayerToDb, TDbMatchPlayer } from './player';
 import { saveMatchPlayerStatsToDb, TDbPlayerStats } from './playerEvent';
 
-const matches: Map<string, Match.Match> = new Map();
+const matches = new Map<string, Match.Match>();
 
 /**
  * Match ids which are in setup phase right now.
  * We need to accept the log (send 200), but we can just drop it.
  * (Since we do not care about the initial wall of logs after adding a log address.)
  */
-const startingMatches: Set<string> = new Set();
+const startingMatches = new Set<string>();
 
-const matchesToSave: Set<string> = new Set();
+const matchesToSave = new Set<string>();
 
 let timeout: NodeJS.Timeout;
 
