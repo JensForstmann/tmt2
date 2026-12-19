@@ -352,7 +352,7 @@ const onAgreeCommand: commands.CommandHandler = async (e) => {
 				match.data.election.currentAgree.teamA = null;
 				match.data.election.currentAgree.teamB = null;
 				match.data.election.remainingMaps.splice(matchMap, 1);
-				Events.onElectionMapStep(match, 'AGREE', match.data.election.currentStepMap!, team);
+				Events.onElectionMapStep(match, 'AGREE', match.data.election.currentStepMap, team);
 				match.log(`${teamAB} (${team.name} - ${player.name}) accepts map ${map}`);
 				await next(match);
 				await sayWhatIsUp(match);

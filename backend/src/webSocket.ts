@@ -114,7 +114,7 @@ const sendResponse = (c: Client, req: Message, payload: Payload) => {
 			type: 'RESPONSE',
 			msgId: req.msgId,
 			payload: payload,
-		} as Message)
+		} satisfies Message)
 	);
 };
 
@@ -168,7 +168,7 @@ export const publish = (msg: Event) => {
 				JSON.stringify({
 					type: 'EVENT',
 					payload: msg,
-				} as Message<Event>)
+				} satisfies Message<Event>)
 			);
 		}
 	});

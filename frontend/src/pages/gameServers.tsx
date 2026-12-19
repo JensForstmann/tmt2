@@ -33,7 +33,7 @@ export const GameServersPage: Component = () => {
 			port: port(),
 			rconPassword: rconPassword(),
 			canBeUsed: canBeUsed(),
-		} as IManagedGameServerCreateDto);
+		} satisfies IManagedGameServerCreateDto);
 		if (response) {
 			setData('managedGameServers', (exi) => [...(exi ?? []), response]);
 		}
