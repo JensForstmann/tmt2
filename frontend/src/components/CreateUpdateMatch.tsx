@@ -527,7 +527,7 @@ export const CreateUpdateMatch: Component<
 										<button
 											class="btn btn-square btn-xs join-item"
 											disabled={index() === dto.electionSteps.length - 1}
-											onclick={() => {
+											onClick={() => {
 												const newSteps = [...dto.electionSteps];
 												newSteps.splice(index(), 1);
 												newSteps.splice(index() + 1, 0, electionStep);
@@ -668,7 +668,7 @@ export const CreateUpdateMatch: Component<
 						<Match when={showAdvanced()}>
 							<button
 								class="ml-1 btn btn-sm btn-ghost"
-								onclick={() => setShowAdvanced(false)}
+								onClick={() => setShowAdvanced(false)}
 							>
 								<SvgVisiblityOff />
 								{t('Hide')}
@@ -677,7 +677,7 @@ export const CreateUpdateMatch: Component<
 						<Match when={!showAdvanced()}>
 							<button
 								class="ml-1 btn btn-sm btn-ghost"
-								onclick={() => setShowAdvanced(true)}
+								onClick={() => setShowAdvanced(true)}
 							>
 								<SvgVisiblity />
 								{t('Show')}
