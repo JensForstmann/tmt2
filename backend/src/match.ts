@@ -502,7 +502,7 @@ export const setTeamNames = async (match: Match) => {
 	}
 };
 
-export const getRoundBackups = async (match: Match, count: number = 5) => {
+export const getRoundBackups = async (match: Match, count = 5) => {
 	const response = await execRcon(match, `mp_backup_restore_list_files ${count}`);
 	if (response === null) {
 		return { latestFiles: [], total: 0 };
