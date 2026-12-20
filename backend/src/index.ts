@@ -71,10 +71,11 @@ app.use((req, res, next) => {
 
 app.use((req, res, next) => {
 	if (req.is('text/plain')) {
-		req.body = { raw: '' };
+		const body = { raw: '' };
+		req.body = body;
 		req.setEncoding('utf8');
-		req.on('data', function (chunk) {
-			req.body.raw += chunk;
+		req.on('data', (chunk: string) => {
+			body.raw += chunk;
 		});
 		req.on('end', next);
 	} else {
