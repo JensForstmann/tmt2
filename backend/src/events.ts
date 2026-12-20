@@ -6,11 +6,13 @@ import {
 	ElectionSideStep,
 	Event,
 	EventType,
+	getOtherTeamAB,
 	IGameServer,
 	IMatchMap,
 	IPlayer,
 	ITeam,
 	KnifeRoundEndEvent,
+	KnifeSideChosenEvent,
 	LogEvent,
 	MapEndEvent,
 	MapStartEvent,
@@ -21,6 +23,7 @@ import {
 	RoundEndEvent,
 	TMapMode,
 	TSideMode,
+	TTeamAB,
 	TTeamString,
 } from '../../common';
 import { db } from './database';
@@ -112,6 +115,23 @@ export const onKnifeRoundEnd = (match: Match.Match, matchMap: IMatchMap, winnerT
 		mapName: matchMap.name,
 		matchMapCount: match.data.matchMaps.length,
 		winnerTeam: winnerTeam,
+	};
+	send(match, data);
+};
+
+/**
+ * Must be called after `startAsCtTeam` of the match map is set to the side the winner has chosen.
+ */
+export const onKnifeSideChosen = (match: Match.Match, matchMap: IMatchMap, winnerTeam: TTeamAB) => {
+	const data: KnifeSideChosenEvent = {
+		...getBaseEvent(match, 'KNIFE_SIDE_CHOSEN'),
+		mapIndex: match.data.currentMap,
+		mapName: matchMap.name,
+		matchMapCount: match.data.matchMaps.length,
+		winnerTeam: Match.getTeamByAB(match, winnerTeam),
+		winnerSide: winnerTeam === matchMap.startAsCtTeam ? 'CT' : 'T',
+		ctTeam: Match.getTeamByAB(match, matchMap.startAsCtTeam),
+		tTeam: Match.getTeamByAB(match, getOtherTeamAB(matchMap.startAsCtTeam)),
 	};
 	send(match, data);
 };

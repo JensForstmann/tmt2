@@ -14,6 +14,7 @@ export const Settings = {
 	WEBHOOK_EVENTS: [
 		'CHAT',
 		'KNIFE_END',
+		'KNIFE_SIDE_CHOSEN',
 		'MAP_ELECTION_END',
 		'MAP_END',
 		'MAP_START',

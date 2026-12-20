@@ -407,7 +407,7 @@ const models: TsoaRoute.Models = {
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "EventType": {
         "dataType": "refAlias",
-        "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["CHAT"]},{"dataType":"enum","enums":["ELECTION_MAP_STEP"]},{"dataType":"enum","enums":["ELECTION_SIDE_STEP"]},{"dataType":"enum","enums":["MAP_ELECTION_END"]},{"dataType":"enum","enums":["KNIFE_END"]},{"dataType":"enum","enums":["ROUND_END"]},{"dataType":"enum","enums":["MAP_START"]},{"dataType":"enum","enums":["MAP_END"]},{"dataType":"enum","enums":["MATCH_END"]},{"dataType":"enum","enums":["LOG"]},{"dataType":"enum","enums":["MATCH_CREATE"]},{"dataType":"enum","enums":["MATCH_UPDATE"]},{"dataType":"enum","enums":["MATCH_STOP"]}],"validators":{}},
+        "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["CHAT"]},{"dataType":"enum","enums":["ELECTION_MAP_STEP"]},{"dataType":"enum","enums":["ELECTION_SIDE_STEP"]},{"dataType":"enum","enums":["MAP_ELECTION_END"]},{"dataType":"enum","enums":["KNIFE_END"]},{"dataType":"enum","enums":["KNIFE_SIDE_CHOSEN"]},{"dataType":"enum","enums":["ROUND_END"]},{"dataType":"enum","enums":["MAP_START"]},{"dataType":"enum","enums":["MAP_END"]},{"dataType":"enum","enums":["MATCH_END"]},{"dataType":"enum","enums":["LOG"]},{"dataType":"enum","enums":["MATCH_CREATE"]},{"dataType":"enum","enums":["MATCH_UPDATE"]},{"dataType":"enum","enums":["MATCH_STOP"]}],"validators":{}},
     },
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "ChatEvent": {
@@ -499,6 +499,24 @@ const models: TsoaRoute.Models = {
             "mapName": {"dataType":"string","required":true},
             "matchMapCount": {"dataType":"double","required":true},
             "winnerTeam": {"ref":"ITeam","required":true},
+        },
+        "additionalProperties": false,
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "KnifeSideChosenEvent": {
+        "dataType": "refObject",
+        "properties": {
+            "timestamp": {"dataType":"string","required":true},
+            "matchId": {"dataType":"string","required":true},
+            "matchPassthrough": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
+            "type": {"dataType":"enum","enums":["KNIFE_SIDE_CHOSEN"],"required":true},
+            "mapIndex": {"dataType":"double","required":true},
+            "mapName": {"dataType":"string","required":true},
+            "matchMapCount": {"dataType":"double","required":true},
+            "winnerTeam": {"ref":"ITeam","required":true},
+            "winnerSide": {"ref":"TTeamSides","required":true},
+            "ctTeam": {"ref":"ITeam","required":true},
+            "tTeam": {"ref":"ITeam","required":true},
         },
         "additionalProperties": false,
     },
@@ -597,7 +615,7 @@ const models: TsoaRoute.Models = {
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "Event": {
         "dataType": "refAlias",
-        "type": {"dataType":"union","subSchemas":[{"ref":"ChatEvent"},{"ref":"ElectionEndEvent"},{"ref":"RoundEndEvent"},{"ref":"MapEndEvent"},{"ref":"MatchEndEvent"},{"ref":"KnifeRoundEndEvent"},{"ref":"MapStartEvent"},{"ref":"LogEvent"},{"ref":"ElectionMapStep"},{"ref":"ElectionSideStep"},{"ref":"MatchCreateEvent"},{"ref":"MatchUpdateEvent"},{"ref":"MatchStopEvent"}],"validators":{}},
+        "type": {"dataType":"union","subSchemas":[{"ref":"ChatEvent"},{"ref":"ElectionEndEvent"},{"ref":"RoundEndEvent"},{"ref":"MapEndEvent"},{"ref":"MatchEndEvent"},{"ref":"KnifeRoundEndEvent"},{"ref":"KnifeSideChosenEvent"},{"ref":"MapStartEvent"},{"ref":"LogEvent"},{"ref":"ElectionMapStep"},{"ref":"ElectionSideStep"},{"ref":"MatchCreateEvent"},{"ref":"MatchUpdateEvent"},{"ref":"MatchStopEvent"}],"validators":{}},
     },
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "IMatchUpdateDto": {

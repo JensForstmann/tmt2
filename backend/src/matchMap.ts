@@ -539,6 +539,7 @@ const onStayCommand: commands.CommandHandler = async (e) => {
 	const team = Match.getTeamByAB(match, teamAB);
 	await Match.say(match, `${escapeRconString(team.name)} WANTS TO STAY`);
 	match.log(`${teamAB} (${team.name} - ${player.name}) wants to stay`);
+	Events.onKnifeSideChosen(match, matchMap, teamAB);
 	await startMatch(match, matchMap);
 };
 
@@ -561,6 +562,7 @@ const onSwitchCommand: commands.CommandHandler = async (e) => {
 	await Match.execRcon(match, 'mp_swapteams');
 	matchMap.startAsCtTeam = getOtherTeamAB(matchMap.startAsCtTeam);
 	MatchService.scheduleSave(match);
+	Events.onKnifeSideChosen(match, matchMap, teamAB);
 	await startMatch(match, matchMap);
 };
 

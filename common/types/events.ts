@@ -11,6 +11,7 @@ export type EventType =
 	// KNIFE_START = 'KNIFE_START',
 	// KNIFE_RESTART = 'KNIFE_RESTART',
 	| 'KNIFE_END'
+	| 'KNIFE_SIDE_CHOSEN'
 	| 'ROUND_END'
 	| 'MAP_START'
 	| 'MAP_END'
@@ -96,6 +97,22 @@ export interface KnifeRoundEndEvent extends BaseEvent {
 	winnerTeam: ITeam;
 }
 
+/** The winner of the knife round has chosen a starting side, the map starts right afterwards. */
+export interface KnifeSideChosenEvent extends BaseEvent {
+	type: 'KNIFE_SIDE_CHOSEN';
+	mapIndex: number;
+	mapName: string;
+	/** number of maps that could be played */
+	matchMapCount: number;
+	winnerTeam: ITeam;
+	/** starting side the winner has chosen */
+	winnerSide: TTeamSides;
+	/** team which starts as CT */
+	ctTeam: ITeam;
+	/** team which starts as T */
+	tTeam: ITeam;
+}
+
 export interface MapStartEvent extends BaseEvent {
 	type: 'MAP_START';
 	mapIndex: number;
@@ -148,6 +165,7 @@ export type Event =
 	| MapEndEvent
 	| MatchEndEvent
 	| KnifeRoundEndEvent
+	| KnifeSideChosenEvent
 	| MapStartEvent
 	| LogEvent
 	| ElectionMapStep

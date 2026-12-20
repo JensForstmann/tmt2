@@ -217,6 +217,7 @@ describe('match flow', () => {
 					'ONLY THE WINNER OF THE KNIFE ROUND CAN CHOOSE THE SIDE!',
 				]);
 			}
+			assert.ok(!getEventTypes().includes('KNIFE_SIDE_CHOSEN'));
 		});
 
 		const choices = [
@@ -236,6 +237,19 @@ describe('match flow', () => {
 				assert.equal(match.matchMap.state, 'IN_PROGRESS');
 				assert.equal(match.matchMap.startAsCtTeam, startAsCtTeam);
 				assert.equal(getKnifeWinnerSide(match.matchMap), chosenSide);
+				const event = match.events.find((event) => event.type === 'KNIFE_SIDE_CHOSEN');
+				const ctTeam = startAsCtTeam === 'TEAM_A' ? 'Alpha' : 'Beta';
+				const tTeam = startAsCtTeam === 'TEAM_A' ? 'Beta' : 'Alpha';
+				assert.deepEqual(
+					[
+						event?.winnerTeam.name,
+						event?.winnerSide,
+						event?.ctTeam.name,
+						event?.tTeam.name,
+					],
+					[winner === 'CT' ? 'Alpha' : 'Beta', chosenSide, ctTeam, tTeam]
+				);
+				assert.deepEqual([event?.mapIndex, event?.mapName], [0, 'de_dust2']);
 				// the teams have to be swapped before the map starts
 				assert.deepEqual(
 					getSent('mp_swapteams', 'mp_restartgame 10'),
@@ -745,9 +759,9 @@ describe('match flow', () => {
 				...['ELECTION_MAP_STEP', 'ELECTION_SIDE_STEP'],
 				...['ELECTION_MAP_STEP', 'ELECTION_SIDE_STEP'],
 				'MAP_ELECTION_END',
-				...['KNIFE_END', 'MAP_START', 'MAP_END'],
+				...['KNIFE_END', 'KNIFE_SIDE_CHOSEN', 'MAP_START', 'MAP_END'],
 				...['MAP_START', 'MAP_END'],
-				...['KNIFE_END', 'MAP_START', 'MAP_END'],
+				...['KNIFE_END', 'KNIFE_SIDE_CHOSEN', 'MAP_START', 'MAP_END'],
 				'MATCH_END',
 				'MATCH_STOP',
 			]

@@ -1383,6 +1383,7 @@
 					"ELECTION_SIDE_STEP",
 					"MAP_ELECTION_END",
 					"KNIFE_END",
+					"KNIFE_SIDE_CHOSEN",
 					"ROUND_END",
 					"MAP_START",
 					"MAP_END",
@@ -1764,6 +1765,71 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"KnifeSideChosenEvent": {
+				"description": "The winner of the knife round has chosen a starting side, the map starts right afterwards.",
+				"properties": {
+					"timestamp": {
+						"type": "string",
+						"description": "ISO"
+					},
+					"matchId": {
+						"type": "string"
+					},
+					"matchPassthrough": {
+						"type": "string",
+						"nullable": true
+					},
+					"type": {
+						"type": "string",
+						"enum": [
+							"KNIFE_SIDE_CHOSEN"
+						],
+						"nullable": false
+					},
+					"mapIndex": {
+						"type": "number",
+						"format": "double"
+					},
+					"mapName": {
+						"type": "string"
+					},
+					"matchMapCount": {
+						"type": "number",
+						"format": "double",
+						"description": "number of maps that could be played"
+					},
+					"winnerTeam": {
+						"$ref": "#/components/schemas/ITeam"
+					},
+					"winnerSide": {
+						"$ref": "#/components/schemas/TTeamSides",
+						"description": "starting side the winner has chosen"
+					},
+					"ctTeam": {
+						"$ref": "#/components/schemas/ITeam",
+						"description": "team which starts as CT"
+					},
+					"tTeam": {
+						"$ref": "#/components/schemas/ITeam",
+						"description": "team which starts as T"
+					}
+				},
+				"required": [
+					"timestamp",
+					"matchId",
+					"matchPassthrough",
+					"type",
+					"mapIndex",
+					"mapName",
+					"matchMapCount",
+					"winnerTeam",
+					"winnerSide",
+					"ctTeam",
+					"tTeam"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"MapStartEvent": {
 				"properties": {
 					"timestamp": {
@@ -2091,6 +2157,9 @@
 					},
 					{
 						"$ref": "#/components/schemas/KnifeRoundEndEvent"
+					},
+					{
+						"$ref": "#/components/schemas/KnifeSideChosenEvent"
 					},
 					{
 						"$ref": "#/components/schemas/MapStartEvent"
