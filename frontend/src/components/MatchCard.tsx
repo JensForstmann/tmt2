@@ -26,9 +26,16 @@ export const MatchCard: Component<{
 	const fetcher = createFetcher(() => props.match.tmtSecret);
 	const patchMatch = (dto: IMatchUpdateDto) =>
 		fetcher('PATCH', `/api/matches/${props.match.id}`, dto);
-	const stop = () =>
-		fetcher('DELETE', `/api/matches/${props.match.id}`).finally(() => location.reload());
-	const restartElection = () => patchMatch({ _restartElection: true });
+	const stop = () => {
+		fetcher('DELETE', `/api/matches/${props.match.id}`)
+			.then(() => location.reload())
+			.catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
+	};
+	const restartElection = () => {
+		patchMatch({ _restartElection: true }).catch((err: unknown) =>
+			setGlobalErrorMessage(getErrorMessage(err))
+		);
+	};
 	const l = window.location;
 	const shareLink = () =>
 		l.protocol + '//' + l.host + l.pathname + '?secret=' + props.match.tmtSecret;

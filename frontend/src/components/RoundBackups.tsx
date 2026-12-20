@@ -1,5 +1,6 @@
 import { Component, createSignal, For, Show } from 'solid-js';
-import { IMatch } from '../../../common';
+import { IMatch, getErrorMessage } from '../../../common';
+import { setGlobalErrorMessage } from '../App';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
 import { mustConfirm } from '../utils/mustConfirm';
@@ -39,7 +40,14 @@ export const RoundBackups: Component<{
 			<div class="text-center">
 				<button
 					class="btn btn-primary"
-					onClick={() => selectedFile() && mustConfirm(() => loadBackup())()}
+					onClick={() =>
+						selectedFile() &&
+						mustConfirm(() => {
+							loadBackup().catch((err: unknown) =>
+								setGlobalErrorMessage(getErrorMessage(err))
+							);
+						})()
+					}
 				>
 					{t('Load Round Backup')}
 				</button>

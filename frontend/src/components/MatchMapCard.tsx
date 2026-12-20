@@ -31,10 +31,11 @@ export const MatchMapCard: Component<{
 		fetcher('PATCH', `/api/matches/${props.match.id}`, dto);
 	const patchMatchMap = (dto: IMatchMapUpdateDto) =>
 		fetcher('PATCH', `/api/matches/${props.match.id}/matchMap/${props.mapIndex}`, dto);
-	const loadThisMap = () =>
+	const loadThisMap = () => {
 		patchMatch({
 			currentMap: props.mapIndex,
-		});
+		}).catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
+	};
 	const changeMapName = () => {
 		const response = prompt(t('enter map name'), 'de_anubis');
 		if (response) {
