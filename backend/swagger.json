@@ -3065,7 +3065,7 @@
 						}
 					}
 				},
-				"description": "Load a round backup file for a specific match.",
+				"description": "Load a round backup file for a specific match. Not possible during the election.",
 				"security": [
 					{
 						"bearer_token": []

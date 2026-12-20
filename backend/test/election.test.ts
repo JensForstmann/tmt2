@@ -485,6 +485,14 @@ describe('election', () => {
 			await assertElectionContinues();
 		});
 
+		it('rejects loading a round backup', async () => {
+			await startWithTwoMaps();
+			await assert.rejects(match.loadRoundBackupFile('backup_round03.txt'), { status: 409 });
+			assert.ok(!match.rconCommands.includes('mp_warmup_end'));
+			assert.equal(match.data.matchMaps[0]?.state, 'PENDING');
+			await assertElectionContinues();
+		});
+
 		it('allows a new name of another map', async () => {
 			await startWithTwoMaps();
 			await match.updateMatchMap(1, { name: 'de_train' });

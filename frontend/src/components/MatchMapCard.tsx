@@ -86,7 +86,7 @@ export const MatchMapCard: Component<{
 		return getCurrentTeamSideAndRoundSwitch(props.map).currentCtTeamAB === team ? 'CT' : 'T';
 	};
 	const isCurrentMap = () => props.match.currentMap === props.mapIndex;
-	// loading a map during the election would end the election
+	// loading a map or a round backup during the election would break the election
 	const canLoadMap = () => props.match.state !== 'ELECTION';
 	const visiblePhaseTimer = () =>
 		props.match.isLive &&
@@ -104,7 +104,7 @@ export const MatchMapCard: Component<{
 				entries={[
 					[t('change map name'), changeMapName],
 					[t('change map state'), changeMapState],
-					isCurrentMap() && [t('load round backup'), openRoundBackup],
+					isCurrentMap() && canLoadMap() && [t('load round backup'), openRoundBackup],
 					isCurrentMap() &&
 						canLoadMap() && [t('restart this map'), mustConfirm(restartThisMap)],
 					!isCurrentMap() &&

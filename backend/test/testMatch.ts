@@ -244,6 +244,11 @@ export class TestMatch {
 		await Match.update(this.match, dto);
 	}
 
+	/** Loads a round backup like the HTTP API, unlike `loadRoundBackup()`. */
+	async loadRoundBackupFile(file: string) {
+		return await Match.loadRoundBackup(this.match, file);
+	}
+
 	async updateMatchMap(mapNumber: number, dto: IMatchMapUpdateDto) {
 		await MatchMap.update(
 			this.match,

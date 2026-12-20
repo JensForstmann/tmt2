@@ -153,7 +153,7 @@ export class MatchesController extends Controller {
 	}
 
 	/**
-	 * Load a round backup file for a specific match.
+	 * Load a round backup file for a specific match. Not possible during the election.
 	 * @param file Name of the round backup file.
 	 */
 	@Post('{id}/server/round_backups/{file}')

@@ -549,7 +549,14 @@ export const getRoundBackups = async (match: Match, count = 5) => {
 	};
 };
 
+/**
+ * @throws HttpError 409 during the election
+ */
 export const loadRoundBackup = async (match: Match, file: string) => {
+	if (match.data.state === 'ELECTION') {
+		// would end the warmup in which the election takes place and pause a map which is not loaded
+		throw new HttpError(409, 'A round backup cannot be loaded during the election.');
+	}
 	await execRcon(match, 'mp_warmup_end'); // CS2 could be stuck (frozen cam, no timer, no pause indication) if game was currently in warmup
 	await execRcon(match, 'mp_backup_restore_load_autopause 1');
 	await execRcon(match, 'mp_pause_match'); // mp_backup_restore_load_autopause doesn't work currently in CS2

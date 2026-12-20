@@ -401,6 +401,18 @@ describe('match flow', () => {
 		});
 	});
 
+	describe('round backup', () => {
+		it('is loaded and pauses the map', async () => {
+			await startLive();
+			assert.equal(await match.loadRoundBackupFile('backup_round03.txt'), true);
+			assert.deepEqual(
+				getSent('mp_warmup_end', 'mp_backup_restore_load_file "backup_round03.txt"'),
+				['mp_warmup_end', 'mp_backup_restore_load_file "backup_round03.txt"']
+			);
+			assert.equal(match.matchMap.state, 'PAUSED');
+		});
+	});
+
 	describe('restart of the current map', () => {
 		const kill = `${ALICE}<CT>" [0 0 0] killed ${BOB}<TERRORIST>" [0 0 0] with "awp"`;
 		const getAliceKills = () =>
