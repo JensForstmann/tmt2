@@ -34,7 +34,7 @@ interface Events {
 	connect: [];
 	authenticated: [];
 	end: [];
-	error: [error: any];
+	error: [error: Error];
 }
 
 export class Rcon {

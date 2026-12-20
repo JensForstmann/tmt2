@@ -107,7 +107,14 @@ const onEvent = (event: Event) => {
 			event,
 		]);
 	} else if (event.type === 'MATCH_UPDATE') {
-		(setGlobalStore as any)('matches', matchIndex, 'data', ...event.path, event.value);
+		// the path is only known at runtime, so it cannot be checked by the types of the store setter
+		(setGlobalStore as (...pathAndValue: unknown[]) => void)(
+			'matches',
+			matchIndex,
+			'data',
+			...event.path,
+			event.value
+		);
 	}
 };
 

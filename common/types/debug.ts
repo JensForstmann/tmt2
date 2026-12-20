@@ -6,5 +6,5 @@ export interface IDebugResponse {
 	tmtPort: string | number;
 	tmtLogAddress: string | null;
 	tmtSayPrefix: string;
-	webSockets: any[];
+	webSockets: unknown[];
 }

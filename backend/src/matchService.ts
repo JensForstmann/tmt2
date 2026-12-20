@@ -243,8 +243,7 @@ export const getAllMatchesFromDatabase = () => {
 
 	const matches: IMatch[] = [];
 
-	for (let i = 0; i < matchRows.length; i++) {
-		const matchRow = matchRows[i] as any;
+	for (const matchRow of matchRows) {
 		const match = Match.matchFromDb(
 			matchRow,
 			matchMapRows.filter((row) => row.matchId === matchRow.id),

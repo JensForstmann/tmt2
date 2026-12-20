@@ -234,14 +234,14 @@ export const onMatchCreate = (match: Match.Match) => {
 	send(match, data);
 };
 
-export const onMatchUpdate = (match: Match.Match, path: (string | number)[], value: any) => {
+export const onMatchUpdate = (match: Match.Match, path: (string | number)[], value: unknown) => {
 	// change value if it's a rconPassword and the hideRconPassword flag is set
 	const firstPath = path[0] as keyof Match.Match['data'] | undefined;
 	const secondPath = path[1] as keyof Match.Match['data']['gameServer'] | undefined;
 	if (match.data.gameServer.hideRconPassword) {
 		if (firstPath === 'gameServer' && secondPath === 'rconPassword') {
 			// only exactly the rconPassword is updated
-			(value as IGameServer['rconPassword']) = '';
+			value = '' satisfies IGameServer['rconPassword'];
 		} else if (firstPath === 'gameServer' && secondPath === undefined) {
 			// complete gameServer object is updated
 			// copy it: value is the same object that is stored in match.data.gameServer
@@ -263,24 +263,19 @@ export const onMatchStop = (match: Match.Match) => {
 };
 
 const eventToDb = (event: Event): IDbEvent => {
-	const copy: any = { ...event };
-	delete copy.timestamp;
-	delete copy.matchId;
-	delete copy.matchPassthrough;
-	delete copy.type;
-	const payload = JSON.stringify(copy);
+	const { timestamp, matchId, matchPassthrough, type, ...payload } = event;
 	return {
-		timestamp: event.timestamp,
-		matchId: event.matchId,
-		matchPassthrough: event.matchPassthrough,
-		type: event.type,
-		payload: payload,
+		timestamp,
+		matchId,
+		matchPassthrough,
+		type,
+		payload: JSON.stringify(payload),
 	};
 };
 
 const eventFromDb = (dbEvent: IDbEvent): Event => {
 	return {
-		...JSON.parse((dbEvent as any).payload),
+		...JSON.parse(dbEvent.payload),
 		timestamp: dbEvent.timestamp,
 		matchId: dbEvent.matchId,
 		matchPassthrough: dbEvent.matchPassthrough,

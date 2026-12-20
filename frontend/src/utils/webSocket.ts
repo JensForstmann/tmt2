@@ -15,7 +15,7 @@ interface Options {
 type Requests = Map<
 	number,
 	{
-		resolve: (result: any) => void;
+		resolve: (payload: Message['payload']) => void;
 		reject: (reason: Error) => void;
 	}
 >;
@@ -103,7 +103,7 @@ export const createWebSocket = (options?: Options) => {
 				payload: payload,
 			} satisfies Message;
 			requests.set(message.msgId, {
-				resolve: resolve,
+				resolve: (payload) => resolve(payload as ResponsePayload),
 				reject: reject,
 			});
 			try {

@@ -174,7 +174,7 @@ const createLogger = (match: Match) => (msg: string) => {
 	Events.onLog(match, msg);
 };
 
-const createOnDataChangeHandler = (match: Match) => (path: (string | number)[], value: any) => {
+const createOnDataChangeHandler = (match: Match) => (path: (string | number)[], value: unknown) => {
 	Events.onMatchUpdate(match, path, value);
 };
 

@@ -2,7 +2,7 @@ import { isProxy } from 'util/types';
 
 export const addChangeListener = <T extends object>(
 	obj: T,
-	onChange: (path: (string | number)[], value: any) => void
+	onChange: (path: (string | number)[], value: unknown) => void
 ) => {
 	if (isProxy(obj)) {
 		console.warn(
@@ -10,20 +10,19 @@ export const addChangeListener = <T extends object>(
 		);
 		return obj;
 	}
-	const createProxyHandler = <K extends object>(path: string[]): ProxyHandler<K> => {
+	const createProxyHandler = (path: string[]): ProxyHandler<object> => {
 		return {
-			get: (target: any, key: any): any => {
-				const value = target[key];
-				if ((typeof value === 'object' && value !== null) || Array.isArray(value)) {
+			get: (target, key): unknown => {
+				const value: unknown = Reflect.get(target, key);
+				if (typeof key === 'string' && typeof value === 'object' && value !== null) {
 					return new Proxy(value, createProxyHandler([...path, key]));
 				} else {
 					return value;
 				}
 			},
-			set: (target: any, key: any, value: any) => {
-				if (typeof key === 'string' || typeof key === 'number') {
+			set: (target, key, value: unknown) => {
+				if (typeof key === 'string' && Reflect.set(target, key, value)) {
 					// console.info(`set key ${[...path, key]} to ${JSON.stringify(value)}`);
-					target[key] = value;
 					onChange([...path, key], value);
 					return true;
 				} else {
@@ -32,5 +31,5 @@ export const addChangeListener = <T extends object>(
 			},
 		};
 	};
-	return new Proxy(obj, createProxyHandler([]));
+	return new Proxy<T>(obj, createProxyHandler([]));
 };

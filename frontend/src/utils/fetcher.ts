@@ -7,7 +7,7 @@ export const API_HOST = import.meta.env.DEV
 
 type HttpMethods = 'GET' | 'PATCH' | 'POST' | 'DELETE' | 'PUT';
 export const createFetcher = (token?: () => string | undefined) => {
-	return async <T>(method: HttpMethods, path: string, body?: any): Promise<T | undefined> => {
+	return async <T>(method: HttpMethods, path: string, body?: unknown): Promise<T | undefined> => {
 		const tkn = getToken() ?? token?.();
 		const response = await fetch(`${API_HOST}${path}`, {
 			method: method,

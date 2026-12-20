@@ -1,19 +1,24 @@
-interface QueuedItem<T> {
-	promiseGenerator: () => Promise<T>;
-	resolve: (value: T) => any;
-	reject: (reason?: any) => any;
+interface QueuedItem {
+	/** Executes the promise generator and resolves the promise returned by `add()`. */
+	run: () => Promise<void>;
+	reject: (reason: unknown) => void;
 }
 
 export class PromiseQueue {
 	paused = false;
-	private queue: QueuedItem<any>[] = [];
+	private queue: QueuedItem[] = [];
 	private pendingPromiseCount = 0;
 
 	constructor(public maxConcurrent = 1) {}
 
 	async add<T>(promiseGenerator: () => Promise<T>) {
 		return new Promise<T>((resolve, reject) => {
-			this.queue.push({ promiseGenerator, resolve, reject });
+			this.queue.push({
+				run: async () => {
+					resolve(await promiseGenerator());
+				},
+				reject,
+			});
 			void this.dequeue();
 		});
 	}
@@ -36,8 +41,7 @@ export class PromiseQueue {
 		this.pendingPromiseCount++;
 
 		try {
-			const value = await item.promiseGenerator();
-			item.resolve(value);
+			await item.run();
 		} catch (error) {
 			item.reject(error);
 		} finally {

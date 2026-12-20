@@ -1,9 +1,40 @@
+import { SqliteError } from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import { db } from '../database';
 import { isMigrationDone, setMigrationDone } from './migrations';
 
 const STORAGE_FOLDER = process.env['TMT_STORAGE_FOLDER'] || 'storage';
+
+/** Match map as it was stored in the JSON files. */
+interface IJsonMatchMap {
+	name: string;
+	knifeForSide: boolean;
+	startAsCtTeam: string;
+	state: string;
+	knifeWinner?: string | null;
+	readyTeams: { teamA: boolean; teamB: boolean };
+	knifeRestart: { teamA: boolean; teamB: boolean };
+	score: { teamA: number; teamB: number };
+}
+
+/** Player as it was stored in the JSON files. */
+interface IJsonPlayer {
+	steamId64: string;
+	name: string;
+	team?: string | null;
+	side?: string | null;
+	online?: boolean | null;
+}
+
+/** Managed game server as it was stored in the JSON file. */
+interface IJsonManagedGameServer {
+	ip: string;
+	port: number;
+	rconPassword: string;
+	canBeUsed: boolean;
+	usedBy: string | null;
+}
 
 export const migration001 = () => {
 	if (isMigrationDone(__filename)) {
@@ -270,7 +301,7 @@ const migrateMatches = () => {
 			};
 			insertMatchStatement.run(params);
 
-			(match.matchMaps as any[]).forEach((matchMap, index) => {
+			(match.matchMaps as IJsonMatchMap[]).forEach((matchMap, index) => {
 				const params = {
 					matchId: match.id,
 					index: index,
@@ -291,7 +322,7 @@ const migrateMatches = () => {
 				insertMatchMapStatement.run(params);
 			});
 
-			(match.players as any[]).forEach((player) => {
+			(match.players as IJsonPlayer[]).forEach((player) => {
 				const params = {
 					matchId: match.id,
 					steamId64: player.steamId64,
@@ -351,7 +382,7 @@ const migrateManagedGameServer = () => {
 		fs.readFileSync(path.join(STORAGE_FOLDER, 'managed_game_servers.json'), {
 			encoding: 'utf-8',
 		})
-	) as any[];
+	) as IJsonManagedGameServer[];
 	managedGameServers.forEach((managedGameServer, i) => {
 		try {
 			const params = {
@@ -435,8 +466,8 @@ const migrateEvents = () => {
 				path.join(STORAGE_FOLDER, eventsFile),
 				path.join(STORAGE_FOLDER, 'migrated', eventsFile)
 			);
-		} catch (err: any) {
-			if (err.code === 'SQLITE_CONSTRAINT_FOREIGNKEY') {
+		} catch (err) {
+			if (err instanceof SqliteError && err.code === 'SQLITE_CONSTRAINT_FOREIGNKEY') {
 				console.log(`Skip events from match ${matchId} (match does not exist).`);
 				fs.renameSync(
 					path.join(STORAGE_FOLDER, eventsFile),
