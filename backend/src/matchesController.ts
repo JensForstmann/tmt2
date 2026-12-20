@@ -62,7 +62,7 @@ export class MatchesController extends Controller {
 		const match = await MatchService.create(requestBody);
 		this.setHeader('Location', `/api/matches/${match.data.id}`);
 		this.setStatus(201);
-		return match.data;
+		return MatchService.hideRconPassword(match.data, req.user.type === 'GLOBAL');
 	}
 
 	/**

@@ -42,9 +42,10 @@ describe('HTTP API', () => {
 		...dto,
 	});
 
-	/** Creates a match without a token (like everybody can do). */
-	const createMatch = async (dto?: Partial<IMatchCreateDto>) => {
+	/** Creates a match, by default without a token (like everybody can do). */
+	const createMatch = async (dto?: Partial<IMatchCreateDto>, token?: string) => {
 		const response = await backend.request('POST', '/api/matches', {
+			token,
 			body: getCreateDto(dto),
 		});
 		assert.equal(response.status, 201);
@@ -312,9 +313,17 @@ describe('HTTP API', () => {
 			assert.equal(await getStatus('POST', '/api/matches', dto), 409);
 		});
 
+		it('reveals its rcon password when creating a match with a global token', async () => {
+			await addGameServer();
+			const match = await createMatch({ gameServer: null }, GLOBAL);
+			assert.equal(match.gameServer.rconPassword, RCON_PASSWORD);
+		});
+
 		it('does not reveal its rcon password', async () => {
 			await addGameServer();
-			const { id, tmtSecret } = await createMatch({ gameServer: null });
+			const match = await createMatch({ gameServer: null });
+			assert.ok(!JSON.stringify(match).includes(RCON_PASSWORD));
+			const { id, tmtSecret } = match;
 			assert.equal((await getMatch(id, tmtSecret)).gameServer.rconPassword, '');
 			assert.equal((await getMatch(id)).gameServer.rconPassword, RCON_PASSWORD);
 
