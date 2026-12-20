@@ -42,11 +42,12 @@ export const MatchCard: Component<{
 	let modalRef: HTMLDialogElement | undefined;
 	let divRef: HTMLDivElement | undefined;
 
-	const goToEditPage = () =>
+	const goToEditPage = () => {
 		navigate(
 			`/matches/${props.match.id}/edit` +
 				(typeof searchParams.secret === 'string' ? `?secret=${searchParams.secret}` : '')
 		);
+	};
 
 	return (
 		<Card class="text-center">

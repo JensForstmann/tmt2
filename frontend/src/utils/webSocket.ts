@@ -38,7 +38,9 @@ export const createWebSocket = (options?: Options) => {
 		setState('CLOSED');
 		rejectPendingRequests('WebSocket connection closed');
 		if (options?.autoReconnect) {
-			setTimeout(() => reconnect(), 5_000);
+			setTimeout(() => {
+				reconnect();
+			}, 5_000);
 		}
 	};
 
@@ -54,8 +56,8 @@ export const createWebSocket = (options?: Options) => {
 		}
 		setState('CONNECTING');
 		const newWs = new WebSocket(`${WS_HOST}/ws`);
-		newWs.onclose = () => onClose();
-		newWs.onerror = () => onClose();
+		newWs.onclose = onClose;
+		newWs.onerror = onClose;
 		newWs.onopen = () => {
 			setState('OPEN');
 			options?.afterConnect?.();

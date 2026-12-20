@@ -129,7 +129,9 @@ app.get('/api', (req, res) => {
 });
 
 app.get('{*any}', express.static(FRONTEND_DIR));
-app.get('{*any}', (req, res) => res.sendFile(path.join(FRONTEND_DIR, 'index.html')));
+app.get('{*any}', (req, res) => {
+	res.sendFile(path.join(FRONTEND_DIR, 'index.html'));
+});
 
 const main = async () => {
 	console.info(

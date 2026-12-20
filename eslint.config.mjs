@@ -35,6 +35,11 @@ export default defineConfig(
 	},
 	{
 		rules: {
+			// allow short callbacks like `onClick={() => save()}` if no return value is expected
+			'@typescript-eslint/no-confusing-void-expression': [
+				'error',
+				{ ignoreVoidReturningFunctions: true },
+			],
 			// same options as in strictTypeChecked, but numbers are allowed
 			'@typescript-eslint/restrict-template-expressions': [
 				'error',
@@ -62,7 +67,6 @@ export default defineConfig(
 		// Rules with existing violations in the code base.
 		// Enable them one by one, each together with the code changes for that rule.
 		rules: {
-			'@typescript-eslint/no-confusing-void-expression': 'off',
 			'@typescript-eslint/no-empty-function': 'off',
 			'@typescript-eslint/no-empty-object-type': 'off',
 			'@typescript-eslint/no-invalid-void-type': 'off',

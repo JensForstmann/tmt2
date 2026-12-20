@@ -182,7 +182,10 @@ export class Rcon {
 			this.socket.write(encodePacket({ id, type, payload }));
 
 			return new Promise<Packet>((resolve, reject) => {
-				const onEnd = () => (reject(new Error('Connection closed')), clearTimeout(timeout));
+				const onEnd = () => {
+					clearTimeout(timeout);
+					reject(new Error('Connection closed'));
+				};
 				this.on('end', onEnd);
 
 				const timeout = setTimeout(() => {

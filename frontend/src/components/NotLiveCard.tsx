@@ -9,7 +9,9 @@ export const NotLiveCard: Component<{
 	match: IMatch;
 }> = (props) => {
 	const fetcher = createFetcher(() => props.match.tmtSecret);
-	const reload = () => location.reload();
+	const reload = () => {
+		location.reload();
+	};
 
 	const [reviveErrorMessage, setReviveErrorMessage] = createSignal('');
 	const [isReviving, setIsReviving] = createSignal(false);
