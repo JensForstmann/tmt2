@@ -33,10 +33,11 @@ export const PhaseTimer: Component<{
 		switch (props.timer.phase) {
 			case 'FREEZE_TIME':
 				return t('Freeze time');
-			case 'TACTICAL_TIMEOUT':
+			case 'TACTICAL_TIMEOUT': {
 				const team =
 					props.timer.timeoutTeam === 'TEAM_A' ? props.match.teamA : props.match.teamB;
 				return `${t('Tactical timeout')} (${team.name})`;
+			}
 			case 'ROUND':
 				return t('Round');
 			case 'BOMB':
