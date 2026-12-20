@@ -256,7 +256,7 @@ describe('player stats', () => {
 		await match.tick(1500);
 		await match.log(
 			attack(ALICE, BOB, { damage: 26, health: 74, weapon: 'awp' }),
-			kill(ALICE, BOB, ' (headshot penetrated)'),
+			kill(ALICE, BOB, ' (headshot penetrated attackerblind)'),
 			kill(ALICE, BOT, ' (noscope attackerinair)'),
 			`${CAROL} assisted killing ${BOB}`,
 			`${BOB} blinded for 3.75 by ${ALICE} from flashbang entindex 256`,
@@ -289,8 +289,28 @@ describe('player stats', () => {
 			},
 		]);
 		assertRows('Kill', [
-			{ from, to, weapon: 'awp', headShot: 1, noScope: 0, penetrated: 1, attackerInAir: 0 },
-			{ from, to: 'BOT_Rex', headShot: 0, noScope: 1, penetrated: 0, attackerInAir: 1 },
+			{
+				from,
+				to,
+				weapon: 'awp',
+				headShot: 1,
+				noScope: 0,
+				penetrated: 1,
+				attackerInAir: 0,
+				attackerBlind: 1,
+				isFriendlyFire: 0,
+			},
+			{
+				from,
+				to: 'BOT_Rex',
+				weapon: 'awp',
+				headShot: 0,
+				noScope: 1,
+				penetrated: 0,
+				attackerInAir: 1,
+				attackerBlind: 0,
+				isFriendlyFire: 0,
+			},
 		]);
 		assertRows('Assist', [{ from: STEAM_IDS[CAROL], to, isFriendlyFire: 0 }]);
 		assertRows('Blind', [{ from, to, seconds: 3.75, isFriendlyFire: 0 }]);

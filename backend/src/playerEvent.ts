@@ -339,6 +339,7 @@ export const savePlayerEventKillToDb = (pe: PlayerEventKill) => {
             noScope,
             penetrated,
             attackerInAir,
+            attackerBlind,
             isFriendlyFire
         ) VALUES (
             :timestamp,
@@ -353,6 +354,7 @@ export const savePlayerEventKillToDb = (pe: PlayerEventKill) => {
             :noScope,
             :penetrated,
             :attackerInAir,
+            :attackerBlind,
             :isFriendlyFire
         )`
 	).run(playerEventKillToDb(pe));

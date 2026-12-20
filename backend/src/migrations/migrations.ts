@@ -3,6 +3,7 @@ import { db } from '../database';
 import { migration001 } from './001';
 import { migration002 } from './002';
 import { migration003 } from './003';
+import { migration004 } from './004';
 
 interface IDbMigration {
 	file: string;
@@ -30,4 +31,5 @@ export const runMigrations = () => {
 	migration001();
 	migration002();
 	migration003();
+	migration004();
 };
