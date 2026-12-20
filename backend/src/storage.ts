@@ -1,8 +1,9 @@
 import * as fs from 'fs';
 import * as fsp from 'fs/promises';
 import * as path from 'path';
+import { getEnv } from './env';
 
-export const STORAGE_FOLDER = process.env['TMT_STORAGE_FOLDER'] || 'storage';
+export const STORAGE_FOLDER = getEnv('TMT_STORAGE_FOLDER') ?? 'storage';
 
 export const setup = async () => {
 	await fsp.mkdir(STORAGE_FOLDER, {

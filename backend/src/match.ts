@@ -298,12 +298,18 @@ export const checkAndNormalizeLogAddress = (url: string): string | null => {
 	}
 };
 
-const ensureLogAddressIsRegistered = async (match: Match) => {
-	const baseUrl = match.data.tmtLogAddress || TMT_LOG_ADDRESS;
-	if (!baseUrl) {
-		throw new Error('tmtLogAddress must be set'); // already checked when the match is created
+const getLogBaseUrl = (match: Match): string => {
+	if (match.data.tmtLogAddress) {
+		return match.data.tmtLogAddress;
 	}
-	const logAddress = `${baseUrl}/api/matches/${match.data.id}/server/log/${match.data.logSecret}`;
+	if (TMT_LOG_ADDRESS) {
+		return TMT_LOG_ADDRESS;
+	}
+	throw new Error('tmtLogAddress must be set'); // already checked when the match is created
+};
+
+const ensureLogAddressIsRegistered = async (match: Match) => {
+	const logAddress = `${getLogBaseUrl(match)}/api/matches/${match.data.id}/server/log/${match.data.logSecret}`;
 
 	const logAddressList = await execRcon(match, 'logaddress_list_http');
 	if (logAddressList === null) {
@@ -1391,8 +1397,9 @@ export const getMapEndDelayInSeconds = async (match: Match, fallback: number): P
 	const delayInSeconds = configVarToInteger(value);
 	if (delayInSeconds === null) {
 		match.log(`Config var mp_match_restart_delay cannot be parsed to number: ${value}`);
+		return fallback;
 	}
-	return delayInSeconds || fallback; // also use the fallback if the delay is 0
+	return delayInSeconds === 0 ? fallback : delayInSeconds;
 };
 
 export const update = async (match: Match, dto: IMatchUpdateDto) => {

@@ -6,6 +6,7 @@ import path from 'path';
 import { getErrorMessage } from '../../common';
 import * as Auth from './auth';
 import * as Election from './election';
+import { getEnv } from './env';
 import * as ManagedGameServers from './managedGameServers';
 import * as Match from './match';
 import { checkAndNormalizeLogAddress } from './match';
@@ -47,9 +48,9 @@ const APP_DIR = (() => {
 
 const FRONTEND_DIR = path.join(APP_DIR, '/frontend/dist');
 
-export const PORT = process.env['TMT_PORT'] || 8080;
-export const VERSION = process.env['TMT_VERSION'] || null;
-export const COMMIT_SHA = process.env['TMT_COMMIT_SHA'] || null;
+export const PORT = getEnv('TMT_PORT') ?? 8080;
+export const VERSION = getEnv('TMT_VERSION') ?? null;
+export const COMMIT_SHA = getEnv('TMT_COMMIT_SHA') ?? null;
 export const IMAGE_BUILD_TIMESTAMP = (() => {
 	const file = path.join(APP_DIR, '.TMT_IMAGE_BUILD_TIMESTAMP');
 	if (existsSync(file)) {

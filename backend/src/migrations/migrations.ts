@@ -10,9 +10,7 @@ interface IDbMigration {
 let migrations: IDbMigration[] | null = null;
 
 export const isMigrationDone = (filename: string) => {
-	if (migrations === null) {
-		migrations = db.prepare<[], IDbMigration>('SELECT file FROM migration').all();
-	}
+	migrations ??= db.prepare<[], IDbMigration>('SELECT file FROM migration').all();
 
 	const file = basename(filename, extname(filename));
 	return migrations.find((m) => m.file === file) !== undefined;

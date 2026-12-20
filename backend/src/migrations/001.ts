@@ -2,9 +2,10 @@ import { SqliteError } from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import { db } from '../database';
+import { getEnv } from '../env';
 import { isMigrationDone, setMigrationDone } from './migrations';
 
-const STORAGE_FOLDER = process.env['TMT_STORAGE_FOLDER'] || 'storage';
+const STORAGE_FOLDER = getEnv('TMT_STORAGE_FOLDER') ?? 'storage';
 
 /** Match map as it was stored in the JSON files. */
 interface IJsonMatchMap {

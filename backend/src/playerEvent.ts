@@ -514,9 +514,7 @@ export const onPlayerLogLine = async (
 	const mapIndex = match.data.currentMap;
 	const roundNumber = currentMatchMap.currentRoundNumber;
 
-	if (currentMatchMap.lastRoundStart === null) {
-		currentMatchMap.lastRoundStart = Date.now();
-	}
+	currentMatchMap.lastRoundStart ??= Date.now();
 
 	const roundTimeMs = Date.now() - currentMatchMap.lastRoundStart;
 

@@ -23,7 +23,9 @@ export class PresetsController extends Controller {
 	@Get()
 	@Security('bearer_token_optional')
 	getPresets(@Request() req: ExpressRequest<IAuthResponse>): IPreset[] {
-		return Presets.getAll().filter((preset) => preset.isPublic || req.user.type === 'GLOBAL');
+		return Presets.getAll().filter(
+			(preset) => preset.isPublic === true || req.user.type === 'GLOBAL'
+		);
 	}
 
 	/**

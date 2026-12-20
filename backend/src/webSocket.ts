@@ -144,7 +144,7 @@ const getMatches = (c: Client, req: Message, payload: GetMatchesRequest) => {
 	for (const match of allMatches) {
 		const requestEntry = payload.matches?.find((m) => m.id === match.id);
 		const hasAccess = c.isGlobalAdmin || requestEntry?.secret === match.tmtSecret;
-		const wanted = requestEntry || !payload.matches;
+		const wanted = requestEntry !== undefined || !payload.matches;
 		if (hasAccess && wanted) {
 			matches.push(MatchService.hideRconPassword(match, c.isGlobalAdmin));
 			if (!c.isGlobalAdmin) {

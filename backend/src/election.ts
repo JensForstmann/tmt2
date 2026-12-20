@@ -338,7 +338,7 @@ const onAgreeCommand: commands.CommandHandler = async (e) => {
 		return;
 	}
 	const { match, parameters, player, teamAB, currentElectionStep } = enrichedEvent;
-	const map = (parameters[0] || '').toLowerCase();
+	const map = (parameters[0] ?? '').toLowerCase();
 	if (match.data.election.currentSubStep === 'MAP' && currentElectionStep.map.mode === 'AGREE') {
 		const matchMap = match.data.election.remainingMaps.findIndex(
 			(mapName) => MatchMap.parseMapParts(mapName).external === map
@@ -390,7 +390,7 @@ const onBanCommand: commands.CommandHandler = async (e) => {
 		return;
 	}
 	const { match, parameters, player, teamAB, currentElectionStep } = enrichedEvent;
-	const map = (parameters[0] || '').toLowerCase();
+	const map = (parameters[0] ?? '').toLowerCase();
 	if (match.data.election.currentSubStep === 'MAP' && currentElectionStep.map.mode === 'BAN') {
 		if (isValidTeam(match, currentElectionStep.map.who, teamAB)) {
 			const matchMap = match.data.election.remainingMaps.findIndex(
@@ -424,7 +424,7 @@ const onPickCommand: commands.CommandHandler = async (e) => {
 		return;
 	}
 	const { match, parameters, player, teamAB, currentElectionStep } = enrichedEvent;
-	const map = (parameters[0] || '').toLowerCase();
+	const map = (parameters[0] ?? '').toLowerCase();
 	if (match.data.election.currentSubStep === 'MAP' && currentElectionStep.map.mode === 'PICK') {
 		if (isValidTeam(match, currentElectionStep.map.who, teamAB)) {
 			const matchMap = match.data.election.remainingMaps.findIndex(

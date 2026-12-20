@@ -102,18 +102,21 @@ export const MatchesPage: Component = () => {
 		});
 	};
 
-	const columnsToShow = (): TColumnsToShow => {
-		const fromStorage = localStorage.getItem('columns');
-		if (!searchParams.columns && !fromStorage) {
-			return { ...defaultColumns };
-		}
-		const src = searchParams.columns || fromStorage;
-		const parts = src?.toUpperCase().split(',');
+	const parseColumns = (str: string): TColumnsToShow => {
+		const parts = str.toUpperCase().split(',');
 		const result: TColumnsToShow = {};
 		MatchTableColumns.forEach((mtc) => {
-			result[mtc] = parts?.includes(mtc);
+			result[mtc] = parts.includes(mtc);
 		});
 		return result;
+	};
+
+	const columnsToShow = (): TColumnsToShow => {
+		if (searchParams.columns) {
+			return parseColumns(searchParams.columns);
+		}
+		const fromStorage = localStorage.getItem('columns');
+		return fromStorage ? parseColumns(fromStorage) : { ...defaultColumns };
 	};
 
 	const updateColumnsSearchParam = (columnsToShow: TColumnsToShow) => {
