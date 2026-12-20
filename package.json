@@ -11,6 +11,7 @@
 		"frontend"
 	],
 	"scripts": {
+		"start": "npm run start -w backend",
 		"build": "npm run build -w backend && npm run build -w frontend",
 		"dev": "npm run dev -w backend & npm run dev -w frontend",
 		"clean": "prettier '!**/*md' '!backend/src/routes.ts' '!backend/swagger.json' . --write",
