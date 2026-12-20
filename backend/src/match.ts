@@ -67,6 +67,24 @@ export class GameServerInUseError extends HttpError {
 	}
 }
 
+/**
+ * @returns normalized log address of the match or null if TMT_LOG_ADDRESS is used
+ * @throws if the address is invalid or if there is no address at all
+ */
+const getValidTmtLogAddress = (tmtLogAddress: string | null | undefined): string | null => {
+	if (tmtLogAddress) {
+		const normalized = checkAndNormalizeLogAddress(tmtLogAddress);
+		if (!normalized) {
+			throw new HttpError(400, 'invalid tmtLogAddress');
+		}
+		return normalized;
+	}
+	if (!TMT_LOG_ADDRESS) {
+		throw new HttpError(400, 'tmtLogAddress must be set');
+	}
+	return null;
+};
+
 export const createFromData = async (data: IMatch, logMessage?: string) => {
 	const match: Match = {
 		data: data,
@@ -85,15 +103,9 @@ export const createFromData = async (data: IMatch, logMessage?: string) => {
 		match.log(logMessage);
 	}
 
-	// http log address checks
-	if (match.data.tmtLogAddress) {
-		const la = checkAndNormalizeLogAddress(match.data.tmtLogAddress);
-		if (!la) {
-			throw new HttpError(400, 'invalid tmtLogAddress');
-		}
-		match.data.tmtLogAddress = la;
-	} else if (!TMT_LOG_ADDRESS) {
-		throw new HttpError(400, 'tmtLogAddress must be set');
+	const tmtLogAddress = getValidTmtLogAddress(match.data.tmtLogAddress);
+	if (tmtLogAddress) {
+		match.data.tmtLogAddress = tmtLogAddress;
 	}
 
 	const otherMatches = MatchService.getLiveMatchesByGameServer(data.gameServer);
@@ -108,8 +120,9 @@ export const createFromData = async (data: IMatch, logMessage?: string) => {
 };
 
 export const createNew = async (dto: IMatchCreateDto, id: string, logSecret: string) => {
-	// create first: throws on an invalid configuration before a managed game server is reserved
+	// check first: throws on an invalid configuration before a managed game server is reserved
 	const election = Election.create(dto.mapPool, dto.electionSteps);
+	getValidTmtLogAddress(dto.tmtLogAddress);
 
 	const gameServer = dto.gameServer
 		? {
