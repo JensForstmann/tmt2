@@ -7,10 +7,9 @@ export const getCurrentTeamSideAndRoundSwitch = (matchMap: IMatchMap) => {
 	const overTimeMaxRounds = matchMap.overTimeMaxRounds;
 
 	let currentCtTeamAB = matchMap.startAsCtTeam;
-	let isSideSwitchRound = false;
 
 	for (let roundCounter = 1; roundCounter <= roundsPlayed; roundCounter++) {
-		isSideSwitchRound = isSideSwitch(
+		const isSideSwitchRound = isSideSwitch(
 			roundCounter,
 			maxRounds,
 			overTimeEnabled,
@@ -31,7 +30,6 @@ export const getCurrentTeamSideAndRoundSwitch = (matchMap: IMatchMap) => {
 	return {
 		currentCtTeamAB: currentCtTeamAB,
 		currentTTeamAB: getOtherTeamAB(currentCtTeamAB),
-		// isSideSwitchRound: isSideSwitchRound,
 		isSideSwitchNextRound: isSideSwitchNextRound,
 	};
 };
