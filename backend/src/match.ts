@@ -838,7 +838,7 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		if (matchPauseDisabledMatch) {
 			// Workaround: Match map being in wrong (paused) state when ingame vote for tactical timeout is used together with TMT's `.pause` command.
 			const currentMatchMap = getCurrentMatchMap(match);
-			if (currentMatchMap && currentMatchMap.state === 'PAUSED') {
+			if (currentMatchMap?.state === 'PAUSED') {
 				currentMatchMap.readyTeams.teamA = false;
 				currentMatchMap.readyTeams.teamB = false;
 				currentMatchMap.state = 'IN_PROGRESS';

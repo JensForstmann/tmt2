@@ -287,7 +287,7 @@ export class MatchesController extends Controller {
 	@Post('{id}/server/log/{secret}')
 	receiveLog(id: string, secret: string, @Body() requestBody: unknown): void {
 		const match = MatchService.get(id);
-		if (match && match.data.logSecret === secret) {
+		if (match?.data.logSecret === secret) {
 			this.setStatus(200);
 			// text/plain bodies are wrapped in an object, see index.ts
 			const { raw } = requestBody as { raw: string };
