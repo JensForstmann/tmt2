@@ -47,7 +47,6 @@ export default defineConfig(
 		// Enable them one by one, each together with the code changes for that rule.
 		rules: {
 			'no-case-declarations': 'off',
-			'no-empty': 'off',
 			'no-useless-assignment': 'off',
 			'@typescript-eslint/no-base-to-string': 'off',
 			'@typescript-eslint/no-confusing-void-expression': 'off',
