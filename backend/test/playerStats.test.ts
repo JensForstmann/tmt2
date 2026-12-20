@@ -215,6 +215,9 @@ describe('player stats', () => {
 
 		await match.log(`${ALICE} left buyzone with [ weapon_knife ]`);
 		assertStats(ALICE, { armor: 0, items: ['WEAPON_KNIFE'] });
+
+		await match.log(`${ALICE} left buyzone with [ ]`);
+		assertStats(ALICE, { armor: 0, items: [] });
 	});
 
 	it('knows who has the bomb', async () => {
@@ -225,6 +228,15 @@ describe('player stats', () => {
 		assertStats(BOT, { items: ['C4'] });
 		await match.log(`${BOT} triggered "Planted_The_Bomb" at bombsite B`);
 		assertStats(BOT, { items: [] });
+	});
+
+	it('lists the bomb only once', async () => {
+		await match.log(`${BOB} picked up "c4"`, `${BOB} triggered "Got_The_Bomb"`);
+		assertStats(BOB, { items: ['C4'] });
+		await match.log(`${BOB} left buyzone with [ weapon_c4 weapon_ak47 kevlar(100) C4 ]`);
+		assertStats(BOB, { armor: 100, items: ['WEAPON_AK47', 'C4'] });
+		await match.log(`${BOB} triggered "Dropped_The_Bomb"`);
+		assertStats(BOB, { items: ['WEAPON_AK47'] });
 	});
 
 	it('resets health and state in the next round', async () => {

@@ -834,7 +834,10 @@ export const onPlayerLogLine = async (
 		console.log('pattern', leftBuyzonePattern.source);
 	}
 	if (leftBuyzoneMatch) {
-		const items = getDefined(leftBuyzoneMatch[1]).trim().split(' ');
+		const items = getDefined(leftBuyzoneMatch[1])
+			.split(' ')
+			// the bomb is listed twice: "weapon_c4" and "C4"
+			.filter((item) => item !== '' && item !== 'weapon_c4');
 		let armorUpdated = false;
 		const newItems: string[] = [];
 		for (const item of items) {
@@ -869,7 +872,8 @@ export const onPlayerLogLine = async (
 		const x = getDefined(triggerMatch[1]);
 		if (x === 'Dropped_The_Bomb' || x === 'Planted_The_Bomb') {
 			playerStats.items = playerStats.items.filter((item) => item !== 'C4');
-		} else if (x === 'Got_The_Bomb') {
+		} else if (x === 'Got_The_Bomb' && !playerStats.items.includes('C4')) {
+			// usually already added by 'picked up "c4"'
 			playerStats.items.push('C4');
 		}
 		if (x === 'Planted_The_Bomb') {
