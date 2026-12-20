@@ -1,5 +1,5 @@
 import { Component, createSignal } from 'solid-js';
-import { ChatEvent, escapeRconSayString } from '../../../common';
+import { ChatEvent, escapeRconSayString, getErrorMessage } from '../../../common';
 import { SvgSend } from '../assets/Icons';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
@@ -28,7 +28,7 @@ export const Chat: Component<{
 				setChatMessage('');
 				setErrorMessage('');
 			})
-			.catch((err) => setErrorMessage(err + ''));
+			.catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
 	};
 
 	return (

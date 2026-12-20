@@ -1,5 +1,6 @@
 import { useParams, useSearchParams } from '@solidjs/router';
 import { Component, createEffect, createSignal, For, Show } from 'solid-js';
+import { getErrorMessage } from '../../../common';
 import { connectionState, fetchMatch, fetchMatchEvents, globalStore } from '../App';
 import { Chat } from '../components/Chat';
 import { ErrorComponent } from '../components/ErrorComponent';
@@ -34,12 +35,14 @@ export const MatchPage: Component = () => {
 		}
 		if (!m && params.id) {
 			setErrorMessage('');
-			fetchMatch(params.id, s).catch((err) => setErrorMessage(err + ''));
+			fetchMatch(params.id, s).catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
 			return;
 		}
 		if (!l && params.id) {
 			setErrorMessage('');
-			fetchMatchEvents(params.id).catch((err) => setErrorMessage(err + ''));
+			fetchMatchEvents(params.id).catch((err: unknown) =>
+				setErrorMessage(getErrorMessage(err))
+			);
 		}
 	});
 

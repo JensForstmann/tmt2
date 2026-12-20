@@ -1,6 +1,11 @@
 import { useParams } from '@solidjs/router';
 import { Component, createMemo, createSignal, onMount, Show } from 'solid-js';
-import { configVarToBoolean, configVarToInteger, parseConfigVar } from '../../../common';
+import {
+	configVarToBoolean,
+	configVarToInteger,
+	parseConfigVar,
+	getErrorMessage,
+} from '../../../common';
 import { ErrorComponent } from '../components/ErrorComponent';
 import { GameServerCard, ITvServer } from '../components/GameServerCard';
 import { RconServer } from '../components/Rcon';
@@ -52,7 +57,7 @@ const GameServer: Component<{ ip: string; port: string }> = (props) => {
 					TV_SUFFIXES.flatMap((suffix, i) => parseTvServer(responses, 1 + i * 4, suffix))
 				);
 			})
-			.catch((err) => setGlobalErrorMessage(err + ''));
+			.catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 	});
 
 	return (

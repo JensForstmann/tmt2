@@ -8,6 +8,7 @@ import {
 	TTeamAB,
 	TTeamSides,
 	getCurrentTeamSideAndRoundSwitch,
+	getErrorMessage,
 } from '../../../common';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
@@ -39,7 +40,7 @@ export const MatchMapCard: Component<{
 		if (response) {
 			patchMatchMap({
 				name: response,
-			}).catch((err) => setGlobalErrorMessage(err + ''));
+			}).catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 		}
 	};
 	const changeMapState = () => {
@@ -47,13 +48,13 @@ export const MatchMapCard: Component<{
 		if (response) {
 			patchMatchMap({
 				state: response as TMatchMapSate,
-			}).catch((err) => setGlobalErrorMessage(err + ''));
+			}).catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 		}
 	};
 	const switchTeamInternals = () => {
 		patchMatchMap({
 			_switchTeamInternals: true,
-		}).catch((err) => setGlobalErrorMessage(err + ''));
+		}).catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 	};
 	const [roundBackupFiles, setRoundBackupFiles] = createSignal<string[]>();
 	const loadRoundBackupFiles = async () => {
@@ -66,7 +67,7 @@ export const MatchMapCard: Component<{
 		}
 	};
 	const openRoundBackup = () => {
-		loadRoundBackupFiles().catch((err) => setGlobalErrorMessage(err + ''));
+		loadRoundBackupFiles().catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 		modalRef?.showModal();
 	};
 

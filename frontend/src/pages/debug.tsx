@@ -1,7 +1,7 @@
 import { Component, createEffect, createSignal } from 'solid-js';
 import { Card } from '../components/Card';
 import { createFetcher } from '../utils/fetcher';
-import { IDebugResponse } from '../../../common';
+import { IDebugResponse, getErrorMessage } from '../../../common';
 import { setGlobalErrorMessage } from '../App';
 
 export const DebugPage: Component = () => {
@@ -12,7 +12,7 @@ export const DebugPage: Component = () => {
 			.then((debug) => {
 				setDebugData(debug);
 			})
-			.catch((err) => setGlobalErrorMessage(err + ''));
+			.catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 	});
 
 	return (

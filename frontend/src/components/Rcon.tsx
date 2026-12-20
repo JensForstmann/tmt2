@@ -1,5 +1,5 @@
 import { Component, createSignal } from 'solid-js';
-import { IMatch } from '../../../common';
+import { IMatch, getErrorMessage } from '../../../common';
 import { SvgSend } from '../assets/Icons';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
@@ -90,9 +90,7 @@ const RconCard: Component<{
 				setOutput([...output(), cmd, 'error']);
 			}
 		} catch (err) {
-			if (typeof err === 'string') {
-				setErrorMessage(err);
-			}
+			setErrorMessage(getErrorMessage(err));
 		}
 	};
 	const [output, setOutput] = createSignal<string[]>([]);

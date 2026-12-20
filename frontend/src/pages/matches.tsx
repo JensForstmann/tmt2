@@ -1,5 +1,6 @@
 import { A, useSearchParams } from '@solidjs/router';
 import { Component, createEffect, createSignal, For, Show } from 'solid-js';
+import { getErrorMessage } from '../../../common';
 import { connectionState, fetchMatches, globalStore } from '../App';
 import { SvgAdd, SvgSettings } from '../assets/Icons';
 import { Card } from '../components/Card';
@@ -131,7 +132,7 @@ export const MatchesPage: Component = () => {
 		const matches = globalStore.matches;
 		const state = connectionState();
 		if (!matches && state === 'AUTHED') {
-			fetchMatches(undefined).catch((err) => setErrorMessage(err + ''));
+			fetchMatches(undefined).catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
 		}
 	});
 

@@ -1,6 +1,12 @@
 import { useNavigate, useSearchParams } from '@solidjs/router';
 import { Component, Show } from 'solid-js';
-import { IMatch, IMatchUpdateDto, getMapDraws, getMapScore } from '../../../common';
+import {
+	IMatch,
+	IMatchUpdateDto,
+	getMapDraws,
+	getMapScore,
+	getErrorMessage,
+} from '../../../common';
 import { SvgCopyAll } from '../assets/Icons';
 import { copyToClipboard } from '../utils/copyToClipboard';
 import { createFetcher } from '../utils/fetcher';
@@ -98,8 +104,8 @@ export const MatchCard: Component<{
 						<button
 							class="btn ml-4"
 							onClick={() => {
-								copyToClipboard(shareLink(), divRef).catch((err) =>
-									setGlobalErrorMessage(err + '')
+								copyToClipboard(shareLink(), divRef).catch((err: unknown) =>
+									setGlobalErrorMessage(getErrorMessage(err))
 								);
 							}}
 						>

@@ -1,5 +1,5 @@
 import { Component, For } from 'solid-js';
-import { IMatch } from '../../../common';
+import { IMatch, getErrorMessage } from '../../../common';
 import { SvgCopyAll, SvgOpenInNew } from '../assets/Icons';
 import { copyToClipboard } from '../utils/copyToClipboard';
 import { t } from '../utils/locale';
@@ -30,7 +30,9 @@ const ConnectInfo: Component<{
 			<button
 				class="btn ml-1 align-middle"
 				onClick={() => {
-					copyToClipboard(command()).catch((err) => setGlobalErrorMessage(err + ''));
+					copyToClipboard(command()).catch((err: unknown) =>
+						setGlobalErrorMessage(getErrorMessage(err))
+					);
 				}}
 			>
 				<SvgCopyAll />

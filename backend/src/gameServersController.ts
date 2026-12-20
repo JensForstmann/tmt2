@@ -15,6 +15,7 @@ import {
 	IManagedGameServerCreateDto,
 	IManagedGameServerUpdateDto,
 } from '../../common';
+import { HttpError } from './httpError';
 import * as ManagedGameServers from './managedGameServers';
 
 @Route('/api/gameservers')
@@ -39,7 +40,7 @@ export class GameServersController extends Controller {
 			usedBy: null,
 		};
 		if (!requestBody.ip) {
-			throw 'invalid ip';
+			throw new HttpError(400, 'invalid ip');
 		}
 		ManagedGameServers.add(managedGameServer);
 		return managedGameServer;

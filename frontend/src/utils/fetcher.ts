@@ -36,16 +36,18 @@ export const createFetcher = (token?: () => string | undefined) => {
 				);
 				const errorString = errorStrings.join(', ');
 				console.error('Fetcher error:', errorString);
-				throw (errorStrings.length === 1 ? t('Error') : t('Errors')) + ': ' + errorString;
+				throw new Error(
+					(errorStrings.length === 1 ? t('Error') : t('Errors')) + ': ' + errorString
+				);
 			} else {
-				throw JSON.stringify(errRespObj);
+				throw new Error(JSON.stringify(errRespObj));
 			}
 		} else if (response.status >= 400) {
 			const text = await response.text();
 			if (text) {
-				throw text;
+				throw new Error(text);
 			} else {
-				throw response.status.toLocaleString();
+				throw new Error(response.status.toLocaleString());
 			}
 		} else if (response.headers.get('Content-Type')?.startsWith('application/json')) {
 			return response.json();

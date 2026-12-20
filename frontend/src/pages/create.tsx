@@ -4,6 +4,7 @@ import { IMatch, IMatchCreateDto, IMatchUpdateDto } from '../../../common';
 import { Card } from '../components/Card';
 import { CreateUpdateMatch, getSimpleElectionSteps } from '../components/CreateUpdateMatch';
 import { createFetcher } from '../utils/fetcher';
+import { t } from '../utils/locale';
 
 const DEFAULT_MAPS = [
 	'de_ancient',
@@ -41,7 +42,7 @@ export const CreatePage: Component = () => {
 		if (response?.id) {
 			navigate(`/matches/${response.id}?secret=${response.tmtSecret}`);
 		} else {
-			throw response + '';
+			throw new Error(t('The match could not be created.'));
 		}
 	};
 

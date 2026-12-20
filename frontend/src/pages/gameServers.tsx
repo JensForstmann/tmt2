@@ -4,6 +4,7 @@ import {
 	IManagedGameServer,
 	IManagedGameServerCreateDto,
 	IManagedGameServerUpdateDto,
+	getErrorMessage,
 } from '../../../common';
 import { ManagedGameServerList } from '../components/ManagedGameServerList';
 import { createFetcher } from '../utils/fetcher';
@@ -27,7 +28,7 @@ export const GameServersPage: Component = () => {
 			.then((managedGameServers) => {
 				setData('managedGameServers', managedGameServers);
 			})
-			.catch((err) => setGlobalErrorMessage(err + ''));
+			.catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 	});
 
 	const createGameServer = async () => {
@@ -76,11 +77,13 @@ export const GameServersPage: Component = () => {
 					<ManagedGameServerList
 						managedGameServers={managedGameServers()}
 						update={(dto) => {
-							update(dto).catch((err) => setGlobalErrorMessage(err + ''));
+							update(dto).catch((err: unknown) =>
+								setGlobalErrorMessage(getErrorMessage(err))
+							);
 						}}
 						delete={(managedGameServer) => {
-							remove(managedGameServer).catch((err) =>
-								setGlobalErrorMessage(err + '')
+							remove(managedGameServer).catch((err: unknown) =>
+								setGlobalErrorMessage(getErrorMessage(err))
 							);
 						}}
 					/>
@@ -127,8 +130,8 @@ export const GameServersPage: Component = () => {
 								<button
 									class="btn btn-primary"
 									onClick={() => {
-										createGameServer().catch((err) =>
-											setGlobalErrorMessage(err + '')
+										createGameServer().catch((err: unknown) =>
+											setGlobalErrorMessage(getErrorMessage(err))
 										);
 									}}
 								>

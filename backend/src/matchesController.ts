@@ -15,26 +15,10 @@ import {
 import { Event, IMatch, IMatchCreateDto, IMatchMapUpdateDto, IMatchUpdateDto } from '../../common';
 import { ExpressRequest, IAuthResponse, IAuthResponseOptional } from './auth';
 import { getLatestEventsFromDatabase } from './events';
+import { HttpError } from './httpError';
 import * as Match from './match';
 import * as MatchMap from './matchMap';
 import * as MatchService from './matchService';
-
-/**
- * Error with a http status code, picked up by the error handler in index.ts.
- * toString() is overwritten so that only the message is sent as response body.
- */
-class HttpError extends Error {
-	constructor(
-		public status: number,
-		message: string
-	) {
-		super(message);
-	}
-
-	override toString() {
-		return this.message;
-	}
-}
 
 const checkRconCommands = (
 	rconCommands: IMatchCreateDto['rconCommands'] | string[],
@@ -52,7 +36,10 @@ const checkRconCommands = (
 				...(rconCommands?.end ?? []),
 			];
 	if (allRconCommands.find((cmd) => cmd.toLowerCase().includes('rcon_password'))) {
-		throw 'not allowed to set rcon_password (text "rcon_password" found in rcon commands)';
+		throw new HttpError(
+			403,
+			'not allowed to set rcon_password (text "rcon_password" found in rcon commands)'
+		);
 	}
 };
 
@@ -204,20 +191,26 @@ export class MatchesController extends Controller {
 			} finally {
 				MatchService.scheduleSave(match);
 			}
-		} else if (requestBody.gameServer) {
-			// for offline matches only allow to update game server to get match running again
-			const offlineMatch = MatchService.getMatchFromDatabase(id);
-			if (offlineMatch) {
-				const gameServer = {
-					...requestBody.gameServer,
-					hideRconPassword: offlineMatch.gameServer.hideRconPassword,
-				};
-				offlineMatch.gameServer = gameServer;
-				MatchService.save(offlineMatch);
-			}
-		} else {
-			this.setStatus(404);
+			return;
 		}
+
+		// for offline matches only allow to update game server to get match running again
+		const offlineMatch = MatchService.getMatchFromDatabase(id);
+		if (!offlineMatch) {
+			this.setStatus(404);
+			return;
+		}
+		if (!requestBody.gameServer) {
+			throw new HttpError(
+				409,
+				'Match is not being supervised, only the game server can be updated'
+			);
+		}
+		offlineMatch.gameServer = {
+			...requestBody.gameServer,
+			hideRconPassword: offlineMatch.gameServer.hideRconPassword,
+		};
+		MatchService.save(offlineMatch);
 	}
 
 	/**
@@ -297,7 +290,7 @@ export class MatchesController extends Controller {
 		if (match && match.data.logSecret === secret) {
 			this.setStatus(200);
 			// async, so game server does not have to wait for processing (it will resend data if it takes too long)
-			Match.onLog(match, requestBody.raw).catch((err) => {
+			Match.onLog(match, requestBody.raw).catch((err: unknown) => {
 				// console.error(err);
 				match.log(`Error in Match.onLog(): ${err}`);
 			});

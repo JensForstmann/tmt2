@@ -1,5 +1,6 @@
 import { useNavigate, useSearchParams } from '@solidjs/router';
 import { Component, createSignal } from 'solid-js';
+import { getErrorMessage } from '../../../common';
 import { Card } from '../components/Card';
 import { TextInput } from '../components/Inputs';
 import { getToken, login } from '../utils/auth';
@@ -30,14 +31,14 @@ export const LoginPage: Component = () => {
 				onInput={(e) => setToken(e.currentTarget.value)}
 				onKeyDown={(e) => {
 					if (e.key === 'Enter') {
-						submit().catch((err) => setMsg(err + ''));
+						submit().catch((err: unknown) => setMsg(getErrorMessage(err)));
 					}
 				}}
 			/>
 			<div class="pt-4 text-center">
 				<button
 					onClick={() => {
-						submit().catch((err) => setMsg(err + ''));
+						submit().catch((err: unknown) => setMsg(getErrorMessage(err)));
 					}}
 					class="btn btn-primary"
 				>

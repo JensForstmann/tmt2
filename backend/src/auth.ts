@@ -1,5 +1,6 @@
 import { Request } from 'express';
 import { generate as shortUuid } from 'short-uuid';
+import { HttpError } from './httpError';
 import * as MatchService from './matchService';
 import * as Storage from './storage';
 
@@ -102,7 +103,7 @@ export const expressAuthentication = async (
 		});
 	}
 
-	return Promise.reject({});
+	throw new HttpError(401, 'Unauthorized');
 };
 
 export const isAuthorized = (token?: string, matchId?: string): IAuthResponse | false => {

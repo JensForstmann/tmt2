@@ -1,6 +1,12 @@
-import { IGameServer, IManagedGameServer, IManagedGameServerUpdateDto } from '../../common';
+import {
+	IGameServer,
+	IManagedGameServer,
+	IManagedGameServerUpdateDto,
+	getErrorMessage,
+} from '../../common';
 import { db } from './database';
 import * as GameServer from './gameServer';
+import { HttpError } from './httpError';
 
 const managedGameServers = new Map<string, IManagedGameServer>();
 
@@ -25,7 +31,7 @@ export const getAll = () => {
 
 export const add = (managedGameServer: IManagedGameServer, writeToDisk = true) => {
 	if (managedGameServers.has(key(managedGameServer))) {
-		throw 'this is already a managed game server';
+		throw new HttpError(409, 'this is already a managed game server');
 	}
 	managedGameServers.set(key(managedGameServer), managedGameServer);
 	if (writeToDisk) {
@@ -36,7 +42,7 @@ export const add = (managedGameServer: IManagedGameServer, writeToDisk = true) =
 export const update = (dto: IManagedGameServerUpdateDto) => {
 	const managedGameServer = managedGameServers.get(key(dto));
 	if (!managedGameServer) {
-		throw 'this is not a managed game server';
+		throw new HttpError(404, 'this is not a managed game server');
 	}
 	const updated = { ...managedGameServer, ...dto };
 	managedGameServers.set(key(dto), updated);
@@ -97,7 +103,7 @@ export const execManyRcon = async (managedGameServer: IManagedGameServer, comman
 	try {
 		await rconConnection.end();
 	} catch (err) {
-		responses.push(`ERROR: ${err}`);
+		responses.push(`ERROR: ${getErrorMessage(err)}`);
 	}
 
 	return responses;

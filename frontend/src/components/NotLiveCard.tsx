@@ -3,7 +3,7 @@ import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
 import { Card } from './Card';
 import { ErrorComponent } from './ErrorComponent';
-import { IMatch } from '../../../common';
+import { IMatch, getErrorMessage } from '../../../common';
 
 export const NotLiveCard: Component<{
 	match: IMatch;
@@ -21,8 +21,8 @@ export const NotLiveCard: Component<{
 		setReviveErrorMessage('');
 		fetcher('PATCH', `/api/matches/${props.match.id}/revive`)
 			.then(reload)
-			.catch((err) => {
-				setReviveErrorMessage(err + '');
+			.catch((err: unknown) => {
+				setReviveErrorMessage(getErrorMessage(err));
 				setIsReviving(false);
 			});
 	};
@@ -31,7 +31,7 @@ export const NotLiveCard: Component<{
 	const stop = () => {
 		fetcher('DELETE', `/api/matches/${props.match.id}`)
 			.then(reload)
-			.catch((err) => setStopErrorMessage(err + ''));
+			.catch((err: unknown) => setStopErrorMessage(getErrorMessage(err)));
 	};
 
 	return (

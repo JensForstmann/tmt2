@@ -45,7 +45,7 @@ export const create = async (
 export const exec = async (match: Match.Match, command: string): Promise<string | null> => {
 	try {
 		if (!match.rconConnection) {
-			throw 'rconConnection is falsy';
+			throw new Error('rconConnection is falsy');
 		}
 		return await match.rconConnection.send(command);
 	} catch (err) {

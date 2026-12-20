@@ -1,5 +1,5 @@
 import { Component, createSignal } from 'solid-js';
-import { IMatch, IMatchUpdateDto } from '../../../common';
+import { IMatch, IMatchUpdateDto, getErrorMessage } from '../../../common';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
 import { Card } from './Card';
@@ -14,7 +14,7 @@ export const NeedsAttentionCard: Component<{
 	const unsetNeedsAttention = () => {
 		fetcher('PATCH', `/api/matches/${props.match.id}`, {
 			needsAttentionSince: null,
-		} satisfies IMatchUpdateDto).catch((err) => setErrorMessage(err + ''));
+		} satisfies IMatchUpdateDto).catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
 	};
 
 	return (

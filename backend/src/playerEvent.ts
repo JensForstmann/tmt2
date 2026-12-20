@@ -909,7 +909,7 @@ export const onPlayerLogLine = async (
 
 export const recalculatePlayerStats = (match: Match.Match, matchMap: IMatchMap) => {
 	if (matchMap.currentRoundNumber === null) {
-		throw 'Cannot calculate player stats if current round number is null ';
+		throw new Error('Cannot calculate player stats if current round number is null');
 	}
 	const currentRoundNumber = matchMap.currentRoundNumber;
 
@@ -983,7 +983,9 @@ const processAttack = (
 	const attackerStats = matchMap.playerStats.find((ps) => ps.steamId64 === data.from);
 	const victimStats = matchMap.playerStats.find((ps) => ps.steamId64 === data.to);
 	if (!attackerStats || !victimStats) {
-		throw `Cannot find stats for attacker(${data.from}) and victim(${data.to}) of attack`;
+		throw new Error(
+			`Cannot find stats for attacker(${data.from}) and victim(${data.to}) of attack`
+		);
 	}
 	if (!data.isFriendlyFire) {
 		attackerStats.damage += data.damage;
@@ -1003,7 +1005,9 @@ const processKill = (currentRoundNumber: number, matchMap: IMatchMap, data: Play
 	const attackerStats = matchMap.playerStats.find((ps) => ps.steamId64 === data.from);
 	const victimStats = matchMap.playerStats.find((ps) => ps.steamId64 === data.to);
 	if (!attackerStats || !victimStats) {
-		throw `Cannot find stats for attacker(${data.from}) and victim(${data.to}) of kill`;
+		throw new Error(
+			`Cannot find stats for attacker(${data.from}) and victim(${data.to}) of kill`
+		);
 	}
 	if (!data.isFriendlyFire) {
 		attackerStats.kills++;
@@ -1026,7 +1030,7 @@ const processSuicide = (
 ) => {
 	const victimStats = matchMap.playerStats.find((ps) => ps.steamId64 === data.to);
 	if (!victimStats) {
-		throw `Cannot find stats for victim(${data.to}) of suicide`;
+		throw new Error(`Cannot find stats for victim(${data.to}) of suicide`);
 	}
 	victimStats.deaths++;
 	if (currentRoundNumber === data.roundNumber) {
@@ -1042,7 +1046,7 @@ const processAssist = (
 ) => {
 	const attackerStats = matchMap.playerStats.find((ps) => ps.steamId64 === data.from);
 	if (!attackerStats) {
-		throw `Cannot find stats for attacker(${data.from}) of assist`;
+		throw new Error(`Cannot find stats for attacker(${data.from}) of assist`);
 	}
 	if (!data.isFriendlyFire) {
 		attackerStats.assists++;
@@ -1052,7 +1056,7 @@ const processAssist = (
 const processBlind = (currentRoundNumber: number, matchMap: IMatchMap, data: PlayerEventBlind) => {
 	const attackerStats = matchMap.playerStats.find((ps) => ps.steamId64 === data.from);
 	if (!attackerStats) {
-		throw `Cannot find stats for attacker(${data.from}) of blind`;
+		throw new Error(`Cannot find stats for attacker(${data.from}) of blind`);
 	}
 	if (!data.isFriendlyFire) {
 		attackerStats.enemiesFlashed++;

@@ -3,6 +3,7 @@ import express, { ErrorRequestHandler } from 'express';
 import { existsSync, readFileSync } from 'fs';
 import http from 'http';
 import path from 'path';
+import { getErrorMessage } from '../../common';
 import * as Auth from './auth';
 import * as Election from './election';
 import * as ManagedGameServers from './managedGameServers';
@@ -26,7 +27,7 @@ export const TMT_LOG_ADDRESS: string | null = (() => {
 	}
 	const addr = checkAndNormalizeLogAddress(process.env['TMT_LOG_ADDRESS']);
 	if (!addr) {
-		throw 'invalid environment variable: TMT_LOG_ADDRESS';
+		throw new Error('invalid environment variable: TMT_LOG_ADDRESS');
 	}
 	return addr;
 })();
@@ -41,7 +42,7 @@ const APP_DIR = (() => {
 		return path.join(__dirname, '../..');
 	}
 	console.error(`__dirname is ${__dirname}`);
-	throw 'Could not determine APP_DIR';
+	throw new Error('Could not determine APP_DIR');
 })();
 
 const FRONTEND_DIR = path.join(APP_DIR, '/frontend/dist');
@@ -102,8 +103,9 @@ const errorRequestHandler: ErrorRequestHandler = (err, req, res, next) => {
 				console.error(err);
 				console.error(`ERROR: ${req.method} ${req.url}: ${err}`);
 			}
-			if (err + '' !== '[object Object]') {
-				res.status(status).send(err + '');
+			const message = getErrorMessage(err);
+			if (message !== '[object Object]') {
+				res.status(status).send(message);
 			} else {
 				res.sendStatus(status);
 			}
@@ -139,7 +141,7 @@ const main = async () => {
 	httpServer.listen(PORT, () => {
 		console.info(`App listening on port ${PORT}`);
 		// can only be done when http server is up and running (so that incoming logs can be handled)
-		MatchService.setup().catch((err) => {
+		MatchService.setup().catch((err: unknown) => {
 			console.error(err);
 			console.error(`Error in MatchService.setup(): ${err}`);
 			process.exit(1);
@@ -147,7 +149,7 @@ const main = async () => {
 	});
 };
 
-main().catch((err) => {
+main().catch((err: unknown) => {
 	console.error(err);
 	console.error(`Error in main(): ${err}`);
 });

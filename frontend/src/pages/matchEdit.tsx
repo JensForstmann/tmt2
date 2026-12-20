@@ -1,7 +1,7 @@
 import { A, useNavigate, useParams, useSearchParams } from '@solidjs/router';
 import { Component, Show, onMount } from 'solid-js';
 import { createStore } from 'solid-js/store';
-import { IMatchCreateDto, IMatch, IMatchUpdateDto } from '../../../common';
+import { IMatchCreateDto, IMatch, IMatchUpdateDto, getErrorMessage } from '../../../common';
 import { SvgNavigateBefore } from '../assets/Icons';
 import { Card } from '../components/Card';
 import { CreateUpdateMatch } from '../components/CreateUpdateMatch';
@@ -68,7 +68,7 @@ export const MatchEditPage: Component = () => {
 			.then((match) => {
 				setData('match', match);
 			})
-			.catch((err) => setGlobalErrorMessage(err + ''));
+			.catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 	});
 
 	const matchLink = () =>

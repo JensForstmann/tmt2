@@ -12,6 +12,7 @@ import {
 	IMatch,
 	Message,
 	Payload,
+	getErrorMessage,
 } from '../../common';
 import { getLatestEventsFromDatabase } from './events';
 
@@ -105,7 +106,7 @@ const onMessage = (webSocket: WebSocket, data: WebSocket.RawData) => {
 				JSON.stringify({
 					type: 'RESPONSE',
 					msgId: msg.msgId,
-					error: err + '',
+					error: getErrorMessage(err),
 				} satisfies Message)
 			);
 		}

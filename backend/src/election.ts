@@ -13,6 +13,7 @@ import {
 import * as commands from './commands';
 import * as Events from './events';
 import { colors, formatMapName } from './gameServer';
+import { HttpError } from './httpError';
 import * as Match from './match';
 import * as MatchMap from './matchMap';
 import * as MatchService from './matchService';
@@ -64,12 +65,18 @@ export const checkValidConfiguration = (
 		}
 	});
 	if (stepsWhichRemovesAMapFromMapPool.length > mapPool.length) {
-		throw 'Combination of map pool and election steps is invalid (too few maps in map pool for these election steps).';
+		throw new HttpError(
+			400,
+			'Combination of map pool and election steps is invalid (too few maps in map pool for these election steps).'
+		);
 	}
 
 	const addingSteps = steps.filter((step) => isElectionStepAdd(step));
 	if (addingSteps.length === 0) {
-		throw 'Election steps are invalid (no step available which results in a map).';
+		throw new HttpError(
+			400,
+			'Election steps are invalid (no step available which results in a map).'
+		);
 	}
 };
 

@@ -30,6 +30,7 @@ import { db } from './database';
 import * as Election from './election';
 import * as Events from './events';
 import * as GameServer from './gameServer';
+import { HttpError } from './httpError';
 import * as ManagedGameServers from './managedGameServers';
 import * as MatchMap from './matchMap';
 import * as MatchService from './matchService';
@@ -58,7 +59,11 @@ export interface Match {
 	pendingTimeout: TTeamAB | null;
 }
 
-export class GameServerInUseError extends Error {}
+export class GameServerInUseError extends HttpError {
+	constructor(message: string) {
+		super(409, message);
+	}
+}
 
 export const createFromData = async (data: IMatch, logMessage?: string) => {
 	const match: Match = {
@@ -80,11 +85,11 @@ export const createFromData = async (data: IMatch, logMessage?: string) => {
 	if (match.data.tmtLogAddress) {
 		const la = checkAndNormalizeLogAddress(match.data.tmtLogAddress);
 		if (!la) {
-			throw 'invalid tmtLogAddress';
+			throw new HttpError(400, 'invalid tmtLogAddress');
 		}
 		match.data.tmtLogAddress = la;
 	} else if (!TMT_LOG_ADDRESS) {
-		throw 'tmtLogAddress must be set';
+		throw new HttpError(400, 'tmtLogAddress must be set');
 	}
 
 	const otherMatches = MatchService.getLiveMatchesByGameServer(data.gameServer);
@@ -106,7 +111,7 @@ export const createNew = async (dto: IMatchCreateDto, id: string, logSecret: str
 			}
 		: ManagedGameServers.getFree(id);
 	if (!gameServer) {
-		throw 'no free game server available';
+		throw new HttpError(409, 'no free game server available');
 	}
 	const data: IMatch = {
 		...dto,
@@ -332,7 +337,7 @@ const ensureLogAddressIsRegistered = async (match: Match) => {
 				}
 			}
 		})
-		.catch((err) => {
+		.catch((err: unknown) => {
 			match.log(`Error in delayed registerLogAddress: ${err}`);
 		});
 };
@@ -387,7 +392,7 @@ export const resetPeriodicJobTimer = (match: Match) => {
 	match.periodicJobTimer = match.data.isStopped
 		? undefined
 		: setTimeout(() => {
-				periodicJob(match).catch((err) => {
+				periodicJob(match).catch((err: unknown) => {
 					match.log(`Error in periodicJob: ${err}`);
 				});
 			}, Settings.PERIODIC_JOB_FREQUENCY);
@@ -1321,7 +1326,7 @@ export const stop = async (match: Match) => {
 	if (match.periodicJobTimer) {
 		clearTimeout(match.periodicJobTimer);
 	}
-	await execRconCommands(match, 'end').catch((err) => {
+	await execRconCommands(match, 'end').catch((err: unknown) => {
 		match.log(`Error executing match end rcon commands: ${err}`);
 	});
 	await say(match, `TMT IS OFFLINE`).catch(() => {});
@@ -1362,7 +1367,7 @@ const loopMatch = async (match: Match) => {
 			match.data.matchMaps.forEach((mm) => (mm.playerStats = []));
 			Player.deletePlayersFromDb(match.data.id);
 		})
-		.catch((err) => {
+		.catch((err: unknown) => {
 			match.log(`Error clearing player list & player stats: ${err}`);
 		});
 };
@@ -1418,7 +1423,7 @@ export const update = async (match: Match, dto: IMatchUpdateDto) => {
 			hideRconPassword: match.data.gameServer.hideRconPassword,
 		};
 		match.data.gameServer = gameServer;
-		match.rconConnection?.end().catch((err) => {
+		match.rconConnection?.end().catch((err: unknown) => {
 			match.log(`Error end rcon connection ${err}`);
 		});
 		// onRconConnectionEnd will handle automatic reconnect to the (new) game server
@@ -1527,7 +1532,7 @@ export const update = async (match: Match, dto: IMatchUpdateDto) => {
 	if (typeof dto.canClinch === 'boolean') {
 		match.data.canClinch = dto.canClinch;
 		if (isMatchEnd(match)) {
-			onMatchEnd(match).catch((err) => {
+			onMatchEnd(match).catch((err: unknown) => {
 				match.log(`Error in onMatchEnd: ${err}`);
 			});
 		}

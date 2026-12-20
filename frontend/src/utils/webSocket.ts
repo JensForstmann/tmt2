@@ -1,5 +1,5 @@
 import { createSignal, untrack } from 'solid-js';
-import { Event, Message, Payload } from '../../../common';
+import { Event, Message, Payload, getErrorMessage } from '../../../common';
 
 const WS_HOST = import.meta.env.DEV
 	? `${window.location.protocol.replace('http', 'ws')}//${window.location.hostname}:8080`
@@ -16,7 +16,7 @@ type Requests = Map<
 	number,
 	{
 		resolve: (result: any) => void;
-		reject: (result: any) => void;
+		reject: (reason: Error) => void;
 	}
 >;
 
@@ -30,7 +30,7 @@ export const createWebSocket = (options?: Options) => {
 	);
 
 	const rejectPendingRequests = (reason: string) => {
-		requests.forEach((request) => request.reject(reason));
+		requests.forEach((request) => request.reject(new Error(reason)));
 		requests.clear();
 	};
 
@@ -94,7 +94,7 @@ export const createWebSocket = (options?: Options) => {
 	): Promise<ResponsePayload> => {
 		return new Promise((resolve, reject) => {
 			if (!ws || untrack(state) !== 'OPEN') {
-				reject('WebSocket is not ready');
+				reject(new Error('WebSocket is not ready'));
 				return;
 			}
 			const message = {
@@ -110,7 +110,7 @@ export const createWebSocket = (options?: Options) => {
 				ws.send(JSON.stringify(message));
 			} catch (err) {
 				requests.delete(message.msgId);
-				reject(err + '');
+				reject(new Error(getErrorMessage(err), { cause: err }));
 			}
 		});
 	};
@@ -122,7 +122,7 @@ export const createWebSocket = (options?: Options) => {
 			return;
 		}
 		if (response.error) {
-			request.reject(response.error);
+			request.reject(new Error(response.error));
 		} else {
 			request.resolve(response.payload);
 		}

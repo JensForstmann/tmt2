@@ -11,6 +11,7 @@ import {
 	GetMatchesResponse,
 	IMatch,
 	LogEvent,
+	getErrorMessage,
 } from '../../common';
 import { ErrorComponent } from './components/ErrorComponent';
 import { NavBar } from './components/NavBar';
@@ -61,7 +62,7 @@ export const fetchMatches = async (matches: GetMatchesRequest['matches']) => {
 export const fetchMatchEvents = async (id: string) => {
 	const existing = globalStore.matches?.findIndex((m) => m.data.id === id) ?? -1;
 	if (existing < 0) {
-		throw 'Match is unknown, cannot get events';
+		throw new Error('Match is unknown, cannot get events');
 	}
 	const res = await sendRequest<GetEventsRequest, GetEventsResponse>({
 		request: 'GET_EVENTS',
@@ -121,7 +122,7 @@ const onConnect = () => {
 	// refetch all matches from global store to receive events again
 	fetchMatches(
 		globalStore.matches.map((m) => ({ id: m.data.id, secret: m.data.tmtSecret }))
-	).catch((err) => setErrorMessage(err + ''));
+	).catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
 };
 
 const WebSocket = createWebSocket({
@@ -148,7 +149,7 @@ export const App: Component<RouteSectionProps> = (props) => {
 				token: token,
 			})
 				.then(() => setConnectionState('AUTHED'))
-				.catch((err) => setErrorMessage(err + ''));
+				.catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
 			return;
 		}
 		if (state !== 'OPEN') {

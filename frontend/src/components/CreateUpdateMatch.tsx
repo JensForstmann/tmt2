@@ -23,6 +23,7 @@ import {
 	TMatchMode,
 	TTeamAB,
 	getOtherTeamAB,
+	getErrorMessage,
 } from '../../../common';
 import {
 	SvgAdd,
@@ -62,7 +63,7 @@ const Presets: Component<{
 					setPresets(presets);
 				}
 			})
-			.catch((err) => setGlobalErrorMessage(err + ''));
+			.catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 	};
 	const addPreset = () => {
 		if (!presetName() || !isLoggedIn()) {
@@ -82,7 +83,7 @@ const Presets: Component<{
 					setPresetIsPublic(preset.isPublic ?? false);
 				}
 			})
-			.catch((err) => setGlobalErrorMessage(err + ''));
+			.catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 	};
 	const updatePreset = () => {
 		if (!selectedPresetId() || !presetName() || !isLoggedIn()) {
@@ -102,7 +103,7 @@ const Presets: Component<{
 					)
 				);
 			})
-			.catch((err) => setGlobalErrorMessage(err + ''));
+			.catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 	};
 	const deletePreset = () => {
 		const presetIdToDelete = selectedPresetId();
@@ -116,7 +117,7 @@ const Presets: Component<{
 				setPresetIsPublic(true);
 				setPresetName('');
 			})
-			.catch((err) => setGlobalErrorMessage(err + ''));
+			.catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 	};
 
 	const setMatchDataFromPreset = (presetId: string) => {
@@ -226,7 +227,7 @@ export const getSimpleElectionSteps = (mode: 'BO1' | 'BO3', mapPool: string[]): 
 	const banCount = mapPoolCount - mapCount;
 
 	if (banCount < 0) {
-		throw t('The map pool has too few maps.');
+		throw new Error(t('The map pool has too few maps.'));
 	}
 	for (let i = 0; i < banCount; i++) {
 		electionSteps.push({
@@ -300,7 +301,7 @@ export const CreateUpdateMatch: Component<
 			);
 			setJson(props.getFinalDto?.(tempDto) ?? JSON.stringify(tempDto, undefined, 4));
 		} catch (err) {
-			setJson('ERROR!\n' + err);
+			setJson('ERROR!\n' + getErrorMessage(err));
 		}
 	});
 
@@ -311,7 +312,7 @@ export const CreateUpdateMatch: Component<
 					resp?.tmtLogAddress ?? window.location.protocol + '//' + window.location.host;
 				setDto('tmtLogAddress', tmtLogAddress);
 			})
-			.catch((err) => console.error('Cannot get config' + err));
+			.catch((err: unknown) => console.error('Cannot get config' + err));
 	};
 
 	onMount(() => {
@@ -451,7 +452,7 @@ export const CreateUpdateMatch: Component<
 										);
 										setElectionErrorMessage('');
 									} catch (err) {
-										setElectionErrorMessage(err + '');
+										setElectionErrorMessage(getErrorMessage(err));
 									}
 								}}
 							>
@@ -468,7 +469,7 @@ export const CreateUpdateMatch: Component<
 										);
 										setElectionErrorMessage('');
 									} catch (err) {
-										setElectionErrorMessage(err + '');
+										setElectionErrorMessage(getErrorMessage(err));
 									}
 								}}
 							>
@@ -1013,7 +1014,9 @@ export const CreateUpdateMatch: Component<
 						if (dtoFromJson.mapPool) {
 							dtoFromJson.mapPool = minifyMapPool(dtoFromJson.mapPool);
 						}
-						props.callback(dtoFromJson).catch((err) => setErrorMessage(err + ''));
+						props
+							.callback(dtoFromJson)
+							.catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
 					}}
 				>
 					{props.mode === 'CREATE' ? t('Create Match') : t('Update Match')}
