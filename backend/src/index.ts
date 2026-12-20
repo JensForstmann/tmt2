@@ -87,18 +87,23 @@ app.use(express.json());
 
 RegisterRoutes(app);
 
+/**
+ * Returns the http status code of an error (e.g. HttpError) or 500 if there is no valid one.
+ */
+const getHttpStatus = (err: unknown): number => {
+	const status =
+		typeof err === 'object' && err !== null && 'status' in err ? err.status : undefined;
+	return typeof status === 'number' && Number.isInteger(status) && status >= 100 && status <= 599
+		? status
+		: 500;
+};
+
 const errorRequestHandler: ErrorRequestHandler = (err, req, res, next) => {
 	if (req.url.startsWith('/api/')) {
 		if (err instanceof ValidateError) {
 			res.status(400).send(err);
 		} else {
-			const status =
-				typeof err?.status === 'number' &&
-				Number.isInteger(err?.status) &&
-				err?.status >= 100 &&
-				err?.status <= 599
-					? err.status
-					: 500;
+			const status = getHttpStatus(err);
 			if (status !== 401) {
 				console.error(err);
 				console.error(`ERROR: ${req.method} ${req.url}: ${err}`);

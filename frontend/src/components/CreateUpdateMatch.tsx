@@ -1004,9 +1004,9 @@ export const CreateUpdateMatch: Component<
 				<button
 					class="btn btn-primary"
 					onClick={() => {
-						let dtoFromJson;
+						let dtoFromJson: IMatchUpdateDto & IMatchCreateDto;
 						try {
-							dtoFromJson = JSON.parse(json());
+							dtoFromJson = JSON.parse(json()) as IMatchUpdateDto & IMatchCreateDto;
 						} catch {
 							setErrorMessage(t('JSON parse error: Invalid JSON'));
 							return;

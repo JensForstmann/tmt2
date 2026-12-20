@@ -60,7 +60,7 @@ export const createWebSocket = (options?: Options) => {
 			setState('OPEN');
 			options?.afterConnect?.();
 		};
-		newWs.onmessage = (ev) => {
+		newWs.onmessage = (ev: MessageEvent<string>) => {
 			let msg: Message | undefined;
 			try {
 				msg = JSON.parse(ev.data);
