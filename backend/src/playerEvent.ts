@@ -908,6 +908,10 @@ export const onPlayerLogLine = async (
 	// threw molotov [-1795 -1035 -414]
 };
 
+export const getAverageDamagePerRound = (damage: number, roundsPlayed: number) => {
+	return roundsPlayed === 0 ? 0 : Math.round(damage / roundsPlayed);
+};
+
 export const recalculatePlayerStats = (match: Match.Match, matchMap: IMatchMap) => {
 	if (matchMap.currentRoundNumber === null) {
 		throw new Error('Cannot calculate player stats if current round number is null');
@@ -966,6 +970,10 @@ export const recalculatePlayerStats = (match: Match.Match, matchMap: IMatchMap) 
 	attacks.forEach((row) =>
 		processAttack(currentRoundNumber, matchMap, playerEventAttackFromDb(row))
 	);
+	matchMap.playerStats.forEach((ps) => {
+		// 0-based, so it's also the number of rounds played before the current round
+		ps.averageDamagePerRound = getAverageDamagePerRound(ps.damage, currentRoundNumber);
+	});
 	kills.forEach((row) => processKill(currentRoundNumber, matchMap, playerEventKillFromDb(row)));
 	suicides.forEach((row) => processSuicide(currentRoundNumber, matchMap, row));
 	assists.forEach((row) =>
@@ -990,9 +998,6 @@ const processAttack = (
 	}
 	if (!data.isFriendlyFire) {
 		attackerStats.damage += data.damage;
-		attackerStats.averageDamagePerRound = Math.round(
-			attackerStats.damage / (currentRoundNumber + 1)
-		);
 		if (['inferno', 'hegrenade'].includes(data.weapon)) {
 			attackerStats.utilityDamage += data.damage;
 		}

@@ -317,6 +317,27 @@ describe('player stats', () => {
 		assertRows('Suicide', [{ to: STEAM_IDS[CAROL], weapon: 'world' }]);
 	});
 
+	it('calculates the average damage per round again after a loaded round backup', async () => {
+		await match.log(attack(ALICE, BOB, { damage: 60, health: 40 }));
+		await match.endRound('CT', 1, 0);
+		await match.startRound(1, 0);
+		await match.log(attack(ALICE, BOB, { damage: 31, health: 69 }));
+		await match.endRound('CT', 2, 0);
+		await match.startRound(2, 0);
+		await match.log(attack(ALICE, BOB, { damage: 80, health: 20 }));
+		await match.endRound('CT', 3, 0);
+		assertStats(ALICE, { damage: 171, averageDamagePerRound: 57 });
+
+		// load the backup: round 3 starts again
+		await match.startRound(2, 0);
+		assertStats(ALICE, { damage: 91, averageDamagePerRound: 46 });
+		assertStats(BOB, { damage: 0, averageDamagePerRound: 0 });
+
+		// load the backup: round 1 starts again
+		await match.startRound(0, 0);
+		assertStats(ALICE, { damage: 0, averageDamagePerRound: 0 });
+	});
+
 	it('removes everything after a loaded round backup', async () => {
 		// round 1: all kinds of events, they must be kept
 		await match.log(

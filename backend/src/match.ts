@@ -699,8 +699,10 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 					currentMatchMap.playerStats.forEach((ps) => {
 						const player = match.data.players.find((p) => p.steamId64 === ps.steamId64);
 						ps.side = player?.side ?? null;
-						ps.averageDamagePerRound =
-							roundsPlayed === 0 ? 0 : Math.round(ps.damage / roundsPlayed);
+						ps.averageDamagePerRound = PlayerEvent.getAverageDamagePerRound(
+							ps.damage,
+							roundsPlayed
+						);
 					});
 					MatchService.scheduleSave(match);
 					if (match.freezePeriodStarted) {
