@@ -4,17 +4,17 @@
 import type { TsoaRoute } from '@tsoa/runtime';
 import {  fetchMiddlewares, ExpressTemplateService } from '@tsoa/runtime';
 // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-import { LoginController } from './loginController';
+import { PresetsController } from './presetsController';
 // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 import { MatchesController } from './matchesController';
+// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+import { LoginController } from './loginController';
 // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 import { GameServersController } from './gameServersController';
 // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 import { DebugController } from './debugController';
 // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 import { ConfigController } from './configController';
-// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-import { PresetsController } from './presetsController';
 import { expressAuthentication } from './auth';
 // @ts-ignore - no great way to install types from subpackage
 import type { Request as ExRequest, Response as ExResponse, RequestHandler, Router } from 'express';
@@ -25,18 +25,13 @@ const expressAuthenticationRecasted = expressAuthentication as (req: ExRequest, 
 // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 
 const models: TsoaRoute.Models = {
-    "TMatchState": {
-        "dataType": "refAlias",
-        "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["ELECTION"]},{"dataType":"enum","enums":["MATCH_MAP"]},{"dataType":"enum","enums":["FINISHED"]}],"validators":{}},
-    },
-    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-    "ITeam": {
+    "ITeamCreateDto": {
         "dataType": "refObject",
         "properties": {
-            "passthrough": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
             "name": {"dataType":"string","required":true},
-            "advantage": {"dataType":"double","required":true},
-            "playerSteamIds64": {"dataType":"array","array":{"dataType":"string"},"required":true},
+            "passthrough": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}]},
+            "advantage": {"dataType":"union","subSchemas":[{"dataType":"double"},{"dataType":"enum","enums":[null]}]},
+            "playerSteamIds64": {"dataType":"union","subSchemas":[{"dataType":"array","array":{"dataType":"string"}},{"dataType":"enum","enums":[null]}]},
         },
         "additionalProperties": false,
     },
@@ -133,6 +128,78 @@ const models: TsoaRoute.Models = {
         "dataType": "refObject",
         "properties": {
             "map": {"dataType":"union","subSchemas":[{"ref":"IRandomMapBan"},{"ref":"IBanMap"}],"required":true},
+        },
+        "additionalProperties": false,
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "Record_string.string_": {
+        "dataType": "refAlias",
+        "type": {"dataType":"nestedObjectLiteral","nestedProperties":{},"additionalProperties":{"dataType":"string"},"validators":{}},
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "TMatchEndAction": {
+        "dataType": "refAlias",
+        "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["KICK_ALL"]},{"dataType":"enum","enums":["QUIT_SERVER"]},{"dataType":"enum","enums":["NONE"]}],"validators":{}},
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "TMatchMode": {
+        "dataType": "refAlias",
+        "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["SINGLE"]},{"dataType":"enum","enums":["LOOP"]}],"validators":{}},
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "IMatchCreateDto": {
+        "dataType": "refObject",
+        "properties": {
+            "passthrough": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}]},
+            "mapPool": {"dataType":"array","array":{"dataType":"string"},"required":true},
+            "teamA": {"ref":"ITeamCreateDto","required":true},
+            "teamB": {"ref":"ITeamCreateDto","required":true},
+            "electionSteps": {"dataType":"array","array":{"dataType":"union","subSchemas":[{"ref":"IElectionStepAdd"},{"ref":"IElectionStepSkip"}]},"required":true},
+            "gameServer": {"dataType":"union","subSchemas":[{"dataType":"nestedObjectLiteral","nestedProperties":{"rconPassword":{"dataType":"string","required":true},"port":{"dataType":"double","required":true},"ip":{"dataType":"string","required":true}}},{"dataType":"enum","enums":[null]}],"required":true},
+            "webhookUrl": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}]},
+            "webhookHeaders": {"dataType":"union","subSchemas":[{"ref":"Record_string.string_"},{"dataType":"enum","enums":[null]}]},
+            "rconCommands": {"dataType":"nestedObjectLiteral","nestedProperties":{"end":{"dataType":"union","subSchemas":[{"dataType":"array","array":{"dataType":"string"}},{"dataType":"enum","enums":[null]}]},"match":{"dataType":"union","subSchemas":[{"dataType":"array","array":{"dataType":"string"}},{"dataType":"enum","enums":[null]}]},"knife":{"dataType":"union","subSchemas":[{"dataType":"array","array":{"dataType":"string"}},{"dataType":"enum","enums":[null]}]},"init":{"dataType":"union","subSchemas":[{"dataType":"array","array":{"dataType":"string"}},{"dataType":"enum","enums":[null]}]}}},
+            "canClinch": {"dataType":"union","subSchemas":[{"dataType":"boolean"},{"dataType":"enum","enums":[null]}]},
+            "matchEndAction": {"dataType":"union","subSchemas":[{"ref":"TMatchEndAction"},{"dataType":"enum","enums":[null]}]},
+            "tmtLogAddress": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}]},
+            "mode": {"dataType":"union","subSchemas":[{"ref":"TMatchMode"},{"dataType":"enum","enums":[null]}]},
+        },
+        "additionalProperties": false,
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "IPreset": {
+        "dataType": "refObject",
+        "properties": {
+            "name": {"dataType":"string","required":true},
+            "isPublic": {"dataType":"union","subSchemas":[{"dataType":"boolean"},{"dataType":"enum","enums":[null]}]},
+            "data": {"ref":"IMatchCreateDto","required":true},
+            "id": {"dataType":"string","required":true},
+        },
+        "additionalProperties": false,
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "IPresetCreateDto": {
+        "dataType": "refObject",
+        "properties": {
+            "name": {"dataType":"string","required":true},
+            "isPublic": {"dataType":"union","subSchemas":[{"dataType":"boolean"},{"dataType":"enum","enums":[null]}]},
+            "data": {"ref":"IMatchCreateDto","required":true},
+        },
+        "additionalProperties": false,
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "TMatchState": {
+        "dataType": "refAlias",
+        "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["ELECTION"]},{"dataType":"enum","enums":["MATCH_MAP"]},{"dataType":"enum","enums":["FINISHED"]}],"validators":{}},
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "ITeam": {
+        "dataType": "refObject",
+        "properties": {
+            "passthrough": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
+            "name": {"dataType":"string","required":true},
+            "advantage": {"dataType":"double","required":true},
+            "playerSteamIds64": {"dataType":"array","array":{"dataType":"string"},"required":true},
         },
         "additionalProperties": false,
     },
@@ -253,16 +320,6 @@ const models: TsoaRoute.Models = {
         "additionalProperties": false,
     },
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-    "Record_string.string_": {
-        "dataType": "refAlias",
-        "type": {"dataType":"nestedObjectLiteral","nestedProperties":{},"additionalProperties":{"dataType":"string"},"validators":{}},
-    },
-    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-    "TMatchEndAction": {
-        "dataType": "refAlias",
-        "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["KICK_ALL"]},{"dataType":"enum","enums":["QUIT_SERVER"]},{"dataType":"enum","enums":["NONE"]}],"validators":{}},
-    },
-    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "IPlayer": {
         "dataType": "refObject",
         "properties": {
@@ -274,11 +331,6 @@ const models: TsoaRoute.Models = {
             "isBot": {"dataType":"boolean","required":true},
         },
         "additionalProperties": false,
-    },
-    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-    "TMatchMode": {
-        "dataType": "refAlias",
-        "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["SINGLE"]},{"dataType":"enum","enums":["LOOP"]}],"validators":{}},
     },
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "IMatch": {
@@ -318,37 +370,6 @@ const models: TsoaRoute.Models = {
             "mode": {"ref":"TMatchMode","required":true},
             "needsAttentionSince": {"dataType":"union","subSchemas":[{"dataType":"double"},{"dataType":"enum","enums":[null]}],"required":true},
             "isLive": {"dataType":"boolean","required":true},
-        },
-        "additionalProperties": false,
-    },
-    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-    "ITeamCreateDto": {
-        "dataType": "refObject",
-        "properties": {
-            "name": {"dataType":"string","required":true},
-            "passthrough": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}]},
-            "advantage": {"dataType":"union","subSchemas":[{"dataType":"double"},{"dataType":"enum","enums":[null]}]},
-            "playerSteamIds64": {"dataType":"union","subSchemas":[{"dataType":"array","array":{"dataType":"string"}},{"dataType":"enum","enums":[null]}]},
-        },
-        "additionalProperties": false,
-    },
-    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-    "IMatchCreateDto": {
-        "dataType": "refObject",
-        "properties": {
-            "passthrough": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}]},
-            "mapPool": {"dataType":"array","array":{"dataType":"string"},"required":true},
-            "teamA": {"ref":"ITeamCreateDto","required":true},
-            "teamB": {"ref":"ITeamCreateDto","required":true},
-            "electionSteps": {"dataType":"array","array":{"dataType":"union","subSchemas":[{"ref":"IElectionStepAdd"},{"ref":"IElectionStepSkip"}]},"required":true},
-            "gameServer": {"dataType":"union","subSchemas":[{"dataType":"nestedObjectLiteral","nestedProperties":{"rconPassword":{"dataType":"string","required":true},"port":{"dataType":"double","required":true},"ip":{"dataType":"string","required":true}}},{"dataType":"enum","enums":[null]}],"required":true},
-            "webhookUrl": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}]},
-            "webhookHeaders": {"dataType":"union","subSchemas":[{"ref":"Record_string.string_"},{"dataType":"enum","enums":[null]}]},
-            "rconCommands": {"dataType":"nestedObjectLiteral","nestedProperties":{"end":{"dataType":"union","subSchemas":[{"dataType":"array","array":{"dataType":"string"}},{"dataType":"enum","enums":[null]}]},"match":{"dataType":"union","subSchemas":[{"dataType":"array","array":{"dataType":"string"}},{"dataType":"enum","enums":[null]}]},"knife":{"dataType":"union","subSchemas":[{"dataType":"array","array":{"dataType":"string"}},{"dataType":"enum","enums":[null]}]},"init":{"dataType":"union","subSchemas":[{"dataType":"array","array":{"dataType":"string"}},{"dataType":"enum","enums":[null]}]}}},
-            "canClinch": {"dataType":"union","subSchemas":[{"dataType":"boolean"},{"dataType":"enum","enums":[null]}]},
-            "matchEndAction": {"dataType":"union","subSchemas":[{"ref":"TMatchEndAction"},{"dataType":"enum","enums":[null]}]},
-            "tmtLogAddress": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}]},
-            "mode": {"dataType":"union","subSchemas":[{"ref":"TMatchMode"},{"dataType":"enum","enums":[null]}]},
         },
         "additionalProperties": false,
     },
@@ -674,27 +695,6 @@ const models: TsoaRoute.Models = {
         "additionalProperties": false,
     },
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-    "IPreset": {
-        "dataType": "refObject",
-        "properties": {
-            "name": {"dataType":"string","required":true},
-            "isPublic": {"dataType":"union","subSchemas":[{"dataType":"boolean"},{"dataType":"enum","enums":[null]}]},
-            "data": {"ref":"IMatchCreateDto","required":true},
-            "id": {"dataType":"string","required":true},
-        },
-        "additionalProperties": false,
-    },
-    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-    "IPresetCreateDto": {
-        "dataType": "refObject",
-        "properties": {
-            "name": {"dataType":"string","required":true},
-            "isPublic": {"dataType":"union","subSchemas":[{"dataType":"boolean"},{"dataType":"enum","enums":[null]}]},
-            "data": {"ref":"IMatchCreateDto","required":true},
-        },
-        "additionalProperties": false,
-    },
-    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 };
 const templateService = new ExpressTemplateService(models, {"noImplicitAdditionalProperties":"silently-remove-extras","bodyCoercion":true});
 
@@ -712,25 +712,119 @@ export function RegisterRoutes(app: Router) {
 
 
     
-        const argsLoginController_login: Record<string, TsoaRoute.ParameterSchema> = {
+        const argsPresetsController_getPresets: Record<string, TsoaRoute.ParameterSchema> = {
+                req: {"in":"request","name":"req","required":true,"dataType":"object"},
         };
-        app.post('/api/login',
-            authenticateMiddleware([{"bearer_token":[]}]),
-            ...(fetchMiddlewares<RequestHandler>(LoginController)),
-            ...(fetchMiddlewares<RequestHandler>(LoginController.prototype.login)),
+        app.get('/api/presets',
+            authenticateMiddleware([{"bearer_token_optional":[]}]),
+            ...(fetchMiddlewares<RequestHandler>(PresetsController)),
+            ...(fetchMiddlewares<RequestHandler>(PresetsController.prototype.getPresets)),
 
-            async function LoginController_login(request: ExRequest, response: ExResponse, next: any) {
+            async function PresetsController_getPresets(request: ExRequest, response: ExResponse, next: any) {
 
             // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 
             let validatedArgs: any[] = [];
             try {
-                validatedArgs = templateService.getValidatedArgs({ args: argsLoginController_login, request, response });
+                validatedArgs = templateService.getValidatedArgs({ args: argsPresetsController_getPresets, request, response });
 
-                const controller = new LoginController();
+                const controller = new PresetsController();
 
               await templateService.apiHandler({
-                methodName: 'login',
+                methodName: 'getPresets',
+                controller,
+                response,
+                next,
+                validatedArgs,
+                successStatus: undefined,
+              });
+            } catch (err) {
+                return next(err);
+            }
+        });
+        // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+        const argsPresetsController_createPreset: Record<string, TsoaRoute.ParameterSchema> = {
+                requestBody: {"in":"body","name":"requestBody","required":true,"ref":"IPresetCreateDto"},
+        };
+        app.post('/api/presets',
+            authenticateMiddleware([{"bearer_token":[]}]),
+            ...(fetchMiddlewares<RequestHandler>(PresetsController)),
+            ...(fetchMiddlewares<RequestHandler>(PresetsController.prototype.createPreset)),
+
+            async function PresetsController_createPreset(request: ExRequest, response: ExResponse, next: any) {
+
+            // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+
+            let validatedArgs: any[] = [];
+            try {
+                validatedArgs = templateService.getValidatedArgs({ args: argsPresetsController_createPreset, request, response });
+
+                const controller = new PresetsController();
+
+              await templateService.apiHandler({
+                methodName: 'createPreset',
+                controller,
+                response,
+                next,
+                validatedArgs,
+                successStatus: 201,
+              });
+            } catch (err) {
+                return next(err);
+            }
+        });
+        // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+        const argsPresetsController_updatePreset: Record<string, TsoaRoute.ParameterSchema> = {
+                requestBody: {"in":"body","name":"requestBody","required":true,"ref":"IPreset"},
+        };
+        app.put('/api/presets',
+            authenticateMiddleware([{"bearer_token":[]}]),
+            ...(fetchMiddlewares<RequestHandler>(PresetsController)),
+            ...(fetchMiddlewares<RequestHandler>(PresetsController.prototype.updatePreset)),
+
+            async function PresetsController_updatePreset(request: ExRequest, response: ExResponse, next: any) {
+
+            // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+
+            let validatedArgs: any[] = [];
+            try {
+                validatedArgs = templateService.getValidatedArgs({ args: argsPresetsController_updatePreset, request, response });
+
+                const controller = new PresetsController();
+
+              await templateService.apiHandler({
+                methodName: 'updatePreset',
+                controller,
+                response,
+                next,
+                validatedArgs,
+                successStatus: undefined,
+              });
+            } catch (err) {
+                return next(err);
+            }
+        });
+        // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+        const argsPresetsController_deletePreset: Record<string, TsoaRoute.ParameterSchema> = {
+                id: {"in":"path","name":"id","required":true,"dataType":"string"},
+        };
+        app.delete('/api/presets/:id',
+            authenticateMiddleware([{"bearer_token":[]}]),
+            ...(fetchMiddlewares<RequestHandler>(PresetsController)),
+            ...(fetchMiddlewares<RequestHandler>(PresetsController.prototype.deletePreset)),
+
+            async function PresetsController_deletePreset(request: ExRequest, response: ExResponse, next: any) {
+
+            // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+
+            let validatedArgs: any[] = [];
+            try {
+                validatedArgs = templateService.getValidatedArgs({ args: argsPresetsController_deletePreset, request, response });
+
+                const controller = new PresetsController();
+
+              await templateService.apiHandler({
+                methodName: 'deletePreset',
                 controller,
                 response,
                 next,
@@ -1131,6 +1225,36 @@ export function RegisterRoutes(app: Router) {
             }
         });
         // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+        const argsLoginController_login: Record<string, TsoaRoute.ParameterSchema> = {
+        };
+        app.post('/api/login',
+            authenticateMiddleware([{"bearer_token":[]}]),
+            ...(fetchMiddlewares<RequestHandler>(LoginController)),
+            ...(fetchMiddlewares<RequestHandler>(LoginController.prototype.login)),
+
+            async function LoginController_login(request: ExRequest, response: ExResponse, next: any) {
+
+            // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+
+            let validatedArgs: any[] = [];
+            try {
+                validatedArgs = templateService.getValidatedArgs({ args: argsLoginController_login, request, response });
+
+                const controller = new LoginController();
+
+              await templateService.apiHandler({
+                methodName: 'login',
+                controller,
+                response,
+                next,
+                validatedArgs,
+                successStatus: undefined,
+              });
+            } catch (err) {
+                return next(err);
+            }
+        });
+        // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
         const argsGameServersController_getGameServers: Record<string, TsoaRoute.ParameterSchema> = {
         };
         app.get('/api/gameservers',
@@ -1368,130 +1492,6 @@ export function RegisterRoutes(app: Router) {
 
               await templateService.apiHandler({
                 methodName: 'getConfig',
-                controller,
-                response,
-                next,
-                validatedArgs,
-                successStatus: undefined,
-              });
-            } catch (err) {
-                return next(err);
-            }
-        });
-        // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-        const argsPresetsController_getPresets: Record<string, TsoaRoute.ParameterSchema> = {
-                req: {"in":"request","name":"req","required":true,"dataType":"object"},
-        };
-        app.get('/api/presets',
-            authenticateMiddleware([{"bearer_token_optional":[]}]),
-            ...(fetchMiddlewares<RequestHandler>(PresetsController)),
-            ...(fetchMiddlewares<RequestHandler>(PresetsController.prototype.getPresets)),
-
-            async function PresetsController_getPresets(request: ExRequest, response: ExResponse, next: any) {
-
-            // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-
-            let validatedArgs: any[] = [];
-            try {
-                validatedArgs = templateService.getValidatedArgs({ args: argsPresetsController_getPresets, request, response });
-
-                const controller = new PresetsController();
-
-              await templateService.apiHandler({
-                methodName: 'getPresets',
-                controller,
-                response,
-                next,
-                validatedArgs,
-                successStatus: undefined,
-              });
-            } catch (err) {
-                return next(err);
-            }
-        });
-        // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-        const argsPresetsController_createPreset: Record<string, TsoaRoute.ParameterSchema> = {
-                requestBody: {"in":"body","name":"requestBody","required":true,"ref":"IPresetCreateDto"},
-        };
-        app.post('/api/presets',
-            authenticateMiddleware([{"bearer_token":[]}]),
-            ...(fetchMiddlewares<RequestHandler>(PresetsController)),
-            ...(fetchMiddlewares<RequestHandler>(PresetsController.prototype.createPreset)),
-
-            async function PresetsController_createPreset(request: ExRequest, response: ExResponse, next: any) {
-
-            // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-
-            let validatedArgs: any[] = [];
-            try {
-                validatedArgs = templateService.getValidatedArgs({ args: argsPresetsController_createPreset, request, response });
-
-                const controller = new PresetsController();
-
-              await templateService.apiHandler({
-                methodName: 'createPreset',
-                controller,
-                response,
-                next,
-                validatedArgs,
-                successStatus: 201,
-              });
-            } catch (err) {
-                return next(err);
-            }
-        });
-        // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-        const argsPresetsController_updatePreset: Record<string, TsoaRoute.ParameterSchema> = {
-                requestBody: {"in":"body","name":"requestBody","required":true,"ref":"IPreset"},
-        };
-        app.put('/api/presets',
-            authenticateMiddleware([{"bearer_token":[]}]),
-            ...(fetchMiddlewares<RequestHandler>(PresetsController)),
-            ...(fetchMiddlewares<RequestHandler>(PresetsController.prototype.updatePreset)),
-
-            async function PresetsController_updatePreset(request: ExRequest, response: ExResponse, next: any) {
-
-            // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-
-            let validatedArgs: any[] = [];
-            try {
-                validatedArgs = templateService.getValidatedArgs({ args: argsPresetsController_updatePreset, request, response });
-
-                const controller = new PresetsController();
-
-              await templateService.apiHandler({
-                methodName: 'updatePreset',
-                controller,
-                response,
-                next,
-                validatedArgs,
-                successStatus: undefined,
-              });
-            } catch (err) {
-                return next(err);
-            }
-        });
-        // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-        const argsPresetsController_deletePreset: Record<string, TsoaRoute.ParameterSchema> = {
-                id: {"in":"path","name":"id","required":true,"dataType":"string"},
-        };
-        app.delete('/api/presets/:id',
-            authenticateMiddleware([{"bearer_token":[]}]),
-            ...(fetchMiddlewares<RequestHandler>(PresetsController)),
-            ...(fetchMiddlewares<RequestHandler>(PresetsController.prototype.deletePreset)),
-
-            async function PresetsController_deletePreset(request: ExRequest, response: ExResponse, next: any) {
-
-            // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-
-            let validatedArgs: any[] = [];
-            try {
-                validatedArgs = templateService.getValidatedArgs({ args: argsPresetsController_deletePreset, request, response });
-
-                const controller = new PresetsController();
-
-              await templateService.apiHandler({
-                methodName: 'deletePreset',
                 controller,
                 response,
                 next,

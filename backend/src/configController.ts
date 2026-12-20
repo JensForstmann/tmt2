@@ -1,6 +1,6 @@
 import { Controller, Get, NoSecurity, Route, Security } from '@tsoa/runtime';
-import { TMT_LOG_ADDRESS } from '.';
 import { IConfig } from '../../common';
+import { TMT_LOG_ADDRESS } from './config';
 
 @Route('/api/config')
 @Security('bearer_token')

@@ -1,6 +1,6 @@
 import { Controller, Get, Route, Security } from '@tsoa/runtime';
-import { COMMIT_SHA, IMAGE_BUILD_TIMESTAMP, PORT, TMT_LOG_ADDRESS, VERSION } from '.';
 import { IDebugResponse } from '../../common';
+import { COMMIT_SHA, IMAGE_BUILD_TIMESTAMP, PORT, TMT_LOG_ADDRESS, VERSION } from './config';
 import { Settings } from './settings';
 import { STORAGE_FOLDER } from './storage';
 import * as WebSocket from './webSocket';

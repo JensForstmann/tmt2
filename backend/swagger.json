@@ -7,30 +7,21 @@
 		"requestBodies": {},
 		"responses": {},
 		"schemas": {
-			"TMatchState": {
-				"type": "string",
-				"enum": [
-					"ELECTION",
-					"MATCH_MAP",
-					"FINISHED"
-				],
-				"description": "Possible match states."
-			},
-			"ITeam": {
-				"description": "Team.",
+			"ITeamCreateDto": {
+				"description": "Team (create structure).",
 				"properties": {
+					"name": {
+						"type": "string"
+					},
 					"passthrough": {
 						"type": "string",
 						"nullable": true,
 						"description": "Passthrough data to identify team in other systems.\nWill be present in every response/webhook."
 					},
-					"name": {
-						"type": "string",
-						"description": "Team name."
-					},
 					"advantage": {
 						"type": "number",
 						"format": "double",
+						"nullable": true,
 						"description": "Advantage in map wins, useful for double elimination tournament finals."
 					},
 					"playerSteamIds64": {
@@ -38,14 +29,12 @@
 							"type": "string"
 						},
 						"type": "array",
+						"nullable": true,
 						"description": "Steam ids of players in \"Steam ID 64\" format. Will be forced into this team."
 					}
 				},
 				"required": [
-					"passthrough",
-					"name",
-					"advantage",
-					"playerSteamIds64"
+					"name"
 				],
 				"type": "object",
 				"additionalProperties": false
@@ -282,6 +271,261 @@
 				},
 				"required": [
 					"map"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"Record_string.string_": {
+				"properties": {},
+				"additionalProperties": {
+					"type": "string"
+				},
+				"type": "object",
+				"description": "Construct a type with a set of properties K of type T"
+			},
+			"TMatchEndAction": {
+				"type": "string",
+				"enum": [
+					"KICK_ALL",
+					"QUIT_SERVER",
+					"NONE"
+				]
+			},
+			"TMatchMode": {
+				"type": "string",
+				"enum": [
+					"SINGLE",
+					"LOOP"
+				],
+				"description": "Possible match modes."
+			},
+			"IMatchCreateDto": {
+				"properties": {
+					"passthrough": {
+						"type": "string",
+						"nullable": true,
+						"description": "e.g. remote identifier, will be present in every response/webhook"
+					},
+					"mapPool": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array",
+						"description": "The maps the players can pick or ban.\nWill also be used if a map is chosen randomly.\nIf the map is fixed it will not be removed from the map pool.\nWorkshop maps are possible (contain numbers only).\nFriendly names for players when picking/banning maps can be added after a \"/\" delimiter and is advised for workshop maps.\n\nExample:\n```\n[\n   \"de_ancient\",\n   \"de_anubis/anubis\",\n   \"de_inferno\",\n   \"de_mirage\",\n   \"de_nuke\",\n   \"de_overpass\",\n   \"de_vertigo\",\n   \"3070923343/fy_pool_day\"\n]\n```"
+					},
+					"teamA": {
+						"$ref": "#/components/schemas/ITeamCreateDto"
+					},
+					"teamB": {
+						"$ref": "#/components/schemas/ITeamCreateDto"
+					},
+					"electionSteps": {
+						"items": {
+							"anyOf": [
+								{
+									"$ref": "#/components/schemas/IElectionStepAdd"
+								},
+								{
+									"$ref": "#/components/schemas/IElectionStepSkip"
+								}
+							]
+						},
+						"type": "array"
+					},
+					"gameServer": {
+						"properties": {
+							"rconPassword": {
+								"type": "string"
+							},
+							"port": {
+								"type": "number",
+								"format": "double"
+							},
+							"ip": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"rconPassword",
+							"port",
+							"ip"
+						],
+						"type": "object",
+						"nullable": true
+					},
+					"webhookUrl": {
+						"type": "string",
+						"nullable": true,
+						"description": "Send various events to this url (HTTP POST)"
+					},
+					"webhookHeaders": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/Record_string.string_"
+							}
+						],
+						"nullable": true,
+						"description": "Additional headers that will be added to each webhook request"
+					},
+					"rconCommands": {
+						"properties": {
+							"end": {
+								"items": {
+									"type": "string"
+								},
+								"type": "array",
+								"nullable": true,
+								"description": "executed after last match map"
+							},
+							"match": {
+								"items": {
+									"type": "string"
+								},
+								"type": "array",
+								"nullable": true,
+								"description": "executed before every match map start"
+							},
+							"knife": {
+								"items": {
+									"type": "string"
+								},
+								"type": "array",
+								"nullable": true,
+								"description": "executed before every knife round"
+							},
+							"init": {
+								"items": {
+									"type": "string"
+								},
+								"type": "array",
+								"nullable": true,
+								"description": "executed exactly once on match init"
+							}
+						},
+						"type": "object"
+					},
+					"canClinch": {
+						"type": "boolean",
+						"nullable": true,
+						"description": "defaults to true, means that possibly not all maps will be played if the winner is determined before"
+					},
+					"matchEndAction": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TMatchEndAction"
+							}
+						],
+						"nullable": true,
+						"description": "defaults to NONE"
+					},
+					"tmtLogAddress": {
+						"type": "string",
+						"nullable": true,
+						"description": "if set will be used to register the target logaddress for the game server"
+					},
+					"mode": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TMatchMode"
+							}
+						],
+						"nullable": true,
+						"description": "Match mode (single: stops when match is finished, loop: starts again after match is finished)"
+					}
+				},
+				"required": [
+					"mapPool",
+					"teamA",
+					"teamB",
+					"electionSteps",
+					"gameServer"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"IPreset": {
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"isPublic": {
+						"type": "boolean",
+						"nullable": true
+					},
+					"data": {
+						"$ref": "#/components/schemas/IMatchCreateDto"
+					},
+					"id": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"name",
+					"data",
+					"id"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"IPresetCreateDto": {
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"isPublic": {
+						"type": "boolean",
+						"nullable": true
+					},
+					"data": {
+						"$ref": "#/components/schemas/IMatchCreateDto"
+					}
+				},
+				"required": [
+					"name",
+					"data"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"TMatchState": {
+				"type": "string",
+				"enum": [
+					"ELECTION",
+					"MATCH_MAP",
+					"FINISHED"
+				],
+				"description": "Possible match states."
+			},
+			"ITeam": {
+				"description": "Team.",
+				"properties": {
+					"passthrough": {
+						"type": "string",
+						"nullable": true,
+						"description": "Passthrough data to identify team in other systems.\nWill be present in every response/webhook."
+					},
+					"name": {
+						"type": "string",
+						"description": "Team name."
+					},
+					"advantage": {
+						"type": "number",
+						"format": "double",
+						"description": "Advantage in map wins, useful for double elimination tournament finals."
+					},
+					"playerSteamIds64": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array",
+						"description": "Steam ids of players in \"Steam ID 64\" format. Will be forced into this team."
+					}
+				},
+				"required": [
+					"passthrough",
+					"name",
+					"advantage",
+					"playerSteamIds64"
 				],
 				"type": "object",
 				"additionalProperties": false
@@ -728,22 +972,6 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"Record_string.string_": {
-				"properties": {},
-				"additionalProperties": {
-					"type": "string"
-				},
-				"type": "object",
-				"description": "Construct a type with a set of properties K of type T"
-			},
-			"TMatchEndAction": {
-				"type": "string",
-				"enum": [
-					"KICK_ALL",
-					"QUIT_SERVER",
-					"NONE"
-				]
-			},
 			"IPlayer": {
 				"description": "Player.",
 				"properties": {
@@ -793,14 +1021,6 @@
 				],
 				"type": "object",
 				"additionalProperties": false
-			},
-			"TMatchMode": {
-				"type": "string",
-				"enum": [
-					"SINGLE",
-					"LOOP"
-				],
-				"description": "Possible match modes."
 			},
 			"IMatch": {
 				"properties": {
@@ -1039,182 +1259,6 @@
 					"mode",
 					"needsAttentionSince",
 					"isLive"
-				],
-				"type": "object",
-				"additionalProperties": false
-			},
-			"ITeamCreateDto": {
-				"description": "Team (create structure).",
-				"properties": {
-					"name": {
-						"type": "string"
-					},
-					"passthrough": {
-						"type": "string",
-						"nullable": true,
-						"description": "Passthrough data to identify team in other systems.\nWill be present in every response/webhook."
-					},
-					"advantage": {
-						"type": "number",
-						"format": "double",
-						"nullable": true,
-						"description": "Advantage in map wins, useful for double elimination tournament finals."
-					},
-					"playerSteamIds64": {
-						"items": {
-							"type": "string"
-						},
-						"type": "array",
-						"nullable": true,
-						"description": "Steam ids of players in \"Steam ID 64\" format. Will be forced into this team."
-					}
-				},
-				"required": [
-					"name"
-				],
-				"type": "object",
-				"additionalProperties": false
-			},
-			"IMatchCreateDto": {
-				"properties": {
-					"passthrough": {
-						"type": "string",
-						"nullable": true,
-						"description": "e.g. remote identifier, will be present in every response/webhook"
-					},
-					"mapPool": {
-						"items": {
-							"type": "string"
-						},
-						"type": "array",
-						"description": "The maps the players can pick or ban.\nWill also be used if a map is chosen randomly.\nIf the map is fixed it will not be removed from the map pool.\nWorkshop maps are possible (contain numbers only).\nFriendly names for players when picking/banning maps can be added after a \"/\" delimiter and is advised for workshop maps.\n\nExample:\n```\n[\n   \"de_ancient\",\n   \"de_anubis/anubis\",\n   \"de_inferno\",\n   \"de_mirage\",\n   \"de_nuke\",\n   \"de_overpass\",\n   \"de_vertigo\",\n   \"3070923343/fy_pool_day\"\n]\n```"
-					},
-					"teamA": {
-						"$ref": "#/components/schemas/ITeamCreateDto"
-					},
-					"teamB": {
-						"$ref": "#/components/schemas/ITeamCreateDto"
-					},
-					"electionSteps": {
-						"items": {
-							"anyOf": [
-								{
-									"$ref": "#/components/schemas/IElectionStepAdd"
-								},
-								{
-									"$ref": "#/components/schemas/IElectionStepSkip"
-								}
-							]
-						},
-						"type": "array"
-					},
-					"gameServer": {
-						"properties": {
-							"rconPassword": {
-								"type": "string"
-							},
-							"port": {
-								"type": "number",
-								"format": "double"
-							},
-							"ip": {
-								"type": "string"
-							}
-						},
-						"required": [
-							"rconPassword",
-							"port",
-							"ip"
-						],
-						"type": "object",
-						"nullable": true
-					},
-					"webhookUrl": {
-						"type": "string",
-						"nullable": true,
-						"description": "Send various events to this url (HTTP POST)"
-					},
-					"webhookHeaders": {
-						"allOf": [
-							{
-								"$ref": "#/components/schemas/Record_string.string_"
-							}
-						],
-						"nullable": true,
-						"description": "Additional headers that will be added to each webhook request"
-					},
-					"rconCommands": {
-						"properties": {
-							"end": {
-								"items": {
-									"type": "string"
-								},
-								"type": "array",
-								"nullable": true,
-								"description": "executed after last match map"
-							},
-							"match": {
-								"items": {
-									"type": "string"
-								},
-								"type": "array",
-								"nullable": true,
-								"description": "executed before every match map start"
-							},
-							"knife": {
-								"items": {
-									"type": "string"
-								},
-								"type": "array",
-								"nullable": true,
-								"description": "executed before every knife round"
-							},
-							"init": {
-								"items": {
-									"type": "string"
-								},
-								"type": "array",
-								"nullable": true,
-								"description": "executed exactly once on match init"
-							}
-						},
-						"type": "object"
-					},
-					"canClinch": {
-						"type": "boolean",
-						"nullable": true,
-						"description": "defaults to true, means that possibly not all maps will be played if the winner is determined before"
-					},
-					"matchEndAction": {
-						"allOf": [
-							{
-								"$ref": "#/components/schemas/TMatchEndAction"
-							}
-						],
-						"nullable": true,
-						"description": "defaults to NONE"
-					},
-					"tmtLogAddress": {
-						"type": "string",
-						"nullable": true,
-						"description": "if set will be used to register the target logaddress for the game server"
-					},
-					"mode": {
-						"allOf": [
-							{
-								"$ref": "#/components/schemas/TMatchMode"
-							}
-						],
-						"nullable": true,
-						"description": "Match mode (single: stops when match is finished, loop: starts again after match is finished)"
-					}
-				},
-				"required": [
-					"mapPool",
-					"teamA",
-					"teamB",
-					"electionSteps",
-					"gameServer"
 				],
 				"type": "object",
 				"additionalProperties": false
@@ -2422,50 +2466,6 @@
 				],
 				"type": "object",
 				"additionalProperties": false
-			},
-			"IPreset": {
-				"properties": {
-					"name": {
-						"type": "string"
-					},
-					"isPublic": {
-						"type": "boolean",
-						"nullable": true
-					},
-					"data": {
-						"$ref": "#/components/schemas/IMatchCreateDto"
-					},
-					"id": {
-						"type": "string"
-					}
-				},
-				"required": [
-					"name",
-					"data",
-					"id"
-				],
-				"type": "object",
-				"additionalProperties": false
-			},
-			"IPresetCreateDto": {
-				"properties": {
-					"name": {
-						"type": "string"
-					},
-					"isPublic": {
-						"type": "boolean",
-						"nullable": true
-					},
-					"data": {
-						"$ref": "#/components/schemas/IMatchCreateDto"
-					}
-				},
-				"required": [
-					"name",
-					"data"
-				],
-				"type": "object",
-				"additionalProperties": false
 			}
 		},
 		"securitySchemes": {
@@ -2490,21 +2490,114 @@
 		}
 	},
 	"paths": {
-		"/api/login": {
-			"post": {
-				"operationId": "Login",
+		"/api/presets": {
+			"get": {
+				"operationId": "GetPresets",
 				"responses": {
-					"204": {
-						"description": "No content"
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"items": {
+										"$ref": "#/components/schemas/IPreset"
+									},
+									"type": "array"
+								}
+							}
+						}
 					}
 				},
-				"description": "Dummy endpoint to check if given token is valid without executing anything.",
+				"description": "Get all configured presets.",
+				"security": [
+					{
+						"bearer_token_optional": []
+					}
+				],
+				"parameters": []
+			},
+			"post": {
+				"operationId": "CreatePreset",
+				"responses": {
+					"201": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/IPreset"
+								}
+							}
+						}
+					}
+				},
+				"description": "Create a new preset.",
 				"security": [
 					{
 						"bearer_token": []
 					}
 				],
-				"parameters": []
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/IPresetCreateDto"
+							}
+						}
+					}
+				}
+			},
+			"put": {
+				"operationId": "UpdatePreset",
+				"responses": {
+					"204": {
+						"description": "No content"
+					}
+				},
+				"description": "Update an existing preset.",
+				"security": [
+					{
+						"bearer_token": []
+					}
+				],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/IPreset"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/presets/{id}": {
+			"delete": {
+				"operationId": "DeletePreset",
+				"responses": {
+					"204": {
+						"description": "No content"
+					}
+				},
+				"description": "Delete an existing preset.",
+				"security": [
+					{
+						"bearer_token": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
 			}
 		},
 		"/api/matches": {
@@ -3004,6 +3097,23 @@
 				}
 			}
 		},
+		"/api/login": {
+			"post": {
+				"operationId": "Login",
+				"responses": {
+					"204": {
+						"description": "No content"
+					}
+				},
+				"description": "Dummy endpoint to check if given token is valid without executing anything.",
+				"security": [
+					{
+						"bearer_token": []
+					}
+				],
+				"parameters": []
+			}
+		},
 		"/api/gameservers": {
 			"get": {
 				"operationId": "GetGameServers",
@@ -3270,116 +3380,6 @@
 				"description": "Get some internal config variables. Currently only the set TMT_LOG_ADDRESS.",
 				"security": [],
 				"parameters": []
-			}
-		},
-		"/api/presets": {
-			"get": {
-				"operationId": "GetPresets",
-				"responses": {
-					"200": {
-						"description": "Ok",
-						"content": {
-							"application/json": {
-								"schema": {
-									"items": {
-										"$ref": "#/components/schemas/IPreset"
-									},
-									"type": "array"
-								}
-							}
-						}
-					}
-				},
-				"description": "Get all configured presets.",
-				"security": [
-					{
-						"bearer_token_optional": []
-					}
-				],
-				"parameters": []
-			},
-			"post": {
-				"operationId": "CreatePreset",
-				"responses": {
-					"201": {
-						"description": "",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/IPreset"
-								}
-							}
-						}
-					}
-				},
-				"description": "Create a new preset.",
-				"security": [
-					{
-						"bearer_token": []
-					}
-				],
-				"parameters": [],
-				"requestBody": {
-					"required": true,
-					"content": {
-						"application/json": {
-							"schema": {
-								"$ref": "#/components/schemas/IPresetCreateDto"
-							}
-						}
-					}
-				}
-			},
-			"put": {
-				"operationId": "UpdatePreset",
-				"responses": {
-					"204": {
-						"description": "No content"
-					}
-				},
-				"description": "Update an existing preset.",
-				"security": [
-					{
-						"bearer_token": []
-					}
-				],
-				"parameters": [],
-				"requestBody": {
-					"required": true,
-					"content": {
-						"application/json": {
-							"schema": {
-								"$ref": "#/components/schemas/IPreset"
-							}
-						}
-					}
-				}
-			}
-		},
-		"/api/presets/{id}": {
-			"delete": {
-				"operationId": "DeletePreset",
-				"responses": {
-					"204": {
-						"description": "No content"
-					}
-				},
-				"description": "Delete an existing preset.",
-				"security": [
-					{
-						"bearer_token": []
-					}
-				],
-				"parameters": [
-					{
-						"in": "path",
-						"name": "id",
-						"required": true,
-						"schema": {
-							"type": "string"
-						}
-					}
-				]
 			}
 		}
 	},

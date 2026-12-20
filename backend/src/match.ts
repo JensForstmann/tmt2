@@ -1,6 +1,5 @@
 import { ValidateError } from '@tsoa/runtime';
 import { generate as shortUuid } from 'short-uuid';
-import { COMMIT_SHA, IMAGE_BUILD_TIMESTAMP, TMT_LOG_ADDRESS, VERSION } from '.';
 import {
 	IElection,
 	IElectionStep,
@@ -26,12 +25,14 @@ import {
 } from '../../common';
 import { addChangeListener } from './changeListener';
 import * as commands from './commands';
+import { COMMIT_SHA, IMAGE_BUILD_TIMESTAMP, TMT_LOG_ADDRESS, VERSION } from './config';
 import { db } from './database';
 import * as Election from './election';
 import * as Events from './events';
 import * as GameServer from './gameServer';
 import { getDefined } from './getDefined';
 import { HttpError } from './httpError';
+import { checkAndNormalizeLogAddress } from './logAddress';
 import * as ManagedGameServers from './managedGameServers';
 import * as MatchMap from './matchMap';
 import * as MatchService from './matchService';
@@ -286,22 +287,6 @@ const setup = async (match: Match) => {
 	);
 
 	match.log('Setup finished');
-};
-
-/**
- * @returns string (valid log address) or null (invalid input)
- */
-export const checkAndNormalizeLogAddress = (url: string): string | null => {
-	try {
-		const urlParts = new URL(url);
-		if (urlParts.protocol !== 'http:' && urlParts.protocol !== 'https:') {
-			return null;
-		}
-		// normalize: "http:////127.1.1.1:8080////whatever"" -> "http://127.1.1.1:8080"
-		return urlParts.protocol + '//' + urlParts.host;
-	} catch {
-		return null;
-	}
 };
 
 const getLogBaseUrl = (match: Match): string => {
