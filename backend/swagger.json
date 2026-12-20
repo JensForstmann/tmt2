@@ -2457,7 +2457,7 @@
 					"_switchTeamInternals": {
 						"type": "boolean",
 						"nullable": true,
-						"description": "switch team internals, i.e. swap team names (and internal score)"
+						"description": "switch team internals, i.e. swap team names (and internal score and knife winner)"
 					},
 					"_restart": {
 						"type": "boolean",

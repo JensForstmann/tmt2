@@ -292,6 +292,52 @@ describe('match flow', () => {
 			assert.equal(match.matchMap.state, 'AFTER_KNIFE');
 			assert.deepEqual(getSent('mp_restartgame 3'), []);
 		});
+
+		describe('after the team internals were switched', () => {
+			const switchTeamInternals = () =>
+				match.updateMatchMap(0, { _switchTeamInternals: true });
+
+			it('lets the other team choose the side', async () => {
+				// TMT thinks Alpha is CT and won the knife round
+				await playKnifeRound('CT');
+				assert.equal(match.matchMap.knifeWinner, 'TEAM_A');
+				// but Beta is CT and won it
+				await switchTeamInternals();
+				assert.equal(match.matchMap.knifeWinner, 'TEAM_B');
+
+				// really on these sides, the helpers alice() and bob() use the other ones
+				match.clearCommands();
+				await say(ALICE, '.stay', 'TERRORIST');
+				assert.equal(match.matchMap.state, 'AFTER_KNIFE');
+				assert.deepEqual(match.chat, [
+					'ONLY THE WINNER OF THE KNIFE ROUND CAN CHOOSE THE SIDE!',
+				]);
+				await say(BOB, '.stay', 'CT');
+				assert.equal(match.matchMap.state, 'IN_PROGRESS');
+				assert.equal(match.matchMap.startAsCtTeam, 'TEAM_B');
+				assert.equal(getKnifeWinnerSide(match.matchMap), 'CT');
+			});
+
+			it('keeps the chosen side, but not the team which chose it', async () => {
+				await playKnifeRound('CT');
+				await alice('.t');
+				assert.deepEqual(
+					[match.matchMap.knifeWinner, getKnifeWinnerSide(match.matchMap)],
+					['TEAM_A', 'T']
+				);
+				await switchTeamInternals();
+				assert.deepEqual(
+					[match.matchMap.knifeWinner, getKnifeWinnerSide(match.matchMap)],
+					['TEAM_B', 'T']
+				);
+			});
+
+			it('changes nothing for a map without a knife winner', async () => {
+				await startLive();
+				await switchTeamInternals();
+				assert.equal(match.matchMap.knifeWinner, null);
+			});
+		});
 	});
 
 	describe('pause', () => {

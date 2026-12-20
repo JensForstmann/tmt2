@@ -754,6 +754,10 @@ export const update = async (
 			teamA: matchMap.score.teamB,
 			teamB: matchMap.score.teamA,
 		};
+		// the knife winner was determined by its side, so it is the other team, too
+		if (matchMap.knifeWinner) {
+			matchMap.knifeWinner = getOtherTeamAB(matchMap.knifeWinner);
+		}
 		await Match.setTeamNames(match);
 	}
 

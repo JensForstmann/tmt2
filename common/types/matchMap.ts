@@ -98,7 +98,7 @@ export interface IMatchMap {
 export interface IMatchMapUpdateDto extends Partial<IMatchMap> {
 	/** reads and refreshes mp_overtime_enable, mp_overtime_maxrounds and mp_maxrounds from rcon */
 	_refreshOvertimeAndMaxRoundsSettings?: boolean | null;
-	/** switch team internals, i.e. swap team names (and internal score) */
+	/** switch team internals, i.e. swap team names (and internal score and knife winner) */
 	_switchTeamInternals?: boolean | null;
 	/**
 	 * Restart this map: load it again from the warmup on and reset its score. Only possible for the

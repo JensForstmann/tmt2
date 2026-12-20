@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fix match map being in wrong (`PAUSED`) state when ingame vote for tactical timeout (or the `.tac` command) is used together with TMT's `.pause` command.
 - Fix the election being ended by switching the map or renaming the current map during the election. During the election the HTTP endpoint which updates a match now responds with `409` if `currentMap` is changed, and the HTTP endpoint which updates a match map responds with `409` if the name of the current map is changed. The frontend no longer offers "switch to this map" then.
+- Fix "switch team internals" (`_switchTeamInternals`) not switching the winner of the knife round. Before, the wrong team could choose the starting side after the knife round.
 
 ## [2.9.1] - 2024-10-08
 
