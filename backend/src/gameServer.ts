@@ -116,11 +116,9 @@ export const getPlayers = async (match: Match.Match): Promise<IngamePlayer[] | n
 
 export const kickAll = async (match: Match.Match) => {
 	const players = (await getPlayers(match)) ?? [];
-	for (let i = 0; i < players.length; i++) {
-		const userId = players[i]?.userId!;
-		const name = players[i]?.name!;
-		match.log(`Kick player id ${userId} (${name})`);
-		await exec(match, `kickid ${userId}`);
+	for (const player of players) {
+		match.log(`Kick player id ${player.userId} (${player.name})`);
+		await exec(match, `kickid ${player.userId}`);
 	}
 };
 
