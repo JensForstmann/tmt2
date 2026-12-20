@@ -9,8 +9,8 @@
 		"build": "rm -rf dist && tsoa spec-and-routes && tsc",
 		"dev": "NODE_ENV=development nodemon -L",
 		"start": "node ./dist/backend/src/index.js",
-		"test": "node --import tsx --test --test-timeout=5000 \"test/**/*.test.ts\"",
-		"test:coverage": "node --import tsx --experimental-test-coverage --test-coverage-exclude=\"test/**\" --test --test-timeout=5000 \"test/**/*.test.ts\""
+		"test": "node --import tsx --import ./test/setup.ts --test --test-timeout=5000 \"test/**/*.test.ts\"",
+		"test:coverage": "node --import tsx --import ./test/setup.ts --experimental-test-coverage --test-coverage-exclude=\"test/**\" --test --test-timeout=5000 \"test/**/*.test.ts\""
 	},
 	"dependencies": {
 		"@tsoa/runtime": "^6.6.0",
