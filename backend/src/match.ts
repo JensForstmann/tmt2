@@ -71,7 +71,9 @@ export const createFromData = async (data: IMatch, logMessage?: string) => {
 		data: data,
 		periodicJobCounter: 0,
 		logBuffer: [],
-		log: () => {},
+		log: () => {
+			// replaced below, because the logger needs the match object
+		},
 		freezePeriodStarted: false,
 		pendingTimeout: null,
 	};
@@ -185,7 +187,9 @@ const connectToGameServer = async (match: Match): Promise<void> => {
 	const gameServer = await GameServer.create(match.data.gameServer, match.log);
 	const previous = match.rconConnection;
 	match.rconConnection = gameServer;
-	previous?.end().catch(() => {});
+	previous?.end().catch(() => {
+		// ignore error, the old connection might already be closed
+	});
 	match.log(`Connect rcon successful ${addr}`);
 	try {
 		await setup(match);
@@ -195,7 +199,9 @@ const connectToGameServer = async (match: Match): Promise<void> => {
 			throw new Error('Rcon connection lost during setup');
 		}
 	} catch (err) {
-		gameServer.end().catch(() => {});
+		gameServer.end().catch(() => {
+			// ignore error, the connection might already be closed
+		});
 		throw err;
 	}
 	// Register the handler only after a successful setup. Otherwise closing a failed connection
@@ -1341,7 +1347,9 @@ export const stop = async (match: Match) => {
 	await execRconCommands(match, 'end').catch((err: unknown) => {
 		match.log(`Error executing match end rcon commands: ${String(err)}`);
 	});
-	await say(match, `TMT IS OFFLINE`).catch(() => {});
+	await say(match, `TMT IS OFFLINE`).catch(() => {
+		// ignore error, the match is stopped anyway
+	});
 	await GameServer.disconnect(match);
 	ManagedGameServers.free(match.data.gameServer, match.data.id);
 	Events.onMatchStop(match);

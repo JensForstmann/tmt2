@@ -7,5 +7,7 @@ export class LoginController extends Controller {
 	 * Dummy endpoint to check if given token is valid without executing anything.
 	 */
 	@Post()
-	async login() {}
+	async login() {
+		// nothing to do, the token is already checked by @Security
+	}
 }
