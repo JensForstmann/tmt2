@@ -54,7 +54,6 @@ export default defineConfig(
 			'@typescript-eslint/no-non-null-assertion': 'off',
 			'@typescript-eslint/no-unnecessary-condition': 'off',
 			'@typescript-eslint/no-unnecessary-type-parameters': 'off',
-			'@typescript-eslint/no-unsafe-function-type': 'off',
 			'@typescript-eslint/no-unsafe-member-access': 'off',
 			'@typescript-eslint/no-unsafe-return': 'off',
 			'@typescript-eslint/prefer-find': 'off',
