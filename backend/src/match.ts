@@ -108,6 +108,9 @@ export const createFromData = async (data: IMatch, logMessage?: string) => {
 };
 
 export const createNew = async (dto: IMatchCreateDto, id: string, logSecret: string) => {
+	// create first: throws on an invalid configuration before a managed game server is reserved
+	const election = Election.create(dto.mapPool, dto.electionSteps);
+
 	const gameServer = dto.gameServer
 		? {
 				...dto.gameServer,
@@ -138,7 +141,7 @@ export const createNew = async (dto: IMatchCreateDto, id: string, logSecret: str
 		},
 		canClinch: dto.canClinch ?? true,
 		matchEndAction: dto.matchEndAction ?? 'NONE',
-		election: Election.create(dto.mapPool, dto.electionSteps),
+		election: election,
 		isStopped: false,
 		tmtSecret: shortUuid(),
 		serverPassword: '',
