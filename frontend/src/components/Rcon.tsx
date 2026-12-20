@@ -20,7 +20,7 @@ const commandHistory = () => {
 
 	const getAll = (): string[] => {
 		try {
-			return JSON.parse(localStorage.getItem('rconHistory') ?? '[]');
+			return JSON.parse(localStorage.getItem('rconHistory') ?? '[]') as string[];
 		} catch {
 			return [];
 		}

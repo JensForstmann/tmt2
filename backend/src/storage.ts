@@ -25,7 +25,7 @@ export const read: IRead = async <T>(fileName: string, fallback?: T) => {
 			await write(fileName, fallback);
 		}
 		const content = await fsp.readFile(fullPath, { encoding: 'utf-8' });
-		return JSON.parse(content);
+		return JSON.parse(content) as T;
 	} catch (err) {
 		console.warn(`Error storage read ${fileName}: ${err}. Use fallback.`);
 		return fallback;

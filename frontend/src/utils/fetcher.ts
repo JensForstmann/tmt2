@@ -56,7 +56,7 @@ export const createFetcher = (token?: () => string | undefined) => {
 				throw new Error(response.status.toLocaleString());
 			}
 		} else if (response.headers.get('Content-Type')?.startsWith('application/json')) {
-			return response.json();
+			return response.json() as Promise<T>;
 		} else {
 			return undefined;
 		}

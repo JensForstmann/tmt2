@@ -280,7 +280,7 @@ const eventFromDb = (dbEvent: IDbEvent): Event => {
 		matchId: dbEvent.matchId,
 		matchPassthrough: dbEvent.matchPassthrough,
 		type: dbEvent.type,
-	};
+	} as Event;
 };
 
 interface IDbEvent {
