@@ -186,5 +186,17 @@
 	"Tactical timeout": "Temps mort tactique",
 	"Round": "Round",
 	"Bomb": "Bombe",
-	"s delay": "s de délai"
+	"s delay": "s de délai",
+	"banned": "a banni",
+	"banned at random": "banni(e) au hasard",
+	"picked": "a choisi",
+	"Both teams agreed on": "Les deux équipes se sont mises d'accord sur",
+	"Random map": "Carte aléatoire",
+	"chose": "a choisi",
+	"Fixed side": "Camp déterminé",
+	"Random side": "Camp aléatoire",
+	"Knife round": "Knife round",
+	"Knife round in progress": "Knife round en cours",
+	"won the knife round and is choosing a side": "a gagné le knife round et choisit un camp",
+	"won the knife round and chose": "a gagné le knife round et a choisi"
 }

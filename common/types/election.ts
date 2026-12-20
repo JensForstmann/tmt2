@@ -1,3 +1,4 @@
+import { TMapMode, TSideMode } from './electionStep';
 import { TTeamAB } from './team';
 
 export type TElectionState = 'NOT_STARTED' | 'IN_PROGRESS' | 'FINISHED';
@@ -26,4 +27,30 @@ export interface IElection {
 		teamA: boolean;
 		teamB: boolean;
 	};
+	/** What happened in the election so far: one entry per map step, in order. */
+	history: IElectionHistoryEntry[];
+}
+
+/**
+ * One map step of the election and, if the step results in a map, its side step.
+ *
+ * The result of a knife round is not part of it: see `knifeWinner` and `startAsCtTeam` of the
+ * match map (`matchMapIndex`).
+ */
+export interface IElectionHistoryEntry {
+	/** Index into the electionSteps of the match. */
+	step: number;
+	mapMode: TMapMode;
+	/** Map that was picked, banned, agreed on, fixed or chosen at random. */
+	map: string;
+	/** Team which picked or banned the map. `null` for FIXED, AGREE, RANDOM_PICK and RANDOM_BAN. */
+	mapTeam: TTeamAB | null;
+	/** `null` for ban steps, and while the side is not decided yet. */
+	sideMode: TSideMode | null;
+	/** Team which chose the side. Only set if sideMode is PICK. */
+	sideTeam: TTeamAB | null;
+	/** Starting CT team as decided in the election. `null` for KNIFE, for ban steps and while the side is not decided yet. */
+	startAsCtTeam: TTeamAB | null;
+	/** Index into the matchMaps of the match. `null` for ban steps and while the side is not decided yet. */
+	matchMapIndex: number | null;
 }

@@ -1689,7 +1689,10 @@ export const matchFromDb = (
 	);
 	let election: IElection;
 	if (dbMatch.election !== null) {
-		election = JSON.parse(dbMatch.election) as IElection;
+		const dbElection = JSON.parse(dbMatch.election) as Omit<IElection, 'history'> &
+			Partial<Pick<IElection, 'history'>>;
+		// saved before the history was added
+		election = { ...dbElection, history: dbElection.history ?? [] };
 	} else {
 		// saved before the election state was persisted (migration 002)
 		election = Election.createWithoutCheck(mapPool);

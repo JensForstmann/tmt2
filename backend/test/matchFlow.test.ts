@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
-import { IElectionStep, IMatchCreateDto, TTeamAB } from '../../common';
+import { getKnifeWinnerSide, IElectionStep, IMatchCreateDto, TTeamAB } from '../../common';
 import { db } from '../src/database';
 import * as MatchService from '../src/matchService';
 import { TestMatch } from './testMatch';
@@ -198,6 +198,7 @@ describe('match flow', () => {
 
 			assert.equal(match.matchMap.state, 'AFTER_KNIFE');
 			assert.equal(match.matchMap.knifeWinner, 'TEAM_B');
+			assert.equal(getKnifeWinnerSide(match.matchMap), null); // not chosen yet
 			assert.deepEqual(match.matchMap.score, { teamA: 0, teamB: 0 });
 			assert.deepEqual(getSent('mp_pause_match'), ['mp_pause_match']);
 			assert.equal(match.chat[0], 'Beta WON THE KNIFE');
@@ -219,21 +220,22 @@ describe('match flow', () => {
 		});
 
 		const choices = [
-			{ winner: 'CT', command: '.stay', startAsCtTeam: 'TEAM_A' },
-			{ winner: 'CT', command: '.switch', startAsCtTeam: 'TEAM_B' },
-			{ winner: 'CT', command: '.ct', startAsCtTeam: 'TEAM_A' },
-			{ winner: 'CT', command: '.t', startAsCtTeam: 'TEAM_B' },
-			{ winner: 'TERRORIST', command: '.stay', startAsCtTeam: 'TEAM_A' },
-			{ winner: 'TERRORIST', command: '.switch', startAsCtTeam: 'TEAM_B' },
-			{ winner: 'TERRORIST', command: '.ct', startAsCtTeam: 'TEAM_B' },
-			{ winner: 'TERRORIST', command: '.t', startAsCtTeam: 'TEAM_A' },
+			{ winner: 'CT', command: '.stay', startAsCtTeam: 'TEAM_A', chosenSide: 'CT' },
+			{ winner: 'CT', command: '.switch', startAsCtTeam: 'TEAM_B', chosenSide: 'T' },
+			{ winner: 'CT', command: '.ct', startAsCtTeam: 'TEAM_A', chosenSide: 'CT' },
+			{ winner: 'CT', command: '.t', startAsCtTeam: 'TEAM_B', chosenSide: 'T' },
+			{ winner: 'TERRORIST', command: '.stay', startAsCtTeam: 'TEAM_A', chosenSide: 'T' },
+			{ winner: 'TERRORIST', command: '.switch', startAsCtTeam: 'TEAM_B', chosenSide: 'CT' },
+			{ winner: 'TERRORIST', command: '.ct', startAsCtTeam: 'TEAM_B', chosenSide: 'CT' },
+			{ winner: 'TERRORIST', command: '.t', startAsCtTeam: 'TEAM_A', chosenSide: 'T' },
 		] as const;
-		choices.forEach(({ winner, command, startAsCtTeam }) => {
+		choices.forEach(({ winner, command, startAsCtTeam, chosenSide }) => {
 			it(`starts the map after ${command} of the ${winner} team`, async () => {
 				await playKnifeRound(winner);
 				await (winner === 'CT' ? alice(command) : bob(command));
 				assert.equal(match.matchMap.state, 'IN_PROGRESS');
 				assert.equal(match.matchMap.startAsCtTeam, startAsCtTeam);
+				assert.equal(getKnifeWinnerSide(match.matchMap), chosenSide);
 				// the teams have to be swapped before the map starts
 				assert.deepEqual(
 					getSent('mp_swapteams', 'mp_restartgame 10'),

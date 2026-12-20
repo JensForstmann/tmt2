@@ -563,6 +563,99 @@
 					"SIDE"
 				]
 			},
+			"TMapMode": {
+				"type": "string",
+				"enum": [
+					"FIXED",
+					"PICK",
+					"RANDOM_PICK",
+					"AGREE",
+					"BAN",
+					"RANDOM_BAN"
+				],
+				"description": "Possible map modes for a election step."
+			},
+			"TSideMode": {
+				"type": "string",
+				"enum": [
+					"FIXED",
+					"PICK",
+					"RANDOM",
+					"KNIFE"
+				],
+				"description": "Possible side modes to determine the starting sides of each team."
+			},
+			"IElectionHistoryEntry": {
+				"description": "One map step of the election and, if the step results in a map, its side step.\n\nThe result of a knife round is not part of it: see `knifeWinner` and `startAsCtTeam` of the\nmatch map (`matchMapIndex`).",
+				"properties": {
+					"step": {
+						"type": "number",
+						"format": "double",
+						"description": "Index into the electionSteps of the match."
+					},
+					"mapMode": {
+						"$ref": "#/components/schemas/TMapMode"
+					},
+					"map": {
+						"type": "string",
+						"description": "Map that was picked, banned, agreed on, fixed or chosen at random."
+					},
+					"mapTeam": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TTeamAB"
+							}
+						],
+						"nullable": true,
+						"description": "Team which picked or banned the map. `null` for FIXED, AGREE, RANDOM_PICK and RANDOM_BAN."
+					},
+					"sideMode": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TSideMode"
+							}
+						],
+						"nullable": true,
+						"description": "`null` for ban steps, and while the side is not decided yet."
+					},
+					"sideTeam": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TTeamAB"
+							}
+						],
+						"nullable": true,
+						"description": "Team which chose the side. Only set if sideMode is PICK."
+					},
+					"startAsCtTeam": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TTeamAB"
+							}
+						],
+						"nullable": true,
+						"description": "Starting CT team as decided in the election. `null` for KNIFE, for ban steps and while the side is not decided yet."
+					},
+					"matchMapIndex": {
+						"type": "number",
+						"format": "double",
+						"nullable": true,
+						"description": "Index into the matchMaps of the match. `null` for ban steps and while the side is not decided yet."
+					}
+				},
+				"required": [
+					"step",
+					"mapMode",
+					"map",
+					"mapTeam",
+					"sideMode",
+					"sideTeam",
+					"startAsCtTeam",
+					"matchMapIndex"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"IElection": {
 				"properties": {
 					"state": {
@@ -638,6 +731,13 @@
 						],
 						"type": "object",
 						"description": "The election process can be restarted if both teams vote for it."
+					},
+					"history": {
+						"items": {
+							"$ref": "#/components/schemas/IElectionHistoryEntry"
+						},
+						"type": "array",
+						"description": "What happened in the election so far: one entry per map step, in order."
 					}
 				},
 				"required": [
@@ -649,7 +749,8 @@
 					"currentSubStep",
 					"currentStepMap",
 					"currentAgree",
-					"currentRestart"
+					"currentRestart",
+					"history"
 				],
 				"type": "object",
 				"additionalProperties": false
@@ -1742,18 +1843,6 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"TMapMode": {
-				"type": "string",
-				"enum": [
-					"FIXED",
-					"PICK",
-					"RANDOM_PICK",
-					"AGREE",
-					"BAN",
-					"RANDOM_BAN"
-				],
-				"description": "Possible map modes for a election step."
-			},
 			"ElectionMapStep": {
 				"properties": {
 					"timestamp": {
@@ -1786,7 +1875,8 @@
 								"$ref": "#/components/schemas/ITeam"
 							}
 						],
-						"nullable": true
+						"nullable": true,
+						"description": "Team which picked or banned the map. `null` for FIXED, AGREE, RANDOM_PICK and RANDOM_BAN."
 					}
 				},
 				"required": [
@@ -1800,16 +1890,6 @@
 				],
 				"type": "object",
 				"additionalProperties": false
-			},
-			"TSideMode": {
-				"type": "string",
-				"enum": [
-					"KNIFE",
-					"FIXED",
-					"PICK",
-					"RANDOM"
-				],
-				"description": "Possible side modes to determine the starting sides of each team."
 			},
 			"ElectionSideStep": {
 				"properties": {

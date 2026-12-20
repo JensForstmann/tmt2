@@ -7,6 +7,8 @@ import {
 	IElectionStepSkip,
 	isElectionStepAdd,
 	isElectionStepSkip,
+	TMapMode,
+	TSideMode,
 	TTeamAB,
 	TWho,
 } from '../../common';
@@ -50,6 +52,7 @@ export const createWithoutCheck = (mapPool: string[]): IElection => {
 			teamA: false,
 			teamB: false,
 		},
+		history: [],
 	};
 };
 
@@ -369,6 +372,72 @@ const isValidTeam = (match: Match.Match, who: TWho, teamAB: TTeamAB) => {
 	return validTeam === teamAB || validTeam === null;
 };
 
+/**
+ * Adds the map step to the election history and sends the ELECTION_MAP_STEP event.
+ * @param teamAB team which picked or banned the map, null for all other modes
+ */
+const recordMapStep = (match: Match.Match, mode: TMapMode, map: string, teamAB: TTeamAB | null) => {
+	match.data.election.history.push({
+		step: match.data.election.currentStep,
+		mapMode: mode,
+		map: map,
+		mapTeam: teamAB,
+		sideMode: null,
+		sideTeam: null,
+		startAsCtTeam: null,
+		matchMapIndex: null,
+	});
+	Events.onElectionMapStep(match, mode, map, teamAB && Match.getTeamByAB(match, teamAB));
+};
+
+/**
+ * Adds the elected map to the match maps, completes the entry of the current step in the
+ * election history and sends the ELECTION_SIDE_STEP event.
+ * @param startAsCtTeam null for KNIFE
+ * @param sideTeam team which chose the side (only for PICK)
+ */
+const recordSideStep = (
+	match: Match.Match,
+	mode: TSideMode,
+	startAsCtTeam: TTeamAB | null,
+	sideTeam: TTeamAB | null
+) => {
+	Events.onElectionSideStep(
+		match,
+		mode,
+		startAsCtTeam
+			? {
+					pickerTeam: sideTeam && Match.getTeamByAB(match, sideTeam),
+					pickerSide: sideTeam && (sideTeam === startAsCtTeam ? 'CT' : 'T'),
+					ctTeam: Match.getTeamByAB(match, startAsCtTeam),
+					tTeam: Match.getTeamByAB(match, getOtherTeamAB(startAsCtTeam)),
+				}
+			: null
+	);
+	match.data.matchMaps.push(
+		MatchMap.create(
+			match.data.election.currentStepMap ?? '',
+			mode === 'KNIFE',
+			startAsCtTeam ?? undefined
+		)
+	);
+
+	const history = match.data.election.history;
+	const index = history.length - 1;
+	const entry = history[index];
+	// the entry is missing if the election was saved before the history was added
+	if (entry?.step === match.data.election.currentStep) {
+		// replace the whole entry: results in only one MATCH_UPDATE event
+		history[index] = {
+			...entry,
+			sideMode: mode,
+			sideTeam: sideTeam,
+			startAsCtTeam: startAsCtTeam,
+			matchMapIndex: match.data.matchMaps.length - 1,
+		};
+	}
+};
+
 const onAgreeCommand: commands.CommandHandler = async (e) => {
 	const enrichedEvent = await enrichEvent(e);
 	if (!enrichedEvent) {
@@ -398,7 +467,8 @@ const onAgreeCommand: commands.CommandHandler = async (e) => {
 				match.data.election.currentAgree.teamA = null;
 				match.data.election.currentAgree.teamB = null;
 				match.data.election.remainingMaps.splice(matchMap, 1);
-				Events.onElectionMapStep(match, 'AGREE', match.data.election.currentStepMap, team);
+				// both teams agreed, so the team which agreed last is not of interest
+				recordMapStep(match, 'AGREE', match.data.election.currentStepMap, null);
 				match.log(`${teamAB} (${team.name} - ${player.name}) accepts map ${map}`);
 				await next(match);
 				await sayWhatIsUp(match);
@@ -438,7 +508,7 @@ const onBanCommand: commands.CommandHandler = async (e) => {
 				ensureTeamXY(match, currentElectionStep.map.who, teamAB);
 				match.data.election.state = 'IN_PROGRESS';
 				const team = Match.getTeamByAB(match, teamAB);
-				Events.onElectionMapStep(match, 'BAN', foundMap, team);
+				recordMapStep(match, 'BAN', foundMap, teamAB);
 				await Match.say(match, `MAP ${formatMapName(foundMap)} BANNED`);
 				match.log(`${teamAB} (${team.name} - ${player.name}) bans map ${foundMap}`);
 				match.data.election.remainingMaps.splice(matchMap, 1);
@@ -473,7 +543,7 @@ const onPickCommand: commands.CommandHandler = async (e) => {
 				match.data.election.state = 'IN_PROGRESS';
 				const team = Match.getTeamByAB(match, teamAB);
 				match.data.election.currentStepMap = foundMap;
-				Events.onElectionMapStep(match, 'PICK', match.data.election.currentStepMap, team);
+				recordMapStep(match, 'PICK', match.data.election.currentStepMap, teamAB);
 				match.data.election.remainingMaps.splice(matchMap, 1);
 				MatchService.scheduleSave(match);
 				await Match.say(
@@ -503,7 +573,6 @@ const onTCommand: commands.CommandHandler = async (e) => {
 		return;
 	}
 	const { match, player, teamAB, currentElectionStep } = enrichedEvent;
-	const currentStepMap = match.data.election.currentStepMap ?? '';
 	if (
 		match.data.election.currentSubStep === 'SIDE' &&
 		isElectionStepAdd(currentElectionStep) &&
@@ -513,15 +582,7 @@ const onTCommand: commands.CommandHandler = async (e) => {
 			ensureTeamXY(match, currentElectionStep.side.who, teamAB);
 			match.data.election.state = 'IN_PROGRESS';
 			const team = Match.getTeamByAB(match, teamAB);
-			Events.onElectionSideStep(match, 'PICK', {
-				pickerTeam: team,
-				pickerSide: 'T',
-				ctTeam: Match.getTeamByAB(match, getOtherTeamAB(teamAB)),
-				tTeam: team,
-			});
-			match.data.matchMaps.push(
-				MatchMap.create(currentStepMap, false, getOtherTeamAB(teamAB))
-			);
+			recordSideStep(match, 'PICK', getOtherTeamAB(teamAB), teamAB);
 			MatchService.scheduleSave(match);
 			await Match.say(
 				match,
@@ -544,7 +605,6 @@ const onCtCommand: commands.CommandHandler = async (e) => {
 		return;
 	}
 	const { match, player, teamAB, currentElectionStep } = enrichedEvent;
-	const currentStepMap = match.data.election.currentStepMap ?? '';
 	if (
 		match.data.election.currentSubStep === 'SIDE' &&
 		isElectionStepAdd(currentElectionStep) &&
@@ -554,13 +614,7 @@ const onCtCommand: commands.CommandHandler = async (e) => {
 			ensureTeamXY(match, currentElectionStep.side.who, teamAB);
 			match.data.election.state = 'IN_PROGRESS';
 			const team = Match.getTeamByAB(match, teamAB);
-			Events.onElectionSideStep(match, 'PICK', {
-				pickerTeam: team,
-				pickerSide: 'CT',
-				ctTeam: team,
-				tTeam: Match.getTeamByAB(match, getOtherTeamAB(teamAB)),
-			});
-			match.data.matchMaps.push(MatchMap.create(currentStepMap, false, teamAB));
+			recordSideStep(match, 'PICK', teamAB, teamAB);
 			MatchService.scheduleSave(match);
 			await Match.say(
 				match,
@@ -683,7 +737,7 @@ export const auto = async (match: Match.Match) => {
 const autoMap = async (match: Match.Match, currentElectionStep: IElectionStep) => {
 	if (currentElectionStep.map.mode === 'FIXED') {
 		match.data.election.currentStepMap = currentElectionStep.map.fixed;
-		Events.onElectionMapStep(match, 'FIXED', match.data.election.currentStepMap, null);
+		recordMapStep(match, 'FIXED', match.data.election.currentStepMap, null);
 		await Match.say(
 			match,
 			`${match.data.matchMaps.length + 1}. MAP: ${formatMapName(
@@ -702,7 +756,7 @@ const autoMap = async (match: Match.Match, currentElectionStep: IElectionStep) =
 		const randomMap = getDefined(match.data.election.remainingMaps[matchMap]);
 		if (currentElectionStep.map.mode === 'RANDOM_PICK') {
 			match.data.election.currentStepMap = randomMap;
-			Events.onElectionMapStep(match, 'RANDOM_PICK', randomMap, null);
+			recordMapStep(match, 'RANDOM_PICK', randomMap, null);
 			await Match.say(
 				match,
 				`${match.data.election.remainingMaps.length > 1 ? 'RANDOM ' : ''}${
@@ -710,7 +764,7 @@ const autoMap = async (match: Match.Match, currentElectionStep: IElectionStep) =
 				}. MAP: ${formatMapName(match.data.election.currentStepMap)}`
 			);
 		} else {
-			Events.onElectionMapStep(match, 'RANDOM_BAN', randomMap, null);
+			recordMapStep(match, 'RANDOM_BAN', randomMap, null);
 			await Match.say(match, `MAP ${formatMapName(randomMap)} BANNED`);
 		}
 		match.data.election.remainingMaps.splice(matchMap, 1);
@@ -725,17 +779,9 @@ const autoSide = async (match: Match.Match, currentElectionStep: IElectionStep) 
 		return;
 	}
 
-	const currentStepMap = match.data.election.currentStepMap ?? '';
-
 	if (currentElectionStep.side.mode === 'FIXED') {
 		if (['TEAM_A_CT', 'TEAM_B_T'].includes(currentElectionStep.side.fixed)) {
-			Events.onElectionSideStep(match, 'FIXED', {
-				ctTeam: Match.getTeamByAB(match, 'TEAM_A'),
-				tTeam: Match.getTeamByAB(match, 'TEAM_B'),
-				pickerTeam: null,
-				pickerSide: null,
-			});
-			match.data.matchMaps.push(MatchMap.create(currentStepMap, false, 'TEAM_A'));
+			recordSideStep(match, 'FIXED', 'TEAM_A', null);
 			await Match.say(
 				match,
 				`${match.data.matchMaps.length}. MAP: ${formatMapName(
@@ -747,13 +793,7 @@ const autoSide = async (match: Match.Match, currentElectionStep: IElectionStep) 
 		}
 
 		if (['TEAM_A_T', 'TEAM_B_CT'].includes(currentElectionStep.side.fixed)) {
-			Events.onElectionSideStep(match, 'FIXED', {
-				ctTeam: Match.getTeamByAB(match, 'TEAM_B'),
-				tTeam: Match.getTeamByAB(match, 'TEAM_A'),
-				pickerTeam: null,
-				pickerSide: null,
-			});
-			match.data.matchMaps.push(MatchMap.create(currentStepMap, false, 'TEAM_B'));
+			recordSideStep(match, 'FIXED', 'TEAM_B', null);
 			await Match.say(
 				match,
 				`${match.data.matchMaps.length}. MAP: ${formatMapName(
@@ -766,15 +806,7 @@ const autoSide = async (match: Match.Match, currentElectionStep: IElectionStep) 
 
 		if (match.data.election.teamX && match.data.election.teamY) {
 			if (['TEAM_X_CT', 'TEAM_Y_T'].includes(currentElectionStep.side.fixed)) {
-				Events.onElectionSideStep(match, 'FIXED', {
-					ctTeam: Match.getTeamByAB(match, match.data.election.teamX),
-					tTeam: Match.getTeamByAB(match, match.data.election.teamY),
-					pickerTeam: null,
-					pickerSide: null,
-				});
-				match.data.matchMaps.push(
-					MatchMap.create(currentStepMap, false, match.data.election.teamX)
-				);
+				recordSideStep(match, 'FIXED', match.data.election.teamX, null);
 				await Match.say(
 					match,
 					`${match.data.matchMaps.length}. MAP: ${formatMapName(
@@ -788,15 +820,7 @@ const autoSide = async (match: Match.Match, currentElectionStep: IElectionStep) 
 			}
 
 			if (['TEAM_X_T', 'TEAM_Y_CT'].includes(currentElectionStep.side.fixed)) {
-				Events.onElectionSideStep(match, 'FIXED', {
-					ctTeam: Match.getTeamByAB(match, match.data.election.teamY),
-					tTeam: Match.getTeamByAB(match, match.data.election.teamX),
-					pickerTeam: null,
-					pickerSide: null,
-				});
-				match.data.matchMaps.push(
-					MatchMap.create(currentStepMap, false, match.data.election.teamY)
-				);
+				recordSideStep(match, 'FIXED', match.data.election.teamY, null);
 				await Match.say(
 					match,
 					`${match.data.matchMaps.length}. MAP: ${formatMapName(
@@ -812,8 +836,7 @@ const autoSide = async (match: Match.Match, currentElectionStep: IElectionStep) 
 	}
 
 	if (currentElectionStep.side.mode === 'KNIFE') {
-		Events.onElectionSideStep(match, 'KNIFE', null);
-		match.data.matchMaps.push(MatchMap.create(currentStepMap, true));
+		recordSideStep(match, 'KNIFE', null, null);
 		await Match.say(
 			match,
 			`${match.data.matchMaps.length}. MAP: ${formatMapName(
@@ -826,13 +849,7 @@ const autoSide = async (match: Match.Match, currentElectionStep: IElectionStep) 
 
 	if (currentElectionStep.side.mode === 'RANDOM') {
 		const startAsCtTeam = Math.random() < 0.5 ? 'TEAM_A' : 'TEAM_B';
-		Events.onElectionSideStep(match, 'RANDOM', {
-			ctTeam: Match.getTeamByAB(match, startAsCtTeam),
-			tTeam: Match.getTeamByAB(match, getOtherTeamAB(startAsCtTeam)),
-			pickerTeam: null,
-			pickerSide: null,
-		});
-		match.data.matchMaps.push(MatchMap.create(currentStepMap, false, startAsCtTeam));
+		recordSideStep(match, 'RANDOM', startAsCtTeam, null);
 		await Match.say(
 			match,
 			`${match.data.matchMaps.length}. MAP: ${formatMapName(

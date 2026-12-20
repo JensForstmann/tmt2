@@ -113,6 +113,7 @@ export interface ElectionMapStep extends BaseEvent {
 	type: 'ELECTION_MAP_STEP';
 	mode: TMapMode;
 	mapName: string;
+	/** Team which picked or banned the map. `null` for FIXED, AGREE, RANDOM_PICK and RANDOM_BAN. */
 	pickerTeam: ITeam | null;
 }
 

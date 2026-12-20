@@ -3,6 +3,7 @@ import { Component, createEffect, createSignal, For, Show } from 'solid-js';
 import { getErrorMessage } from '../../../common';
 import { connectionState, fetchMatch, fetchMatchEvents, globalStore } from '../App';
 import { Chat } from '../components/Chat';
+import { ElectionSummaryCard } from '../components/ElectionSummaryCard';
 import { ErrorComponent } from '../components/ErrorComponent';
 import { MatchGameServerCard } from '../components/GameServerCard';
 import { Loader } from '../components/Loader';
@@ -59,6 +60,9 @@ export const MatchPage: Component = () => {
 							<NeedsAttentionCard match={match()} />
 						</Show>
 						<MatchCard match={match()} />
+						<Show when={match().election.history.length > 0}>
+							<ElectionSummaryCard match={match()} />
+						</Show>
 						<For each={match().matchMaps}>
 							{(map, i) => <MatchMapCard match={match()} map={map} mapIndex={i()} />}
 						</For>

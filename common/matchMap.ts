@@ -1,4 +1,22 @@
-import { getOtherTeamAB, IMatchMap } from '.';
+import { getOtherTeamAB, IMatchMap, TTeamSides } from '.';
+
+/**
+ * Returns the starting side the winner of the knife round chose.
+ * `null` if the map has no knife round or the winner has not chosen a side yet.
+ */
+export const getKnifeWinnerSide = (matchMap: IMatchMap): TTeamSides | null => {
+	if (!matchMap.knifeForSide || !matchMap.knifeWinner) {
+		return null;
+	}
+	if (
+		matchMap.state !== 'IN_PROGRESS' &&
+		matchMap.state !== 'PAUSED' &&
+		matchMap.state !== 'FINISHED'
+	) {
+		return null;
+	}
+	return matchMap.knifeWinner === matchMap.startAsCtTeam ? 'CT' : 'T';
+};
 
 export const getCurrentTeamSideAndRoundSwitch = (matchMap: IMatchMap) => {
 	const roundsPlayed = matchMap.score.teamA + matchMap.score.teamB;

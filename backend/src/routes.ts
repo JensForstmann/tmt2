@@ -224,6 +224,31 @@ const models: TsoaRoute.Models = {
         "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["MAP"]},{"dataType":"enum","enums":["SIDE"]}],"validators":{}},
     },
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "TMapMode": {
+        "dataType": "refAlias",
+        "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["FIXED"]},{"dataType":"enum","enums":["PICK"]},{"dataType":"enum","enums":["RANDOM_PICK"]},{"dataType":"enum","enums":["AGREE"]},{"dataType":"enum","enums":["BAN"]},{"dataType":"enum","enums":["RANDOM_BAN"]}],"validators":{}},
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "TSideMode": {
+        "dataType": "refAlias",
+        "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["FIXED"]},{"dataType":"enum","enums":["PICK"]},{"dataType":"enum","enums":["RANDOM"]},{"dataType":"enum","enums":["KNIFE"]}],"validators":{}},
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "IElectionHistoryEntry": {
+        "dataType": "refObject",
+        "properties": {
+            "step": {"dataType":"double","required":true},
+            "mapMode": {"ref":"TMapMode","required":true},
+            "map": {"dataType":"string","required":true},
+            "mapTeam": {"dataType":"union","subSchemas":[{"ref":"TTeamAB"},{"dataType":"enum","enums":[null]}],"required":true},
+            "sideMode": {"dataType":"union","subSchemas":[{"ref":"TSideMode"},{"dataType":"enum","enums":[null]}],"required":true},
+            "sideTeam": {"dataType":"union","subSchemas":[{"ref":"TTeamAB"},{"dataType":"enum","enums":[null]}],"required":true},
+            "startAsCtTeam": {"dataType":"union","subSchemas":[{"ref":"TTeamAB"},{"dataType":"enum","enums":[null]}],"required":true},
+            "matchMapIndex": {"dataType":"union","subSchemas":[{"dataType":"double"},{"dataType":"enum","enums":[null]}],"required":true},
+        },
+        "additionalProperties": false,
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "IElection": {
         "dataType": "refObject",
         "properties": {
@@ -236,6 +261,7 @@ const models: TsoaRoute.Models = {
             "currentStepMap": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
             "currentAgree": {"dataType":"nestedObjectLiteral","nestedProperties":{"teamB":{"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},"teamA":{"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true}},"required":true},
             "currentRestart": {"dataType":"nestedObjectLiteral","nestedProperties":{"teamB":{"dataType":"boolean","required":true},"teamA":{"dataType":"boolean","required":true}},"required":true},
+            "history": {"dataType":"array","array":{"dataType":"refObject","ref":"IElectionHistoryEntry"},"required":true},
         },
         "additionalProperties": false,
     },
@@ -503,11 +529,6 @@ const models: TsoaRoute.Models = {
         "additionalProperties": false,
     },
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-    "TMapMode": {
-        "dataType": "refAlias",
-        "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["FIXED"]},{"dataType":"enum","enums":["PICK"]},{"dataType":"enum","enums":["RANDOM_PICK"]},{"dataType":"enum","enums":["AGREE"]},{"dataType":"enum","enums":["BAN"]},{"dataType":"enum","enums":["RANDOM_BAN"]}],"validators":{}},
-    },
-    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "ElectionMapStep": {
         "dataType": "refObject",
         "properties": {
@@ -520,11 +541,6 @@ const models: TsoaRoute.Models = {
             "pickerTeam": {"dataType":"union","subSchemas":[{"ref":"ITeam"},{"dataType":"enum","enums":[null]}],"required":true},
         },
         "additionalProperties": false,
-    },
-    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-    "TSideMode": {
-        "dataType": "refAlias",
-        "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["KNIFE"]},{"dataType":"enum","enums":["FIXED"]},{"dataType":"enum","enums":["PICK"]},{"dataType":"enum","enums":["RANDOM"]}],"validators":{}},
     },
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "ElectionSideStep": {

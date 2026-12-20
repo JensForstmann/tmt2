@@ -117,6 +117,15 @@ describe('election', () => {
 			}
 		});
 
+	const getHistory = () =>
+		match.data.election.history.map((entry) => {
+			const mapStep = `${entry.step} ${entry.mapMode} ${entry.map} by ${entry.mapTeam ?? '-'}`;
+			if (!entry.sideMode) {
+				return mapStep;
+			}
+			return `${mapStep}, ${entry.sideMode} side by ${entry.sideTeam ?? '-'}, CT: ${entry.startAsCtTeam ?? '-'}, map ${entry.matchMapIndex ?? '-'}`;
+		});
+
 	afterEach(async () => {
 		mock.restoreAll();
 		await match.stop();
@@ -141,6 +150,8 @@ describe('election', () => {
 
 		await match.command(bob, 'PICK', 'de_mirage');
 		assert.deepEqual(match.data.election.remainingMaps, ['de_ancient', 'de_dust2']);
+		// the side is not chosen yet
+		assert.deepEqual(getHistory(), ['0 BAN de_nuke by TEAM_A', '1 PICK de_mirage by TEAM_B']);
 		await match.command(alice, 'T');
 		await match.command(alice, 'PICK', 'de_dust2');
 		assert.equal(match.data.state, 'ELECTION');
@@ -162,6 +173,12 @@ describe('election', () => {
 			'RANDOM_PICK de_ancient by -',
 			'KNIFE side - by -, CT: -, T: -',
 			'END de_mirage de_dust2 de_ancient',
+		]);
+		assert.deepEqual(getHistory(), [
+			'0 BAN de_nuke by TEAM_A',
+			'1 PICK de_mirage by TEAM_B, PICK side by TEAM_A, CT: TEAM_B, map 0',
+			'2 PICK de_dust2 by TEAM_A, PICK side by TEAM_B, CT: TEAM_B, map 1',
+			'3 RANDOM_PICK de_ancient by -, KNIFE side by -, CT: -, map 2',
 		]);
 	});
 
@@ -211,6 +228,10 @@ describe('election', () => {
 			assert.deepEqual(getMaps(), []);
 			await match.command(bob, 'CT');
 			assert.deepEqual(getMaps(), ['de_dust2: TEAM_B starts as CT']);
+			assert.deepEqual(getHistory(), [
+				'0 BAN de_nuke by TEAM_B',
+				'1 PICK de_dust2 by TEAM_A, PICK side by TEAM_B, CT: TEAM_B, map 0',
+			]);
 		});
 
 		it('makes the team which starts to TEAM_Y if it is the turn of TEAM_Y', async () => {
@@ -236,6 +257,11 @@ describe('election', () => {
 
 			await match.command(alice, 'AGREE', 'de_mirage');
 			assert.deepEqual(getMaps(), ['de_mirage: knife']);
+			// both teams agreed: neither the event nor the history names a team
+			assert.equal(getElectionEvents()[0], 'AGREE de_mirage by -');
+			assert.deepEqual(getHistory(), [
+				'0 AGREE de_mirage by -, KNIFE side by -, CT: -, map 0',
+			]);
 		});
 
 		it('does not keep the wanted maps for the next step', async () => {
@@ -264,6 +290,10 @@ describe('election', () => {
 			await start(steps);
 			assert.deepEqual(getMaps(), ['de_dust2: TEAM_A starts as CT']);
 			assert.deepEqual(match.data.election.remainingMaps, ['de_mirage', 'de_nuke']);
+			assert.deepEqual(getHistory(), [
+				'0 RANDOM_BAN de_ancient by -',
+				'1 RANDOM_PICK de_dust2 by -, RANDOM side by -, CT: TEAM_A, map 0',
+			]);
 		});
 
 		it('uses the last map and TEAM_B as CT for the highest random number', async () => {
@@ -299,6 +329,10 @@ describe('election', () => {
 
 				const teams = ctTeam === 'TEAM_A' ? 'CT: Alpha, T: Beta' : 'CT: Beta, T: Alpha';
 				assert.equal(getElectionEvents()[2], `FIXED side - by -, ${teams}`);
+				assert.equal(
+					getHistory()[1],
+					`1 FIXED de_train by -, FIXED side by -, CT: ${ctTeam}, map 0`
+				);
 			});
 		});
 	});
@@ -376,6 +410,7 @@ describe('election', () => {
 			await start(steps);
 			await match.command(alice, 'PICK', 'de_nuke');
 			MatchService.save(match.data);
+			assert.equal(match.data.election.history.length, 1);
 
 			await match.command(alice, 'RESTART');
 			await match.command(alice, 'RESTART');
@@ -427,6 +462,35 @@ describe('election', () => {
 			const oldMatch = MatchService.getMatchFromDatabase(match.data.id);
 			assert.deepEqual(oldMatch?.electionSteps, invalidSteps);
 			assert.equal(oldMatch.election.state, 'NOT_STARTED');
+		});
+	});
+
+	describe('elections saved before the history was added', () => {
+		const steps: TSteps = [
+			{ map: { mode: 'PICK', who: 'TEAM_A' }, side: { mode: 'PICK', who: 'TEAM_B' } },
+		];
+
+		it('are loaded with an empty history', async () => {
+			await start(steps);
+			await match.command(alice, 'PICK', 'de_nuke');
+			// JSON.stringify drops undefined
+			const oldElection = { ...match.data.election, history: undefined };
+			db.prepare('UPDATE match SET election = ? WHERE id = ?').run(
+				JSON.stringify(oldElection),
+				match.data.id
+			);
+			const oldMatch = MatchService.getMatchFromDatabase(match.data.id);
+			assert.deepEqual(oldMatch?.election.history, []);
+			assert.equal(oldMatch.election.currentSubStep, 'SIDE');
+		});
+
+		it('can be finished without the entry of the current step', async () => {
+			await start(steps);
+			await match.command(alice, 'PICK', 'de_nuke');
+			match.data.election.history = [];
+			await match.command(bob, 'CT');
+			assert.deepEqual(getMaps(), ['de_nuke: TEAM_B starts as CT']);
+			assert.deepEqual(getHistory(), []);
 		});
 	});
 
