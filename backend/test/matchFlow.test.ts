@@ -341,6 +341,62 @@ describe('match flow', () => {
 		});
 	});
 
+	describe('restart of the current map', () => {
+		const kill = `${ALICE}<CT>" [0 0 0] killed ${BOB}<TERRORIST>" [0 0 0] with "awp"`;
+		const getAliceKills = () =>
+			match.matchMap.playerStats.find(
+				(stats) => stats.steamId64 === TEAMS.teamA.playerSteamIds64[0]
+			)?.kills;
+		const countKillRows = () =>
+			db
+				.prepare<[string], { count: number }>(
+					'SELECT COUNT(*) AS count FROM matchPlayerEventKill WHERE matchId = ? AND mapIndex = 0'
+				)
+				.get(match.data.id)?.count;
+
+		it('loads the map again and keeps the player stats until the first round starts', async () => {
+			await startLive();
+			await match.log(kill);
+			await match.endRound('CT', 1, 0);
+			await match.startRound(1, 0);
+			await match.log(kill);
+			assert.equal(getAliceKills(), 2);
+			assert.deepEqual(match.matchMap.score, { teamA: 1, teamB: 0 });
+
+			void match.updateMatchMap(0, { _restart: true });
+			// 15 seconds, but they start after a chat message
+			await match.tick(16_000);
+			assert.deepEqual(getSent('changelevel de_dust2'), ['changelevel de_dust2']);
+			assert.equal(match.matchMap.state, 'WARMUP');
+			assert.deepEqual(match.matchMap.score, { teamA: 0, teamB: 0 });
+			// kept: the map might have been restarted by mistake
+			assert.equal(getAliceKills(), 2);
+			assert.equal(countKillRows(), 2);
+
+			match.matchMap.state = 'IN_PROGRESS';
+			await match.startRound(0, 0);
+			assert.equal(getAliceKills(), 0);
+			assert.equal(countKillRows(), 0);
+		});
+
+		it('is only possible for the current map', async () => {
+			await startLive({ electionSteps: fixedMaps('de_dust2', 'de_nuke') });
+			await assert.rejects(match.updateMatchMap(1, { _restart: true }), { status: 409 });
+			await match.tick(16_000);
+			assert.equal(match.data.currentMap, 0);
+			assert.equal(match.matchMap.state, 'IN_PROGRESS');
+			assert.deepEqual(getSent('changelevel de_dust2', 'changelevel de_nuke'), []);
+		});
+
+		it('loads the map only once if it is renamed at the same time', async () => {
+			await startLive();
+			void match.updateMatchMap(0, { name: 'de_nuke', _restart: true });
+			await match.tick(32_000);
+			assert.deepEqual(getSent('changelevel de_nuke'), ['changelevel de_nuke']);
+			assert.equal(match.matchMap.state, 'WARMUP');
+		});
+	});
+
 	describe('map end', () => {
 		it('announces the winner and loads the next map', async () => {
 			await startLive({ electionSteps: fixedMaps('de_dust2', 'de_nuke', 'de_mirage') });

@@ -36,6 +36,11 @@ export const MatchMapCard: Component<{
 			currentMap: props.mapIndex,
 		}).catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 	};
+	const restartThisMap = () => {
+		patchMatchMap({
+			_restart: true,
+		}).catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
+	};
 	const changeMapName = () => {
 		const response = prompt(t('enter map name'), 'de_anubis');
 		if (response) {
@@ -80,6 +85,9 @@ export const MatchMapCard: Component<{
 		}
 		return getCurrentTeamSideAndRoundSwitch(props.map).currentCtTeamAB === team ? 'CT' : 'T';
 	};
+	const isCurrentMap = () => props.match.currentMap === props.mapIndex;
+	// loading a map during the election would end the election
+	const canLoadMap = () => props.match.state !== 'ELECTION';
 	const visiblePhaseTimer = () =>
 		props.match.isLive &&
 		props.match.currentMap === props.mapIndex &&
@@ -96,9 +104,11 @@ export const MatchMapCard: Component<{
 				entries={[
 					[t('change map name'), changeMapName],
 					[t('change map state'), changeMapState],
-					props.match.currentMap === props.mapIndex
-						? [t('load round backup'), openRoundBackup]
-						: [t('switch to this map'), mustConfirm(loadThisMap)],
+					isCurrentMap() && [t('load round backup'), openRoundBackup],
+					isCurrentMap() &&
+						canLoadMap() && [t('restart this map'), mustConfirm(restartThisMap)],
+					!isCurrentMap() &&
+						canLoadMap() && [t('switch to this map'), mustConfirm(loadThisMap)],
 					[t('switch team internals'), switchTeamInternals],
 				]}
 			/>

@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { mock } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
-import { IMatchCreateDto, IMatchUpdateDto, IPlayer, TTeamAB } from '../../common';
+import {
+	IMatchCreateDto,
+	IMatchMapUpdateDto,
+	IMatchUpdateDto,
+	IPlayer,
+	TTeamAB,
+} from '../../common';
 import * as commands from '../src/commands';
 import * as Election from '../src/election';
 import { getLatestEventsFromDatabase } from '../src/events';
@@ -236,6 +242,15 @@ export class TestMatch {
 
 	async update(dto: IMatchUpdateDto) {
 		await Match.update(this.match, dto);
+	}
+
+	async updateMatchMap(mapNumber: number, dto: IMatchMapUpdateDto) {
+		await MatchMap.update(
+			this.match,
+			getDefined(this.data.matchMaps[mapNumber]),
+			dto,
+			mapNumber
+		);
 	}
 
 	async restartElection() {

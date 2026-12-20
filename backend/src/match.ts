@@ -1444,6 +1444,27 @@ export const getMapEndDelayInSeconds = async (match: Match, fallback: number): P
 };
 
 export const update = async (match: Match, dto: IMatchUpdateDto) => {
+	// checked before anything is changed, so a rejected request changes nothing
+	/** null if the map is not switched */
+	const nextMapIndex =
+		typeof dto.currentMap === 'number' && dto.currentMap !== match.data.currentMap
+			? dto.currentMap
+			: null;
+	if (nextMapIndex !== null && !match.data.matchMaps[nextMapIndex]) {
+		throw new ValidateError(
+			{
+				currentMap: {
+					message: 'invalid number',
+				},
+			},
+			'invalid currentMap'
+		);
+	}
+	if (nextMapIndex !== null && match.data.state === 'ELECTION') {
+		// loading a map would end the election
+		throw new HttpError(409, 'The map cannot be switched during the election.');
+	}
+
 	if (dto.state) {
 		match.data.state = dto.state;
 	}
@@ -1522,21 +1543,11 @@ export const update = async (match: Match, dto: IMatchUpdateDto) => {
 		await ensureLogAddressIsRegistered(match);
 	}
 
-	if (typeof dto.currentMap === 'number' && dto.currentMap !== match.data.currentMap) {
-		const nextMap = match.data.matchMaps[dto.currentMap];
-		if (nextMap) {
-			match.data.currentMap = dto.currentMap;
-			await MatchMap.loadMap(match, nextMap, true);
-		} else {
-			throw new ValidateError(
-				{
-					currentMap: {
-						message: 'invalid number',
-					},
-				},
-				'invalid currentMap'
-			);
-		}
+	if (nextMapIndex !== null) {
+		// the index was checked at the start
+		const nextMap = getDefined(match.data.matchMaps[nextMapIndex]);
+		match.data.currentMap = nextMapIndex;
+		await MatchMap.loadMap(match, nextMap, true);
 	}
 
 	if (dto.rconCommands?.init) {

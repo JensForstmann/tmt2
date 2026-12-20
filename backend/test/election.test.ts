@@ -440,6 +440,59 @@ describe('election', () => {
 		});
 	});
 
+	describe('loading a map during the election', () => {
+		const steps: TSteps = [
+			{ map: { mode: 'PICK', who: 'TEAM_A' }, side: KNIFE },
+			{ map: { mode: 'PICK', who: 'TEAM_B' }, side: KNIFE },
+			{ map: { mode: 'PICK', who: 'TEAM_A' }, side: KNIFE },
+		];
+
+		/** Two maps are elected, the election waits for the third one. */
+		const startWithTwoMaps = async () => {
+			await start(steps);
+			await match.command(alice, 'PICK', 'de_nuke');
+			await match.command(bob, 'PICK', 'de_dust2');
+		};
+
+		/** The election is not ended and can still be finished. */
+		const assertElectionContinues = async () => {
+			await match.tick(16_000);
+			assert.equal(match.data.state, 'ELECTION');
+			assert.equal(match.data.currentMap, 0);
+			assert.ok(!match.rconCommands.some((command) => command.startsWith('changelevel')));
+			await match.command(alice, 'PICK', 'de_mirage');
+			assert.equal(match.data.election.state, 'FINISHED');
+		};
+
+		it('rejects a restart of the current map', async () => {
+			await startWithTwoMaps();
+			await assert.rejects(match.updateMatchMap(0, { _restart: true }), { status: 409 });
+			await assertElectionContinues();
+		});
+
+		it('rejects a switch to another map, but accepts the current one', async () => {
+			await startWithTwoMaps();
+			await assert.rejects(match.update({ currentMap: 1 }), { status: 409 });
+			await match.update({ currentMap: 0 });
+			await assertElectionContinues();
+		});
+
+		it('rejects a new name of the current map, but accepts the same name', async () => {
+			await startWithTwoMaps();
+			await assert.rejects(match.updateMatchMap(0, { name: 'de_train' }), { status: 409 });
+			await match.updateMatchMap(0, { name: 'de_nuke' });
+			assert.equal(match.data.matchMaps[0]?.name, 'de_nuke');
+			await assertElectionContinues();
+		});
+
+		it('allows a new name of another map', async () => {
+			await startWithTwoMaps();
+			await match.updateMatchMap(1, { name: 'de_train' });
+			assert.equal(match.data.matchMaps[1]?.name, 'de_train');
+			await assertElectionContinues();
+		});
+	});
+
 	describe('invalid election steps', () => {
 		const steps: TSteps = [{ map: { mode: 'AGREE' }, side: KNIFE }];
 		const invalidSteps: TSteps = [

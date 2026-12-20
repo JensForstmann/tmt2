@@ -195,6 +195,7 @@ export interface IMatchUpdateDto extends Partial<IMatchCreateDto> {
 	logSecret?: string | null;
 	/**
 	 * Change to this match map (0-based index).
+	 * Not possible during the election.
 	 */
 	currentMap?: number | null;
 

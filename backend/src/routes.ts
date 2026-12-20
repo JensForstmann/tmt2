@@ -649,6 +649,7 @@ const models: TsoaRoute.Models = {
             "phaseTimer": {"ref":"IPhaseTimer"},
             "_refreshOvertimeAndMaxRoundsSettings": {"dataType":"union","subSchemas":[{"dataType":"boolean"},{"dataType":"enum","enums":[null]}]},
             "_switchTeamInternals": {"dataType":"union","subSchemas":[{"dataType":"boolean"},{"dataType":"enum","enums":[null]}]},
+            "_restart": {"dataType":"union","subSchemas":[{"dataType":"boolean"},{"dataType":"enum","enums":[null]}]},
         },
         "additionalProperties": false,
     },

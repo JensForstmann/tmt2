@@ -223,6 +223,25 @@ describe('HTTP API', () => {
 			assert.equal(match.electionSteps.length, 1);
 		});
 
+		it('accepts a restart of a match map, but not during the election', async () => {
+			const { id } = await createMatch({
+				electionSteps: [
+					{ map: { mode: 'FIXED', fixed: 'de_dust2' }, side: { mode: 'KNIFE' } },
+					{ map: { mode: 'AGREE' }, side: { mode: 'KNIFE' } },
+				],
+			});
+			// the fixed map is elected two seconds after TMT is connected to the game server
+			await backend.tick(2000);
+			await waitFor(async () =>
+				(await getMatch(id)).matchMaps.length > 0 ? true : undefined
+			);
+			const status = await getStatus('PATCH', `/api/matches/${id}/matchMap/0`, {
+				_restart: true,
+			});
+			assert.equal(status, 409);
+			assert.equal((await getMatch(id)).state, 'ELECTION');
+		});
+
 		it('executes rcon commands', async () => {
 			const { id } = await createMatch();
 			gameServer.respond = (command) => `answer to ${command}`;

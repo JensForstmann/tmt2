@@ -18,6 +18,7 @@ import { db } from './database';
 import * as Events from './events';
 import { colors, formatMapName } from './gameServer';
 import { getDefined } from './getDefined';
+import { HttpError } from './httpError';
 import * as Match from './match';
 import * as MatchService from './matchService';
 import * as PlayerEvent from './playerEvent';
@@ -697,6 +698,22 @@ export const update = async (
 	dto: IMatchMapUpdateDto,
 	mapNumber: number
 ) => {
+	const isCurrentMap = match.data.currentMap === mapNumber;
+	/** a new name of the current map loads it */
+	const isRenameOfCurrentMap = !!dto.name && matchMap.name !== dto.name && isCurrentMap;
+
+	// checked before anything is changed, so a rejected request changes nothing
+	// (loading a map during the election would end the election)
+	if (dto._restart && match.data.state === 'ELECTION') {
+		throw new HttpError(409, 'A map cannot be restarted during the election.');
+	}
+	if (dto._restart && !isCurrentMap) {
+		throw new HttpError(409, 'Only the current map can be restarted.');
+	}
+	if (isRenameOfCurrentMap && match.data.state === 'ELECTION') {
+		throw new HttpError(409, 'The current map cannot be renamed during the election.');
+	}
+
 	if (dto.state && matchMap.state !== dto.state) {
 		matchMap.state = dto.state;
 		if (matchMap.state === 'PAUSED') {
@@ -708,7 +725,7 @@ export const update = async (
 
 	if (dto.name && matchMap.name !== dto.name) {
 		matchMap.name = dto.name;
-		if (match.data.currentMap === mapNumber) {
+		if (isRenameOfCurrentMap) {
 			await loadMap(match, matchMap, true);
 		}
 	}
@@ -736,6 +753,13 @@ export const update = async (
 			teamB: matchMap.score.teamA,
 		};
 		await Match.setTeamNames(match);
+	}
+
+	// the player stats are kept: they are replaced as soon as the first round starts
+	// skipped if the map was already loaded because of its new name
+	if (dto._restart && !isRenameOfCurrentMap) {
+		match.log(`Restart map ${matchMap.name}`);
+		await loadMap(match, matchMap, true);
 	}
 
 	MatchService.scheduleSave(match);

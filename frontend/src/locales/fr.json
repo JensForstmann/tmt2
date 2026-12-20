@@ -145,6 +145,7 @@
 	"change map state": "changer état de carte",
 	"load round backup": "charger sauvegarde de round",
 	"switch to this map": "passer à cette carte",
+	"restart this map": "redémarrer cette carte",
 	"switch team internals": "échanger propriétés d'équipes",
 	"Load Round Backup": "Charger Sauvegarde de Round",
 	"close": "fermer",

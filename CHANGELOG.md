@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Show the CSTV connection info (join link, connect command and delay) in the game server card on the match detail and game server page.
 - Show a summary of the election on the match detail page: who picked or banned which map, who chose which side, and who won the knife round and which side they chose.
 - Add `election.history` to the match data in the API: one entry per map step of the election with the team which picked or banned the map and the result of the side step. Matches created before this version have an empty history.
+- Add "restart this map" to the menu of the current map on the match detail page.
+- Add `_restart` to the HTTP endpoint which updates a match map: it loads the current map again and resets its score. Its player stats are replaced as soon as the first round starts.
 
 ### Changed
 
@@ -31,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fix match map being in wrong (`PAUSED`) state when ingame vote for tactical timeout (or the `.tac` command) is used together with TMT's `.pause` command.
+- Fix the election being ended by switching the map or renaming the current map during the election. During the election the HTTP endpoint which updates a match now responds with `409` if `currentMap` is changed, and the HTTP endpoint which updates a match map responds with `409` if the name of the current map is changed. The frontend no longer offers "switch to this map" then.
 
 ## [2.9.1] - 2024-10-08
 

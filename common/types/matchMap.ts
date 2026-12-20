@@ -100,4 +100,10 @@ export interface IMatchMapUpdateDto extends Partial<IMatchMap> {
 	_refreshOvertimeAndMaxRoundsSettings?: boolean | null;
 	/** switch team internals, i.e. swap team names (and internal score) */
 	_switchTeamInternals?: boolean | null;
+	/**
+	 * Restart this map: load it again from the warmup on and reset its score. Only possible for the
+	 * current map and not during the election. The player stats of the map are kept until the first
+	 * round starts.
+	 */
+	_restart?: boolean | null;
 }
