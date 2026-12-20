@@ -808,8 +808,8 @@ export const onPlayerLogLine = async (
 		return;
 	}
 
-	// money change 6500+300 = $6800 (tracked)
-	const moneyPattern = new RegExp(/^money change (\d+)(\+|-)(\d+) = \$(\d+) \(tracked\)/);
+	// money change 6500+300 = $6800
+	const moneyPattern = new RegExp(/^money change (\d+)(\+|-)(\d+) = \$(\d+)/);
 	const moneyMatch = moneyPattern.exec(remainingLine);
 	if (remainingLine.includes('money') && !moneyMatch) {
 		console.log('found "money" but got no regexp match:');

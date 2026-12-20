@@ -194,6 +194,11 @@ describe('player stats', () => {
 		assertStats(ALICE, { money: 1350 });
 	});
 
+	it('knows the start money of an overtime', async () => {
+		await match.log(`${ALICE} money change 14500-4500 = $10000`);
+		assertStats(ALICE, { money: 10000 });
+	});
+
 	it('knows the equipment', async () => {
 		await match.log(
 			`${ALICE} left buyzone with [ weapon_knife weapon_m4a1 kevlar(93) helmet defuser ]`
