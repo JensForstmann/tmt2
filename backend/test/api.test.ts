@@ -1,0 +1,387 @@
+import assert from 'node:assert/strict';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
+import { Event, IManagedGameServer, IMatch, IMatchCreateDto } from '../../common';
+import { removeColors } from '../src/gameServer';
+import { FakeRconServer } from './fakeRconServer';
+import { TestBackend, waitFor } from './testBackend';
+
+const RCON_PASSWORD = 'secret';
+const GLOBAL = `Bearer ${TestBackend.TOKEN}`;
+
+describe('HTTP API', () => {
+	let backend: TestBackend;
+	let gameServer: FakeRconServer;
+	let createdMatches: string[];
+
+	before(async () => {
+		backend = await TestBackend.start();
+	});
+
+	after(async () => {
+		await backend.stop();
+	});
+
+	beforeEach(async () => {
+		gameServer = await FakeRconServer.start(RCON_PASSWORD);
+		createdMatches = [];
+	});
+
+	afterEach(async () => {
+		for (const id of createdMatches) {
+			await backend.request('DELETE', `/api/matches/${id}`, { token: GLOBAL });
+		}
+		await gameServer.stop();
+	});
+
+	const getCreateDto = (dto: Partial<IMatchCreateDto> = {}): IMatchCreateDto => ({
+		mapPool: ['de_dust2', 'de_nuke'],
+		teamA: { name: 'Alpha' },
+		teamB: { name: 'Beta' },
+		electionSteps: [{ map: { mode: 'AGREE' }, side: { mode: 'KNIFE' } }],
+		gameServer: { ip: '127.0.0.1', port: gameServer.port, rconPassword: RCON_PASSWORD },
+		...dto,
+	});
+
+	/** Creates a match without a token (like everybody can do). */
+	const createMatch = async (dto?: Partial<IMatchCreateDto>) => {
+		const response = await backend.request('POST', '/api/matches', {
+			body: getCreateDto(dto),
+		});
+		assert.equal(response.status, 201);
+		const match = response.body as IMatch;
+		createdMatches.push(match.id);
+		return { ...match, location: response.location };
+	};
+
+	const get = async (path: string, token = GLOBAL) =>
+		(await backend.request('GET', path, { token })).body;
+	const getMatch = async (id: string, token?: string) =>
+		(await get(`/api/matches/${id}`, token)) as IMatch;
+	const getEvents = async (id: string, token?: string) =>
+		(await get(`/api/matches/${id}/events`, token)) as Event[];
+
+	const getStatus = async (method: string, path: string, body?: unknown, token = GLOBAL) =>
+		(await backend.request(method, path, { token, body })).status;
+
+	describe('login', () => {
+		it('accepts only a valid token', async () => {
+			const login = (token?: string) => backend.request('POST', '/api/login', { token });
+			assert.equal((await login(GLOBAL)).status, 204);
+			assert.equal((await login(TestBackend.TOKEN)).status, 204);
+			assert.equal((await login('Bearer wrong')).status, 401);
+			assert.equal((await login()).status, 401);
+		});
+
+		it('is needed for everything except creating a match', async () => {
+			const { id } = await createMatch();
+			const requests = [
+				['GET', '/api/matches'],
+				['GET', `/api/matches/${id}`],
+				['GET', `/api/matches/${id}/events`],
+				['PATCH', `/api/matches/${id}`],
+				['DELETE', `/api/matches/${id}`],
+				['PATCH', `/api/matches/${id}/revive`],
+				['POST', `/api/matches/${id}/server/rcon`],
+				['GET', '/api/gameservers'],
+				['POST', '/api/gameservers'],
+				['POST', '/api/presets'],
+				['GET', '/api/debug'],
+			] as const;
+			for (const [method, path] of requests) {
+				assert.equal((await backend.request(method, path)).status, 401, path);
+			}
+			assert.equal((await getMatch(id)).isLive, true);
+		});
+
+		it('allows access to a single match with its own token', async () => {
+			const match = await createMatch();
+			const otherServer = await FakeRconServer.start(RCON_PASSWORD);
+			try {
+				const other = await createMatch({
+					gameServer: {
+						ip: '127.0.0.1',
+						port: otherServer.port,
+						rconPassword: RCON_PASSWORD,
+					},
+				});
+				const token = `Bearer ${match.tmtSecret}`;
+				assert.equal((await getMatch(match.id, token)).id, match.id);
+				for (const path of ['', `/${other.id}`, `/${other.id}/events`]) {
+					assert.equal(
+						await getStatus('GET', `/api/matches${path}`, undefined, token),
+						401
+					);
+				}
+			} finally {
+				await otherServer.stop();
+			}
+		});
+
+		it('is not needed for the config', async () => {
+			const { body } = await backend.request('GET', '/api/config');
+			assert.deepEqual(body, { tmtLogAddress: backend.url });
+		});
+	});
+
+	describe('create', () => {
+		it('creates a match and connects to the game server', async () => {
+			const { id, location } = await createMatch({
+				passthrough: 'my-id',
+				rconCommands: { init: ['exec init'] },
+			});
+			assert.equal(location, `/api/matches/${id}`);
+			assert.ok(gameServer.commands.includes('exec init'));
+			const match = await getMatch(id);
+			assert.equal(match.state, 'ELECTION');
+			assert.equal(match.passthrough, 'my-id');
+			assert.equal(match.teamA.name, 'Alpha');
+			assert.equal(match.teamB.name, 'Beta');
+			assert.equal(match.isLive, true);
+		});
+
+		it('rejects an invalid match', async () => {
+			const create = (body: unknown) => getStatus('POST', '/api/matches', body);
+			assert.equal(await create({}), 400);
+			assert.equal(await create({ ...getCreateDto(), teamA: undefined }), 400);
+			assert.equal(await create(getCreateDto({ electionSteps: [] })), 400);
+			assert.equal(await create(getCreateDto({ tmtLogAddress: 'invalid' })), 400);
+			assert.deepEqual(gameServer.commands, []);
+		});
+
+		it('rejects a game server which is already in use', async () => {
+			const { id } = await createMatch();
+			const response = await backend.request('POST', '/api/matches', {
+				body: getCreateDto(),
+			});
+			assert.deepEqual(
+				[response.status, response.body],
+				[409, `game server already in use by ${id}`]
+			);
+		});
+	});
+
+	describe('read', () => {
+		it('filters the matches', async () => {
+			const { id } = await createMatch({ passthrough: 'filter-me' });
+			const hasMatch = async (query: string) => {
+				const matches = (await get(`/api/matches?${query}`)) as IMatch[];
+				return matches.some((match) => match.id === id);
+			};
+			assert.equal(await hasMatch(''), true);
+			assert.equal(await hasMatch('isLive=true&isStopped=false&state=ELECTION'), true);
+			assert.equal(await hasMatch('passthrough=other&passthrough=filter-me'), true);
+			assert.equal(await hasMatch('isLive=false'), false);
+			assert.equal(await hasMatch('isStopped=true'), false);
+			assert.equal(await hasMatch('state=FINISHED'), false);
+			assert.equal(await hasMatch('passthrough=other'), false);
+			assert.equal(await hasMatch('needsAttention=true'), false);
+		});
+
+		it('responds with 404 if the match does not exist', async () => {
+			const requests = [
+				['GET', ''],
+				['PATCH', '', {}],
+				['DELETE', ''],
+				['PATCH', '/revive'],
+				['PATCH', '/matchMap/0', {}],
+				['POST', '/server/rcon', ['status']],
+				['GET', '/server/round_backups'],
+			] as const;
+			for (const [method, path, body] of requests) {
+				const status = await getStatus(method, `/api/matches/unknown${path}`, body);
+				assert.equal(status, 404, `${method} ${path}`);
+			}
+		});
+	});
+
+	describe('change', () => {
+		it('updates the match', async () => {
+			const { id, tmtSecret } = await createMatch();
+			const status = await getStatus(
+				'PATCH',
+				`/api/matches/${id}`,
+				{ teamA: { name: 'Gamma' }, passthrough: 'changed' },
+				tmtSecret
+			);
+			assert.equal(status, 204);
+			const match = await getMatch(id);
+			assert.equal(match.teamA.name, 'Gamma');
+			assert.equal(match.teamB.name, 'Beta');
+			assert.equal(match.passthrough, 'changed');
+			assert.ok(gameServer.commands.includes('mp_teamname_1 "Gamma"'));
+		});
+
+		it('rejects invalid values', async () => {
+			const { id } = await createMatch();
+			const update = (body: unknown) => getStatus('PATCH', `/api/matches/${id}`, body);
+			assert.equal(await update({ state: 'INVALID' }), 400);
+			assert.equal(await update({ currentMap: 5 }), 400);
+			assert.equal(await update({ electionSteps: [] }), 400);
+			const match = await getMatch(id);
+			assert.equal(match.state, 'ELECTION');
+			assert.equal(match.electionSteps.length, 1);
+		});
+
+		it('executes rcon commands', async () => {
+			const { id } = await createMatch();
+			gameServer.respond = (command) => `answer to ${command}`;
+			const response = await backend.request('POST', `/api/matches/${id}/server/rcon`, {
+				token: GLOBAL,
+				body: ['status', 'mp_maxrounds'],
+			});
+			assert.deepEqual(response.body, ['answer to status', 'answer to mp_maxrounds']);
+		});
+	});
+
+	describe('stop', () => {
+		it('stops the match and starts it again', async () => {
+			const { id } = await createMatch({ rconCommands: { end: ['exec end'] } });
+			const path = `/api/matches/${id}`;
+			assert.equal(await getStatus('PATCH', `${path}/revive`), 409);
+
+			assert.equal(await getStatus('DELETE', path), 204);
+			await gameServer.waitForDisconnect();
+			assert.equal(
+				removeColors(gameServer.commands.at(-1) ?? ''),
+				'say [TMT] TMT IS OFFLINE'
+			);
+			assert.ok(gameServer.commands.includes('exec end'));
+			const stopped = await getMatch(id);
+			assert.equal(stopped.isStopped, true);
+			assert.equal(stopped.isLive, false);
+			assert.equal(await getStatus('PATCH', path, { passthrough: 'changed' }), 409);
+
+			assert.equal(await getStatus('PATCH', `${path}/revive`), 204);
+			const revived = await getMatch(id);
+			assert.equal(revived.isStopped, false);
+			assert.equal(revived.isLive, true);
+			assert.equal(revived.teamA.name, 'Alpha');
+		});
+	});
+
+	describe('managed game server', () => {
+		const getPath = () => `/api/gameservers/127.0.0.1/${gameServer.port}`;
+
+		// not in beforeEach(): node:test skips the clean up if it fails
+		const addGameServer = async () => {
+			const body = { ip: '127.0.0.1', port: gameServer.port, rconPassword: RCON_PASSWORD };
+			assert.equal(await getStatus('POST', '/api/gameservers', body), 200);
+		};
+
+		afterEach(async () => {
+			await backend.request('DELETE', getPath(), { token: GLOBAL });
+		});
+
+		const getGameServers = async () => (await get('/api/gameservers')) as IManagedGameServer[];
+
+		it('is used for a match until it is stopped', async () => {
+			await addGameServer();
+			const { id } = await createMatch({ gameServer: null });
+			assert.deepEqual(await getGameServers(), [
+				{
+					ip: '127.0.0.1',
+					port: gameServer.port,
+					rconPassword: RCON_PASSWORD,
+					canBeUsed: true,
+					usedBy: id,
+				},
+			]);
+			// there is no other one
+			const response = await backend.request('POST', '/api/matches', {
+				body: getCreateDto({ gameServer: null }),
+			});
+			assert.deepEqual(
+				[response.status, response.body],
+				[409, 'no free game server available']
+			);
+
+			assert.equal(await getStatus('DELETE', `/api/matches/${id}`), 204);
+			assert.equal((await getGameServers())[0]?.usedBy, null);
+
+			assert.equal(await getStatus('DELETE', getPath()), 204);
+			assert.deepEqual(await getGameServers(), []);
+		});
+
+		it('is not used if it is disabled', async () => {
+			await addGameServer();
+			const body = { ip: '127.0.0.1', port: gameServer.port, canBeUsed: false };
+			assert.equal(await getStatus('PATCH', getPath(), { ...body, port: 1 }), 400);
+			assert.equal(await getStatus('PATCH', getPath(), body), 200);
+			assert.equal((await getGameServers())[0]?.canBeUsed, false);
+			const dto = getCreateDto({ gameServer: null });
+			assert.equal(await getStatus('POST', '/api/matches', dto), 409);
+		});
+
+		it('does not reveal its rcon password', async () => {
+			await addGameServer();
+			const { id, tmtSecret } = await createMatch({ gameServer: null });
+			assert.equal((await getMatch(id, tmtSecret)).gameServer.rconPassword, '');
+			assert.equal((await getMatch(id)).gameServer.rconPassword, RCON_PASSWORD);
+
+			const events = await getEvents(id, tmtSecret);
+			assert.ok(events.length > 0);
+			assert.ok(!JSON.stringify(events).includes(RCON_PASSWORD));
+
+			// also not with the help of the game server
+			const rcon = `/api/matches/${id}/server/rcon`;
+			assert.equal(await getStatus('POST', rcon, ['rcon_password'], tmtSecret), 403);
+			const update = { rconCommands: { end: ['RCON_PASSWORD new'] } };
+			assert.equal(await getStatus('PATCH', `/api/matches/${id}`, update, tmtSecret), 403);
+			assert.ok(!gameServer.commands.includes('rcon_password'));
+		});
+	});
+
+	describe('log of the game server', () => {
+		const say = (message: string) =>
+			`01/01/2026 - 00:00:00.000 - "Alice<2><[U:1:12345]><CT>" say "${message}"\n`;
+
+		/** The address the game server was told to send its log to. */
+		const getLogAddress = () => {
+			const command = gameServer.commands.find((c) => c.startsWith('logaddress_add_http'));
+			return command?.split('"')[1] ?? '';
+		};
+
+		const sendLog = async (address: string, body: string) =>
+			(await backend.request('POST', address, { body })).status;
+
+		it('is processed', async () => {
+			const { id } = await createMatch();
+			const address = getLogAddress();
+			assert.ok(address.startsWith(`${backend.url}/api/matches/${id}/server/log/`));
+			// ignored for two seconds, because the game server sends a lot of old lines first
+			await backend.tick(1000);
+			assert.equal(await sendLog(address, say('too early')), 200);
+			assert.equal((await getMatch(id)).parseIncomingLogs, false);
+			await backend.tick(1000);
+			assert.equal((await getMatch(id)).parseIncomingLogs, true);
+
+			assert.equal(await sendLog(address, say('hello') + say('.version')), 200);
+			const answer = await waitFor(() =>
+				gameServer.commands.find((command) => command.includes('TMT: version'))
+			);
+			assert.ok(answer.startsWith('say '));
+
+			const events = await getEvents(id);
+			assert.deepEqual(
+				events.flatMap((event) => (event.type === 'CHAT' ? event.message : [])),
+				['hello', '.version']
+			);
+			const { players } = await getMatch(id);
+			assert.deepEqual(
+				players.map((player) => [player.name, player.steamId64]),
+				[['Alice', '76561197960278073']]
+			);
+		});
+
+		it('is rejected with a wrong secret or if the match is stopped', async () => {
+			const { id } = await createMatch();
+			const address = getLogAddress();
+			// 410 tells the game server to stop sending
+			assert.equal(await sendLog(`/api/matches/${id}/server/log/wrong`, say('hi')), 410);
+			assert.equal(await sendLog('/api/matches/unknown/server/log/wrong', say('hi')), 410);
+			assert.equal(await sendLog(address, say('hi')), 200);
+			assert.equal(await getStatus('DELETE', `/api/matches/${id}`), 204);
+			assert.equal(await sendLog(address, say('hi')), 410);
+		});
+	});
+});
