@@ -783,9 +783,10 @@ export const CreateUpdateMatch: Component<
 								}
 								onInput={(e) => {
 									const newWebhookHeaders: IMatchCreateDto['webhookHeaders'] = {};
-									const lines = e.currentTarget.value.split('\n');
-									for (let i = 0; i < lines.length; i++) {
-										const line = lines[i].trim();
+									const lines = e.currentTarget.value
+										.split('\n')
+										.map((line) => line.trim());
+									for (const line of lines) {
 										if (line === '') {
 											continue;
 										}

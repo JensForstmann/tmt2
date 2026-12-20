@@ -71,7 +71,6 @@ export default defineConfig(
 			'@typescript-eslint/no-invalid-void-type': 'off',
 			'@typescript-eslint/no-unnecessary-type-parameters': 'off',
 			'@typescript-eslint/prefer-find': 'off',
-			'@typescript-eslint/prefer-for-of': 'off',
 		},
 	},
 	// must be last: turns off rules that conflict with prettier
