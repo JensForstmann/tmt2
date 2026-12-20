@@ -35,6 +35,10 @@ jobs:
         working-directory: backend
         run: npx tsc --noEmit
 
+      - name: Type check (backend tests)
+        working-directory: backend
+        run: npx tsc -p test
+
       - name: Type check (frontend)
         working-directory: frontend
         run: npx tsc --noEmit
@@ -42,7 +46,12 @@ jobs:
       - name: Lint (eslint)
         run: npm run lint
 
+      - name: Test (backend)
+        working-directory: backend
+        run: npm run test:coverage
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Set up Docker Buildx

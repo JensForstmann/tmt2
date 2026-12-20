@@ -28,7 +28,11 @@ export default defineConfig(
 		languageOptions: {
 			parserOptions: {
 				// common/ is part of both projects, the first one (backend) is used for it
-				project: ['./backend/tsconfig.json', './frontend/tsconfig.json'],
+				project: [
+					'./backend/tsconfig.json',
+					'./backend/test/tsconfig.json',
+					'./frontend/tsconfig.json',
+				],
 				tsconfigRootDir: import.meta.dirname,
 			},
 		},
@@ -50,6 +54,20 @@ export default defineConfig(
 					allowNullish: false,
 					allowNumber: true,
 					allowRegExp: false,
+				},
+			],
+		},
+	},
+	{
+		files: ['backend/test/**/*.ts'],
+		rules: {
+			// the test runner itself waits for the promises returned by describe() and it()
+			'@typescript-eslint/no-floating-promises': [
+				'error',
+				{
+					allowForKnownSafeCalls: [
+						{ from: 'package', name: ['describe', 'it'], package: 'node:test' },
+					],
 				},
 			],
 		},

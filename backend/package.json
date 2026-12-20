@@ -8,7 +8,9 @@
 	"scripts": {
 		"build": "rm -rf dist && tsoa spec-and-routes && tsc",
 		"dev": "NODE_ENV=development nodemon -L",
-		"start": "node ./dist/backend/src/index.js"
+		"start": "node ./dist/backend/src/index.js",
+		"test": "node --import tsx --test \"test/**/*.test.ts\"",
+		"test:coverage": "node --import tsx --experimental-test-coverage --test-coverage-exclude=\"test/**\" --test \"test/**/*.test.ts\""
 	},
 	"dependencies": {
 		"@tsoa/runtime": "^6.6.0",

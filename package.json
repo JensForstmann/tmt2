@@ -15,7 +15,8 @@
 		"dev": "npm run dev -w backend & npm run dev -w frontend",
 		"clean": "prettier '!**/*md' '!backend/src/routes.ts' '!backend/swagger.json' . --write",
 		"prettier-check": "prettier '!**/*md' '!backend/src/routes.ts' '!backend/swagger.json' . --check",
-		"lint": "eslint . --max-warnings 0"
+		"lint": "eslint . --max-warnings 0",
+		"test": "npm run test -w backend"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
