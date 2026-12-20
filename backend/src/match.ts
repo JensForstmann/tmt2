@@ -1390,7 +1390,8 @@ export const onElectionFinished = async (match: Match) => {
 	match.log(`Election finished, result: ${result}`);
 	Events.onElectionEnd(match);
 	match.data.state = 'MATCH_MAP';
-	MatchService.scheduleSave(match);
+	// save right away: player events can only be saved if their map is in the database
+	MatchService.save(match.data);
 	const currentMatchMap = getCurrentMatchMap(match);
 	if (currentMatchMap) {
 		await MatchMap.loadMap(match, currentMatchMap);

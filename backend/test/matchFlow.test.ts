@@ -135,6 +135,13 @@ describe('match flow', () => {
 			assert.ok(match.chat.includes('PLAYER Carol NOT ASSIGNED!'));
 		});
 
+		it('knows the players right after the election', async () => {
+			match = await TestMatch.createElection({ ...TEAMS, electionSteps: KNIFE_STEPS });
+			assert.equal(match.data.state, 'MATCH_MAP');
+			await match.log('"Carol<4><[U:1:12347]>" switched from team <Unassigned> to <CT>');
+			assert.equal(match.matchMap.playerStats.length, 1);
+		});
+
 		it('reads the number of rounds from the game server', async () => {
 			await startWarmup();
 			match.setConfigVar('mp_maxrounds', '16');
@@ -576,7 +583,6 @@ describe('match flow', () => {
 			assert.deepEqual(match.data.players, []);
 
 			// and again the next time
-			MatchService.save(match.data); // otherwise done every few seconds
 			await match.log(...leave(ALICE));
 			await match.tick(20_000);
 			assert.equal(getRestarts(), 2);

@@ -82,9 +82,9 @@ export class TestMatch {
 		return testMatch;
 	}
 
-	/** Creates a match which is in the warmup of de_dust2. Alpha starts as CT. */
-	static async createWarmup(dto: Partial<IMatchCreateDto> = {}) {
-		const testMatch = await TestMatch.create({
+	/** Creates a match whose election is just finished, the map change to de_dust2 is pending. */
+	static async createElection(dto: Partial<IMatchCreateDto> = {}) {
+		return await TestMatch.create({
 			mapPool: ['de_dust2'],
 			electionSteps: [
 				{
@@ -94,6 +94,11 @@ export class TestMatch {
 			],
 			...dto,
 		});
+	}
+
+	/** Creates a match which is in the warmup of de_dust2. Alpha starts as CT. */
+	static async createWarmup(dto: Partial<IMatchCreateDto> = {}) {
+		const testMatch = await TestMatch.createElection(dto);
 		await testMatch.tick(15_000); // map change
 		return testMatch;
 	}
@@ -102,8 +107,6 @@ export class TestMatch {
 	static async createLive(dto: Partial<IMatchCreateDto> = {}) {
 		const testMatch = await TestMatch.createWarmup(dto);
 		testMatch.matchMap.state = 'IN_PROGRESS';
-		// player events can only be saved if the map is in the database
-		MatchService.save(testMatch.data);
 		await testMatch.startRound(0, 0);
 		return testMatch;
 	}
