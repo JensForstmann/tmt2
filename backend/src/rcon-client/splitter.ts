@@ -15,11 +15,11 @@ export function createSplitter() {
 		while (offset + 4 < buffer.length) {
 			const length = buffer.readInt32LE(offset);
 			if (offset + 4 + length > buffer.length) break;
-			transform.push(buffer.slice(offset, offset + 4 + length));
+			transform.push(buffer.subarray(offset, offset + 4 + length));
 			offset += 4 + length;
 		}
 
-		buffer = buffer.slice(offset);
+		buffer = buffer.subarray(offset);
 		callback();
 	};
 

@@ -21,6 +21,7 @@ export const copyToClipboard = async (textToCopy: string, node?: HTMLElement) =>
 		textArea.select();
 
 		try {
+			// eslint-disable-next-line @typescript-eslint/no-deprecated -- no alternative without a secure context (plain http)
 			document.execCommand('copy');
 		} catch (error) {
 			console.error(error);

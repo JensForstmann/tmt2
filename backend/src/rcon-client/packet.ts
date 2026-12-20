@@ -19,7 +19,7 @@ export function decodePacket(buffer: Buffer): Packet {
 	const length = buffer.readInt32LE(0);
 	const id = buffer.readInt32LE(4);
 	const type = buffer.readInt32LE(8);
-	const payload = buffer.slice(12, length + 2);
+	const payload = buffer.subarray(12, length + 2);
 
 	return {
 		id,
