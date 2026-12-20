@@ -4,7 +4,7 @@ import en from '../locales/en.json';
 import fr from '../locales/fr.json';
 
 export const t = (key: string) => {
-	const l = getCurrentLocale() as Record<string, string>;
+	const l: Record<string, string | undefined> = getCurrentLocale();
 	const value = l[key];
 	if (!value) {
 		console.debug(`No entry for "${key}" in locale "${currentLocale()}"`);
@@ -17,7 +17,7 @@ type Locale = 'de' | 'en' | 'fr';
 const locales: Locale[] = ['de', 'en', 'fr'];
 
 const fromBrowserLanguage = (): Locale => {
-	const nl = navigator.language?.substring(0, 2) as Locale;
+	const nl = navigator.language.substring(0, 2) as Locale;
 	if (locales.includes(nl)) {
 		return nl;
 	}
@@ -25,7 +25,7 @@ const fromBrowserLanguage = (): Locale => {
 };
 
 const [currentLocale, setCurrentLocale] = createSignal<Locale>(
-	(localStorage.getItem('locale') as Locale) ?? fromBrowserLanguage()
+	(localStorage.getItem('locale') as Locale | null) ?? fromBrowserLanguage()
 );
 export { currentLocale };
 

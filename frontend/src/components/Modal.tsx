@@ -12,9 +12,7 @@ export const Modal: Component<
 			<div class={(local.class ?? '') + ' modal-box'}>
 				<button
 					class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-					onClick={(e) =>
-						(e.target.parentElement?.parentElement as HTMLDialogElement)?.close()
-					}
+					onClick={(e) => e.currentTarget.closest('dialog')?.close()}
 				>
 					✕
 				</button>

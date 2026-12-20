@@ -312,7 +312,7 @@ const ensureTeamXY = (match: Match.Match, who: TWho, teamAB: TTeamAB) => {
 };
 
 /**
- * returns undefined if both teams are valid
+ * returns null if both teams are valid
  */
 const getValidTeamAB = (match: Match.Match, who: TWho): TTeamAB | null => {
 	switch (who) {
@@ -329,7 +329,7 @@ const getValidTeamAB = (match: Match.Match, who: TWho): TTeamAB | null => {
 
 const isValidTeam = (match: Match.Match, who: TWho, teamAB: TTeamAB) => {
 	const validTeam = getValidTeamAB(match, who);
-	return validTeam === teamAB || validTeam === undefined;
+	return validTeam === teamAB || validTeam === null;
 };
 
 const onAgreeCommand: commands.CommandHandler = async (e) => {

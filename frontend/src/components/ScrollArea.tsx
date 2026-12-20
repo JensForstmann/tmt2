@@ -7,9 +7,7 @@ export const ScrollArea: Component<{
 }> = (props) => {
 	let ref!: HTMLDivElement;
 	onMount(() => {
-		if (ref) {
-			autoAnimate(ref);
-		}
+		autoAnimate(ref);
 	});
 	return (
 		<div class="h-80 overflow-y-auto text-left" ref={ref}>

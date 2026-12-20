@@ -837,7 +837,7 @@ export const onPlayerLogLine = async (
 		const items = getDefined(leftBuyzoneMatch[1]).trim().split(' ');
 		let armorUpdated = false;
 		const newItems: string[] = [];
-		items.forEach((item) => {
+		for (const item of items) {
 			const kevlarMatch = /kevlar\((\d+)\)/.exec(item);
 			if (kevlarMatch) {
 				playerStats.armor = parseInt(getDefined(kevlarMatch[1]));
@@ -845,7 +845,7 @@ export const onPlayerLogLine = async (
 			} else {
 				newItems.push(item.toUpperCase());
 			}
-		});
+		}
 		playerStats.items = newItems;
 		if (!armorUpdated) {
 			playerStats.armor = 0;

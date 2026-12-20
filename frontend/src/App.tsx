@@ -122,7 +122,7 @@ const [errorMessage, setErrorMessage] = createSignal('');
 export { setErrorMessage as setGlobalErrorMessage };
 
 const onConnect = () => {
-	if (!globalStore || !globalStore.matches || globalStore.matches.length === 0) {
+	if (!globalStore.matches || globalStore.matches.length === 0) {
 		return;
 	}
 

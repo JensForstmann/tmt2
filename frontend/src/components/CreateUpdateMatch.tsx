@@ -216,14 +216,7 @@ export const getSimpleElectionSteps = (mode: 'BO1' | 'BO3', mapPool: string[]): 
 	const electionSteps: IElectionStep[] = [];
 	const mapPoolCount = mapPool.length;
 	let currentTeam: TTeamAB = 'TEAM_A';
-	let mapCount = 0;
-
-	if (mode === 'BO1') {
-		mapCount = 1;
-	} else if (mode === 'BO3') {
-		mapCount = 3;
-	}
-
+	const mapCount = mode === 'BO1' ? 1 : 3;
 	const banCount = mapPoolCount - mapCount;
 
 	if (banCount < 0) {
@@ -271,7 +264,7 @@ export const CreateUpdateMatch: Component<
 				match: IMatch;
 		  }
 	) & {
-		callback: (data: IMatchUpdateDto & IMatchCreateDto) => Promise<void>;
+		callback: (data: IMatchUpdateDto) => Promise<void>;
 		getFinalDto?: (data: IMatchUpdateDto & IMatchCreateDto) => string;
 	}
 > = (props) => {
@@ -805,7 +798,7 @@ export const CreateUpdateMatch: Component<
 										}
 										const key = line.substring(0, colonIndex).trim();
 										const value = line.substring(colonIndex + 1).trimStart();
-										if (newWebhookHeaders[key] !== undefined) {
+										if (Object.hasOwn(newWebhookHeaders, key)) {
 											setWebhookHeadersErrorMessage(
 												'Multiple headers with the same key are not possible.'
 											);
@@ -996,9 +989,9 @@ export const CreateUpdateMatch: Component<
 				<button
 					class="btn btn-primary"
 					onClick={() => {
-						let dtoFromJson: IMatchUpdateDto & IMatchCreateDto;
+						let dtoFromJson: IMatchUpdateDto;
 						try {
-							dtoFromJson = JSON.parse(json()) as IMatchUpdateDto & IMatchCreateDto;
+							dtoFromJson = JSON.parse(json()) as IMatchUpdateDto;
 						} catch {
 							setErrorMessage(t('JSON parse error: Invalid JSON'));
 							return;

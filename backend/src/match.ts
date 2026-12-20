@@ -241,17 +241,15 @@ const onRconConnectionEnd = async (match: Match, addr: string) => {
 	match.data.players.forEach((player) => (player.online = false)); // assume server restart or server change
 	MatchService.scheduleSave(match);
 
-	while (true) {
+	await sleep(10000);
+	while (!match.data.isStopped) {
 		try {
-			await sleep(10000);
-			if (match.data.isStopped) {
-				return;
-			}
 			await connectToGameServer(match);
 			return;
 		} catch (err) {
 			match.log(`Reconnect rcon failed ${addr}: ${String(err)}`);
 		}
+		await sleep(10000);
 	}
 };
 
@@ -408,15 +406,20 @@ const periodicJob = async (match: Match) => {
 
 	await getServerData(match);
 
-	if (match.data.state === 'ELECTION') {
-		await Election.periodicJob(match);
-	} else if (match.data.state === 'MATCH_MAP') {
-		const matchMap = getCurrentMatchMap(match);
-		if (matchMap) {
-			await MatchMap.periodicJob(match, matchMap);
+	switch (match.data.state) {
+		case 'ELECTION':
+			await Election.periodicJob(match);
+			break;
+		case 'MATCH_MAP': {
+			const matchMap = getCurrentMatchMap(match);
+			if (matchMap) {
+				await MatchMap.periodicJob(match, matchMap);
+			}
+			break;
 		}
-	} else if (match.data.state === 'FINISHED') {
-		await say(match, 'MATCH IS FINISHED');
+		case 'FINISHED':
+			await say(match, 'MATCH IS FINISHED');
+			break;
 	}
 };
 

@@ -18,7 +18,7 @@ const startingMatches = new Set<string>();
 
 const matchesToSave = new Set<string>();
 
-let timeout: NodeJS.Timeout;
+let timeout: NodeJS.Timeout | undefined;
 
 export const setup = async () => {
 	const matchesFromStorage = getAllMatchesFromDatabase();

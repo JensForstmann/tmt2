@@ -5,9 +5,10 @@
  * @param node Set this to a HTML Element. Needed if copy button is in a modal.
  */
 export const copyToClipboard = async (textToCopy: string, node?: HTMLElement) => {
-	// Navigator clipboard api needs a secure context (https)
-	if (navigator.clipboard && window.isSecureContext) {
-		await navigator.clipboard.writeText(textToCopy);
+	// Navigator clipboard api needs a secure context (https), it is undefined otherwise
+	const clipboard = navigator.clipboard as Clipboard | undefined;
+	if (clipboard && window.isSecureContext) {
+		await clipboard.writeText(textToCopy);
 	} else {
 		// Use the 'out of viewport hidden text area' trick
 		const textArea = document.createElement('textarea');

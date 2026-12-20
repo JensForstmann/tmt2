@@ -8,8 +8,8 @@ export const getSteamID64 = (steamId: string) => {
 };
 
 export const getForcedTeam = (match: Match.Match, steamId64: string): TTeamAB | null => {
-	const isTeamA = match.data.teamA.playerSteamIds64?.includes(steamId64);
-	const isTeamB = match.data.teamB.playerSteamIds64?.includes(steamId64);
+	const isTeamA = match.data.teamA.playerSteamIds64.includes(steamId64);
+	const isTeamB = match.data.teamB.playerSteamIds64.includes(steamId64);
 	if (isTeamA === isTeamB) {
 		// either: configured for no teams
 		// or: configured for both teams

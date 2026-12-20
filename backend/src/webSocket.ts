@@ -89,14 +89,18 @@ const onMessage = (webSocket: WebSocket, data: WebSocket.RawData) => {
 		}
 		const request = msg.payload.request;
 
-		if (request === 'AUTH') {
-			auth(c, msg, msg.payload);
-		} else if (request === 'GET_MATCHES') {
-			getMatches(c, msg, msg.payload);
-		} else if (request === 'GET_EVENTS') {
-			getEvents(c, msg, msg.payload);
-		} else {
-			console.warn(`WebSocket request ${String(request)} not implemented`);
+		switch (request) {
+			case 'AUTH':
+				auth(c, msg, msg.payload);
+				break;
+			case 'GET_MATCHES':
+				getMatches(c, msg, msg.payload);
+				break;
+			case 'GET_EVENTS':
+				getEvents(c, msg, msg.payload);
+				break;
+			default:
+				console.warn(`WebSocket request ${String(request)} not implemented`);
 		}
 	} catch (err) {
 		if (err instanceof FatalError || msg?.msgId === undefined || !c) {

@@ -75,7 +75,7 @@ export const MatchEditPage: Component = () => {
 		`/matches/${params.id}` +
 		(typeof searchParams.secret === 'string' ? `?secret=${searchParams.secret}` : '');
 
-	const submit = async (dto: IMatchUpdateDto & IMatchCreateDto) => {
+	const submit = async (dto: IMatchUpdateDto) => {
 		await fetcher('PATCH', `/api/matches/${params.id}`, dto);
 		navigate(matchLink());
 	};
