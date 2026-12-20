@@ -1,0 +1,97 @@
+import { EventEmitter, once } from 'node:events';
+import { AddressInfo, createServer, Socket } from 'node:net';
+import { decodePacket, encodePacket, PacketType } from '../src/rcon-client/packet';
+import { createSplitter } from '../src/rcon-client/splitter';
+
+/** A minimal RCON server to test without a real game server. */
+export class FakeRconServer {
+	/** All commands received so far (without the login). */
+	readonly commands: string[] = [];
+
+	/** Creates the response for a command. With null the server doesn't answer. */
+	respond: (command: string) => string | null | Promise<string> = (command) =>
+		`response to ${command}`;
+
+	/** Set to false to not answer login attempts. */
+	answerLogin = true;
+
+	private readonly events = new EventEmitter();
+	private readonly sockets = new Set<Socket>();
+	private readonly server = createServer((socket) => {
+		this.handleConnection(socket);
+	});
+
+	private constructor(private readonly password: string) {}
+
+	static async start(password: string) {
+		const fakeServer = new FakeRconServer(password);
+		fakeServer.server.listen(0, '127.0.0.1');
+		await once(fakeServer.server, 'listening');
+		return fakeServer;
+	}
+
+	get port() {
+		return (this.server.address() as AddressInfo).port;
+	}
+
+	/** Waits until the server has received this number of commands in total. */
+	async waitForCommands(count: number) {
+		while (this.commands.length < count) {
+			await once(this.events, 'command');
+		}
+	}
+
+	/** Waits until the server receives the next login attempt. */
+	async waitForLogin() {
+		await once(this.events, 'login');
+	}
+
+	/** Closes all connections, but still accepts new ones. */
+	disconnectClients() {
+		this.sockets.forEach((socket) => socket.destroy());
+	}
+
+	async stop() {
+		const closed = once(this.server, 'close');
+		this.server.close();
+		this.disconnectClients();
+		await closed;
+	}
+
+	private handleConnection(socket: Socket) {
+		this.sockets.add(socket);
+		socket.on('close', () => this.sockets.delete(socket));
+		// the client may close the connection at any time
+		socket.on('error', () => socket.destroy());
+
+		const send = (id: number, type: PacketType, text: string) => {
+			if (socket.writable) {
+				socket.write(encodePacket({ id, type, payload: Buffer.from(text) }));
+			}
+		};
+
+		const handleCommand = async (id: number, command: string) => {
+			const response = this.respond(command);
+			this.commands.push(command);
+			this.events.emit('command');
+			if (response !== null) {
+				send(id, PacketType.CommandResponse, await response);
+			}
+		};
+
+		socket.pipe(createSplitter()).on('data', (data: Buffer) => {
+			const { id, type, payload } = decodePacket(data);
+			const text = payload.toString();
+			if (type !== PacketType.Auth) {
+				void handleCommand(id, text);
+				return;
+			}
+			this.events.emit('login');
+			if (this.answerLogin) {
+				// game servers send an empty response before the actual result of the login
+				send(id, PacketType.CommandResponse, '');
+				send(text === this.password ? id : -1, PacketType.AuthResponse, '');
+			}
+		});
+	}
+}
