@@ -61,6 +61,8 @@ export interface Match {
 	roundBackupLoaded: boolean;
 	/** Team which took a tactical timeout that will start at the next freeze time. */
 	pendingTimeout: TTeamAB | null;
+	/** Loop mode: the match is about to start again. */
+	isRestarting: boolean;
 }
 
 export class GameServerInUseError extends HttpError {
@@ -98,6 +100,7 @@ export const createFromData = async (data: IMatch, logMessage?: string) => {
 		freezePeriodStarted: false,
 		roundBackupLoaded: false,
 		pendingTimeout: null,
+		isRestarting: false,
 	};
 	match.data = addChangeListener(data, createOnDataChangeHandler(match));
 	MatchService.save(data);
@@ -1013,7 +1016,7 @@ const onPlayerLogLine = async (
 			const players = await GameServer.getPlayers(match);
 			// null = rcon failed, it is unknown if the server is empty
 			if (players?.length === 0) {
-				await loopMatch(match);
+				loopMatch(match);
 			}
 		}
 		return;
@@ -1348,7 +1351,7 @@ const onMatchEnd = async (match: Match) => {
 		}
 
 		if (match.data.mode === 'LOOP') {
-			await loopMatch(match);
+			loopMatch(match);
 		} else {
 			await MatchService.remove(match.data.id); // this will call Match.stop()
 		}
@@ -1394,19 +1397,30 @@ export const onElectionFinished = async (match: Match) => {
 	}
 };
 
-const loopMatch = async (match: Match) => {
+const loopMatch = (match: Match) => {
+	if (match.isRestarting) {
+		// e.g. if multiple players leave at the same time
+		return;
+	}
+	match.isRestarting = true;
 	match.log('Loop mode is set, restart match');
-	await Election.restart(match);
+	// delay, because there might still be events left which would add players again
 	sleep(1000)
-		.then(() => {
-			// delay, because there might still be events left
+		.then(async () => {
+			if (match.data.isStopped) {
+				return;
+			}
 			match.log('Clear player list & player stats');
 			match.data.players = [];
-			match.data.matchMaps.forEach((mm) => (mm.playerStats = []));
 			Player.deletePlayersFromDb(match.data.id);
+			// also removes the maps including their player stats
+			await Election.restart(match);
 		})
 		.catch((err: unknown) => {
-			match.log(`Error clearing player list & player stats: ${String(err)}`);
+			match.log(`Error restarting match: ${String(err)}`);
+		})
+		.finally(() => {
+			match.isRestarting = false;
 		});
 };
 

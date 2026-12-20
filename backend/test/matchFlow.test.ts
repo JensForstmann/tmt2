@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import { IElectionStep, IMatchCreateDto, TTeamAB } from '../../common';
+import { db } from '../src/database';
+import * as MatchService from '../src/matchService';
 import { TestMatch } from './testMatch';
 
 // Alice is always in team Alpha, Bob always in team Beta
@@ -427,7 +429,7 @@ describe('match flow', () => {
 	describe('match end', () => {
 		it('stops the match after a delay', async () => {
 			await startLive({ matchEndAction: 'NONE', rconCommands: { end: ['exec end'] } });
-			match.setResponse('status', getStatus());
+			match.setResponse('status', getStatus('Alice'));
 			await winMap('TEAM_A');
 			assert.equal(match.chat.at(-1), 'MATCH IS FINISHED');
 			await match.tick(59_000);
@@ -454,7 +456,7 @@ describe('match flow', () => {
 
 		it('kicks all players', async () => {
 			await startLive({ matchEndAction: 'KICK_ALL' });
-			match.setResponse('status', getStatus());
+			match.setResponse('status', getStatus('Alice'));
 			await winMap('TEAM_A');
 			assert.equal(match.chat.at(-1), 'IN 60 SECONDS ALL PLAYERS GET KICKED');
 			await match.tick(59_000);
@@ -477,17 +479,28 @@ describe('match flow', () => {
 
 		it('starts again in loop mode', async () => {
 			await startLive({ mode: 'LOOP' });
-			await alice('hi');
+			const countSavedStats = () =>
+				['matchPlayerStats', 'matchPlayerEventKill'].map((table) =>
+					db
+						.prepare<[string]>(`SELECT count(*) FROM ${table} WHERE matchId = ?`)
+						.pluck()
+						.get(match.data.id)
+				);
+			await match.log(`${ALICE}<CT>" [0 0 0] killed ${BOB}<TERRORIST>" [0 0 0] with "ak47"`);
 			await winMap('TEAM_A');
-			assert.equal(match.data.players.length, 1);
-			await match.tick(60_000);
+			assert.equal(match.data.players.length, 2);
+			MatchService.save(match.data);
+			assert.deepEqual(countSavedStats(), [2, 1]);
+			await match.tick(61_000);
 			assert.ok(match.chat.includes('ELECTION PROCESS RESTARTED'));
 			assert.equal(match.data.state, 'MATCH_MAP');
-			await match.tick(16_000);
+			await match.tick(15_000);
 			assert.equal(match.data.isLive, true);
 			assert.equal(match.matchMap.state, 'WARMUP');
 			assert.deepEqual(match.matchMap.score, { teamA: 0, teamB: 0 });
 			assert.deepEqual(match.data.players, []);
+			assert.deepEqual(match.matchMap.playerStats, []);
+			assert.deepEqual(countSavedStats(), [0, 0]);
 
 			// the second match
 			await alice('.ready');
@@ -501,6 +514,81 @@ describe('match flow', () => {
 				matchEnds.map((event) => event.winnerTeam?.name),
 				['Alpha', 'Beta']
 			);
+		});
+	});
+
+	describe('loop mode', () => {
+		const CAROL = '"Carol<4><[U:1:12347]>';
+
+		const getRestarts = () =>
+			match.chat.filter((message) => message === 'ELECTION PROCESS RESTARTED').length;
+
+		/** What the game server logs when a player leaves. */
+		const leave = (player: string) => [
+			`${player}<CT>" disconnected (reason "NETWORK_DISCONNECT_DISCONNECT_BY_USER")`,
+			`${player}<CT>" [0 0 0] committed suicide with "world"`,
+		];
+
+		it('keeps the team of players who choose it during the map change', async () => {
+			await startLive({ mode: 'LOOP' });
+			await say(CAROL, '.team b', 'CT');
+			await winMap('TEAM_A');
+			await match.tick(61_000);
+			assert.equal(match.data.players.length, 0);
+			assert.equal(match.matchMap.state, 'MAP_CHANGE');
+			await say(CAROL, '.team a', 'CT');
+			await match.tick(20_000);
+			assert.equal(match.matchMap.state, 'WARMUP');
+			assert.deepEqual(
+				match.data.players.map((player) => [player.name, player.team]),
+				[['Carol', 'TEAM_A']]
+			);
+			await say(CAROL, '.ready', 'CT');
+			assert.deepEqual(match.matchMap.readyTeams, { teamA: true, teamB: false });
+		});
+
+		it('starts again if the last player leaves', async () => {
+			await startLive({ mode: 'LOOP' });
+			await alice('hi');
+			await bob('hi');
+			match.setResponse('status', getStatus('Alice'));
+			await match.log(...leave(BOB));
+			await match.tick(2000);
+			assert.equal(getRestarts(), 0);
+
+			match.setResponse('status', getStatus());
+			await match.log(...leave(ALICE));
+			await match.tick(1000);
+			assert.equal(getRestarts(), 1);
+			await match.tick(20_000);
+			assert.equal(match.matchMap.state, 'WARMUP');
+			assert.deepEqual(match.data.players, []);
+		});
+
+		it('starts again only once if all players leave at the same time', async () => {
+			await startLive({ mode: 'LOOP' });
+			match.setResponse('status', getStatus());
+			await winMap('TEAM_A');
+			await match.log(...leave(ALICE), ...leave(BOB), ...leave(CAROL));
+			await match.tick(120_000);
+			assert.equal(getRestarts(), 1);
+			assert.equal(match.matchMap.state, 'WARMUP');
+			assert.deepEqual(match.data.players, []);
+
+			// and again the next time
+			MatchService.save(match.data); // otherwise done every few seconds
+			await match.log(...leave(ALICE));
+			await match.tick(20_000);
+			assert.equal(getRestarts(), 2);
+		});
+
+		it('does not start again if the match was stopped', async () => {
+			await startLive({ mode: 'LOOP' });
+			await winMap('TEAM_A');
+			await match.tick(60_000);
+			await MatchService.remove(match.data.id);
+			await match.tick(5000);
+			assert.equal(match.data.state, 'FINISHED');
 		});
 	});
 
@@ -619,9 +707,8 @@ describe('match flow', () => {
 	});
 });
 
-/** Response for the command `status` with a player and an empty slot. */
-const getStatus = () => `---------players--------
+/** Response for the command `status` with an empty slot and these players. */
+const getStatus = (...names: string[]) => `---------players--------
   id     time ping loss      state   rate adr name
 65535 [NoChan]    0    0 challenging      0unknown ''
-   2    00:40    0    0     active 786432 127.0.0.1:65498 'Alice'
-#end`;
+${names.map((name, i) => `   ${i + 2}    00:40    0    0     active 786432 127.0.0.1:65498 '${name}'\n`).join('')}#end`;
