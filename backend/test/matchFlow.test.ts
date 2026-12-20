@@ -1,0 +1,627 @@
+import assert from 'node:assert/strict';
+import { afterEach, describe, it } from 'node:test';
+import { IElectionStep, IMatchCreateDto, TTeamAB } from '../../common';
+import { TestMatch } from './testMatch';
+
+// Alice is always in team Alpha, Bob always in team Beta
+const ALICE = '"Alice<2><[U:1:12345]>';
+const BOB = '"Bob<3><[U:1:12346]>';
+
+const TEAMS = {
+	teamA: { name: 'Alpha', playerSteamIds64: ['76561197960278073'] },
+	teamB: { name: 'Beta', playerSteamIds64: ['76561197960278074'] },
+};
+
+const KNIFE_STEPS: IElectionStep[] = [
+	{ map: { mode: 'FIXED', fixed: 'de_dust2' }, side: { mode: 'KNIFE' } },
+];
+
+const fixedMaps = (...maps: string[]): IElectionStep[] =>
+	maps.map((map) => ({
+		map: { mode: 'FIXED', fixed: map },
+		side: { mode: 'FIXED', fixed: 'TEAM_A_CT' },
+	}));
+
+describe('match flow', () => {
+	let match: TestMatch;
+
+	const startWarmup = async (dto: Partial<IMatchCreateDto> = {}) => {
+		match = await TestMatch.createWarmup({ ...TEAMS, ...dto });
+		match.clearCommands();
+	};
+
+	const startLive = async (dto: Partial<IMatchCreateDto> = {}) => {
+		match = await TestMatch.createLive({ ...TEAMS, ...dto });
+		match.matchMap.maxRounds = 24;
+		match.clearCommands();
+	};
+
+	const say = async (player: string, message: string, side: 'CT' | 'TERRORIST') => {
+		await match.log(`${player}<${side}>" say "${message}"`);
+	};
+	const alice = (message: string) => say(ALICE, message, 'CT');
+	const bob = (message: string) => say(BOB, message, 'TERRORIST');
+
+	/** Plays the knife round, the winner has to choose a side afterwards. */
+	const playKnifeRound = async (winner: 'CT' | 'TERRORIST') => {
+		await startWarmup({ electionSteps: KNIFE_STEPS });
+		await alice('.ready');
+		await bob('.ready');
+		await match.tick(4000);
+		await match.startRound(0, 0);
+		await match.endRound(winner, winner === 'CT' ? 1 : 0, winner === 'CT' ? 0 : 1);
+		match.clearCommands();
+	};
+
+	/** Wins the current map 13:4, no matter in which state it is. */
+	const winMap = async (winner: TTeamAB) => {
+		match.matchMap.state = 'IN_PROGRESS';
+		match.matchMap.maxRounds = 24;
+		// second half: Beta is CT, Alpha is T
+		if (winner === 'TEAM_A') {
+			match.matchMap.score = { teamA: 12, teamB: 4 };
+			await match.endRound('TERRORIST', 4, 13);
+			await match.endMap(4, 13);
+		} else {
+			match.matchMap.score = { teamA: 4, teamB: 12 };
+			await match.endRound('CT', 13, 4);
+			await match.endMap(13, 4);
+		}
+	};
+
+	/** Returns which of these commands were sent in which order. */
+	const getSent = (...commands: string[]) =>
+		match.rconCommands.filter((command) => commands.includes(command));
+
+	const getEventTypes = () =>
+		match.events
+			.map((event) => event.type)
+			.filter((type) => type !== 'LOG' && type !== 'CHAT' && type !== 'MATCH_UPDATE');
+
+	afterEach(async () => {
+		await match.stop();
+	});
+
+	describe('warmup', () => {
+		it('starts the map as soon as both teams are ready', async () => {
+			await startWarmup({
+				rconCommands: { match: ['exec match_%TMT_MAP_NUMBER%_%TMT_MAP_NAME%'] },
+			});
+			await alice('.ready');
+			assert.deepEqual(match.chat, ['Alpha IS READY']);
+			assert.equal(match.matchMap.state, 'WARMUP');
+			assert.deepEqual(match.matchMap.readyTeams, { teamA: true, teamB: false });
+
+			await bob('.rdy');
+			assert.equal(match.matchMap.state, 'IN_PROGRESS');
+			const commands = [
+				'mp_warmup_end',
+				'exec match_1_de_dust2',
+				'mp_unpause_match',
+				'mp_restartgame 10',
+			];
+			assert.deepEqual(getSent(...commands), commands);
+
+			// live after the restart of the game server
+			await match.tick(10_000);
+			assert.ok(!match.chat.includes('MAP IS LIVE!'));
+			assert.ok(!getEventTypes().includes('MAP_START'));
+			await match.tick(1000);
+			assert.equal(match.chat.at(-1), 'MAP IS LIVE!');
+			assert.equal(getEventTypes().at(-1), 'MAP_START');
+		});
+
+		it('waits for a team which is not ready any more', async () => {
+			await startWarmup();
+			await alice('.ready');
+			await alice('.unready');
+			assert.equal(match.chat.at(-1), 'Alpha IS NOT READY');
+			await bob('.ready');
+			assert.equal(match.matchMap.state, 'WARMUP');
+			await bob('.unready');
+			await alice('.ready');
+			assert.equal(match.matchMap.state, 'WARMUP');
+			await bob('.ready');
+			assert.equal(match.matchMap.state, 'IN_PROGRESS');
+		});
+
+		it('does not count players without a team', async () => {
+			await startWarmup();
+			await alice('.ready');
+			await match.log('"Carol<4><[U:1:12347]><TERRORIST>" say ".ready"');
+			assert.equal(match.matchMap.state, 'WARMUP');
+			assert.ok(match.chat.includes('PLAYER Carol NOT ASSIGNED!'));
+		});
+
+		it('reads the number of rounds from the game server', async () => {
+			await startWarmup();
+			match.setConfigVar('mp_maxrounds', '16');
+			match.setConfigVar('mp_overtime_enable', 'false');
+			match.setConfigVar('mp_overtime_maxrounds', '4');
+			await alice('.ready');
+			await bob('.ready');
+			assert.equal(match.matchMap.maxRounds, 16);
+			assert.equal(match.matchMap.overTimeEnabled, false);
+			assert.equal(match.matchMap.overTimeMaxRounds, 4);
+		});
+
+		it('ignores commands which are not available', async () => {
+			await startWarmup();
+			await alice('.pause');
+			await alice('.tac');
+			await alice('.stay');
+			await alice('.switch');
+			await alice('.restart');
+			assert.equal(match.matchMap.state, 'WARMUP');
+			assert.deepEqual(match.rconCommands, []);
+		});
+	});
+
+	describe('knife round', () => {
+		it('starts as soon as both teams are ready', async () => {
+			await startWarmup({
+				electionSteps: KNIFE_STEPS,
+				rconCommands: { knife: ['exec knife'], match: ['exec match'] },
+			});
+			await alice('.ready');
+			await bob('.ready');
+			assert.equal(match.matchMap.state, 'KNIFE');
+			const commands = [
+				'mp_warmup_end',
+				'exec knife',
+				'mp_unpause_match',
+				'mp_restartgame 3',
+			];
+			assert.deepEqual(getSent(...commands, 'exec match'), commands);
+			assert.ok(!match.chat.includes('KNIFE FOR SIDE'));
+			await match.tick(4000);
+			assert.equal(match.chat.at(-1), 'KNIFE FOR SIDE');
+		});
+
+		it('pauses afterwards and does not count for the score', async () => {
+			await startWarmup({ electionSteps: KNIFE_STEPS });
+			await alice('.ready');
+			await bob('.ready');
+			await match.tick(4000);
+			await match.startRound(0, 0);
+			match.clearCommands();
+			await match.endRound('TERRORIST', 0, 1);
+
+			assert.equal(match.matchMap.state, 'AFTER_KNIFE');
+			assert.equal(match.matchMap.knifeWinner, 'TEAM_B');
+			assert.deepEqual(match.matchMap.score, { teamA: 0, teamB: 0 });
+			assert.deepEqual(getSent('mp_pause_match'), ['mp_pause_match']);
+			assert.equal(match.chat[0], 'Beta WON THE KNIFE');
+			const event = match.events.find((event) => event.type === 'KNIFE_END');
+			assert.equal(event?.winnerTeam.name, 'Beta');
+			assert.ok(!getEventTypes().includes('ROUND_END'));
+		});
+
+		it('lets only the winner choose a side', async () => {
+			await playKnifeRound('CT');
+			for (const command of ['.stay', '.switch', '.ct', '.t']) {
+				match.clearCommands();
+				await bob(command);
+				assert.equal(match.matchMap.state, 'AFTER_KNIFE');
+				assert.deepEqual(match.chat, [
+					'ONLY THE WINNER OF THE KNIFE ROUND CAN CHOOSE THE SIDE!',
+				]);
+			}
+		});
+
+		const choices = [
+			{ winner: 'CT', command: '.stay', startAsCtTeam: 'TEAM_A' },
+			{ winner: 'CT', command: '.switch', startAsCtTeam: 'TEAM_B' },
+			{ winner: 'CT', command: '.ct', startAsCtTeam: 'TEAM_A' },
+			{ winner: 'CT', command: '.t', startAsCtTeam: 'TEAM_B' },
+			{ winner: 'TERRORIST', command: '.stay', startAsCtTeam: 'TEAM_A' },
+			{ winner: 'TERRORIST', command: '.switch', startAsCtTeam: 'TEAM_B' },
+			{ winner: 'TERRORIST', command: '.ct', startAsCtTeam: 'TEAM_B' },
+			{ winner: 'TERRORIST', command: '.t', startAsCtTeam: 'TEAM_A' },
+		] as const;
+		choices.forEach(({ winner, command, startAsCtTeam }) => {
+			it(`starts the map after ${command} of the ${winner} team`, async () => {
+				await playKnifeRound(winner);
+				await (winner === 'CT' ? alice(command) : bob(command));
+				assert.equal(match.matchMap.state, 'IN_PROGRESS');
+				assert.equal(match.matchMap.startAsCtTeam, startAsCtTeam);
+				// the teams have to be swapped before the map starts
+				assert.deepEqual(
+					getSent('mp_swapteams', 'mp_restartgame 10'),
+					startAsCtTeam === 'TEAM_B'
+						? ['mp_swapteams', 'mp_restartgame 10']
+						: ['mp_restartgame 10']
+				);
+			});
+		});
+
+		it('is restarted if both teams agree', async () => {
+			await startWarmup({ electionSteps: KNIFE_STEPS });
+			await alice('.ready');
+			await bob('.ready');
+			await match.tick(4000);
+			match.clearCommands();
+
+			await alice('.restart');
+			assert.deepEqual(match.chat, [
+				'Alpha WANTS TO RESTART THE KNIFE ROUND',
+				'AGREE WITH .restart',
+			]);
+			assert.deepEqual(getSent('mp_restartgame 3'), []);
+			await bob('.restart');
+			assert.deepEqual(getSent('mp_restartgame 3'), ['mp_restartgame 3']);
+			assert.deepEqual(match.matchMap.knifeRestart, { teamA: false, teamB: false });
+		});
+
+		it('is restarted afterwards if the winner wants it', async () => {
+			await playKnifeRound('CT');
+			await alice('.restart');
+			assert.equal(match.matchMap.state, 'KNIFE');
+			assert.equal(match.matchMap.knifeWinner, null);
+			assert.deepEqual(getSent('mp_restartgame 3'), ['mp_restartgame 3']);
+		});
+
+		it('is not restarted afterwards if only the loser wants it', async () => {
+			await playKnifeRound('CT');
+			await bob('.restart');
+			assert.equal(match.matchMap.state, 'AFTER_KNIFE');
+			assert.deepEqual(getSent('mp_restartgame 3'), []);
+		});
+	});
+
+	describe('pause', () => {
+		it('lasts until both teams are ready', async () => {
+			await startLive();
+			await bob('.pause');
+			assert.equal(match.matchMap.state, 'PAUSED');
+			assert.deepEqual(match.rconCommands.slice(-1), ['mp_pause_match']);
+			assert.deepEqual(match.chat, ['Beta PAUSED THE MAP']);
+
+			// the current round is played to the end
+			await match.endRound('CT', 1, 0);
+			assert.deepEqual(match.matchMap.score, { teamA: 1, teamB: 0 });
+			await match.startFreezeTime(1, 0);
+
+			await bob('.ready');
+			assert.equal(match.matchMap.state, 'PAUSED');
+			assert.deepEqual(getSent('mp_unpause_match'), []);
+			await alice('.unpause');
+			assert.equal(match.matchMap.state, 'IN_PROGRESS');
+			assert.deepEqual(getSent('mp_unpause_match'), ['mp_unpause_match']);
+			assert.equal(match.chat.at(-1), 'CONTINUE MAP');
+			assert.deepEqual(match.matchMap.readyTeams, { teamA: false, teamB: false });
+		});
+
+		it('starts again without a ready team', async () => {
+			await startLive();
+			match.matchMap.readyTeams = { teamA: true, teamB: true };
+			await alice('.pause');
+			assert.deepEqual(match.matchMap.readyTeams, { teamA: false, teamB: false });
+			await bob('.ready');
+			assert.equal(match.matchMap.state, 'PAUSED');
+		});
+
+		it('ignores .ready if the map is not paused', async () => {
+			await startLive();
+			await alice('.ready');
+			await bob('.ready');
+			assert.deepEqual(match.rconCommands, []);
+		});
+
+		it('requests a tactical timeout for the side of the player', async () => {
+			await startLive();
+			match.setResponse('timeout_ct_start', 'Match pause is enabled - TimeOutCTs');
+			match.setResponse('timeout_terrorist_start', 'Match pause is enabled - TimeOutTs');
+			await alice('.tac');
+			assert.equal(match.rconCommands[0], 'timeout_ct_start');
+			assert.deepEqual(match.chat, ['Alpha TOOK A TACTICAL TIMEOUT']);
+			match.clearCommands();
+			await bob('.tac');
+			assert.equal(match.rconCommands[0], 'timeout_terrorist_start');
+			assert.deepEqual(match.chat, ['Beta TOOK A TACTICAL TIMEOUT']);
+			assert.equal(match.matchMap.state, 'IN_PROGRESS');
+		});
+
+		it('does not announce a tactical timeout which was refused', async () => {
+			await startLive();
+			match.setResponse('timeout_ct_start', '');
+			await alice('.tac');
+			assert.deepEqual(match.rconCommands, ['timeout_ct_start']);
+		});
+	});
+
+	describe('map end', () => {
+		it('announces the winner and loads the next map', async () => {
+			await startLive({ electionSteps: fixedMaps('de_dust2', 'de_nuke', 'de_mirage') });
+			await winMap('TEAM_A');
+			const [dust2] = match.data.matchMaps;
+			assert.equal(dust2?.state, 'FINISHED');
+			assert.deepEqual(dust2.score, { teamA: 13, teamB: 4 });
+			assert.ok(match.chat.includes('1. MAP FINISHED (WINNER: Alpha)'));
+			assert.equal(match.chat.at(-1), 'MAP WILL BE CHANGED TO de_nuke IN 25 SECONDS');
+			const event = match.events.find((event) => event.type === 'MAP_END');
+			assert.equal(event?.winnerTeam?.name, 'Alpha');
+			assert.deepEqual([event.mapIndex, event.scoreTeamA, event.scoreTeamB], [0, 13, 4]);
+
+			// the game server shows the scoreboard first
+			await match.tick(24_000);
+			assert.equal(match.matchMap.state, 'MAP_CHANGE');
+			assert.deepEqual(getSent('changelevel de_nuke'), []);
+			await match.tick(1000);
+			assert.deepEqual(getSent('changelevel de_nuke'), ['changelevel de_nuke']);
+			assert.equal(match.matchMap.name, 'de_nuke');
+			assert.equal(match.matchMap.state, 'WARMUP');
+			assert.equal(match.data.state, 'MATCH_MAP');
+		});
+
+		it('can be a draw', async () => {
+			await startLive();
+			match.matchMap.overTimeEnabled = false;
+			match.matchMap.score = { teamA: 11, teamB: 12 };
+			await match.endRound('TERRORIST', 12, 12);
+			await match.endMap(12, 12);
+			assert.equal(match.matchMap.state, 'FINISHED');
+			assert.ok(match.chat.includes('1. MAP FINISHED (DRAW)'));
+			const mapEnd = match.events.find((event) => event.type === 'MAP_END');
+			assert.equal(mapEnd?.winnerTeam, null);
+			const matchEnd = match.events.find((event) => event.type === 'MATCH_END');
+			assert.equal(matchEnd?.winnerTeam, null);
+		});
+
+		it('is ignored if the map is not live', async () => {
+			await startWarmup();
+			await match.endMap(0, 0);
+			assert.equal(match.matchMap.state, 'WARMUP');
+			assert.ok(!getEventTypes().includes('MAP_END'));
+		});
+
+		it('ends the match as soon as it is decided', async () => {
+			await startLive({
+				electionSteps: fixedMaps('de_dust2', 'de_nuke', 'de_mirage'),
+				canClinch: true,
+			});
+			await winMap('TEAM_B');
+			assert.equal(match.data.state, 'MATCH_MAP');
+			await match.tick(25_000);
+			await winMap('TEAM_B');
+			assert.equal(match.data.state, 'FINISHED');
+			const event = match.events.find((event) => event.type === 'MATCH_END');
+			assert.equal(event?.winnerTeam?.name, 'Beta');
+			assert.deepEqual([event.wonMapsTeamA, event.wonMapsTeamB], [0, 2]);
+			assert.deepEqual(
+				event.mapResults.map((map) => [map.mapName, map.scoreTeamA, map.scoreTeamB]),
+				[
+					['de_dust2', 4, 13],
+					['de_nuke', 4, 13],
+				]
+			);
+		});
+
+		it('includes the advantage of a team', async () => {
+			await startLive({
+				electionSteps: fixedMaps('de_dust2', 'de_nuke', 'de_mirage'),
+				teamA: { ...TEAMS.teamA, advantage: 1 },
+				canClinch: true,
+			});
+			await winMap('TEAM_A');
+			assert.equal(match.data.state, 'FINISHED');
+		});
+
+		it('continues until all maps are played if wanted', async () => {
+			await startLive({
+				electionSteps: fixedMaps('de_dust2', 'de_nuke', 'de_mirage'),
+				canClinch: false,
+			});
+			await winMap('TEAM_A');
+			await match.tick(25_000);
+			await winMap('TEAM_A');
+			assert.equal(match.data.state, 'MATCH_MAP');
+			await match.tick(25_000);
+			await winMap('TEAM_B');
+			assert.equal(match.data.state, 'FINISHED');
+			const event = match.events.find((event) => event.type === 'MATCH_END');
+			assert.deepEqual([event?.wonMapsTeamA, event?.wonMapsTeamB], [2, 1]);
+		});
+	});
+
+	describe('match end', () => {
+		it('stops the match after a delay', async () => {
+			await startLive({ matchEndAction: 'NONE', rconCommands: { end: ['exec end'] } });
+			match.setResponse('status', getStatus());
+			await winMap('TEAM_A');
+			assert.equal(match.chat.at(-1), 'MATCH IS FINISHED');
+			await match.tick(59_000);
+			assert.equal(match.data.isLive, true);
+			assert.deepEqual(getSent('exec end'), []);
+
+			await match.tick(1000);
+			assert.equal(match.data.isLive, false);
+			assert.equal(match.data.isStopped, true);
+			assert.deepEqual(getSent('exec end', 'quit', 'kickid 2'), ['exec end']);
+			assert.equal(match.chat.at(-1), 'TMT IS OFFLINE');
+			assert.deepEqual(getEventTypes().slice(-3), ['MAP_END', 'MATCH_END', 'MATCH_STOP']);
+		});
+
+		it('waits longer if the game server does', async () => {
+			await startLive();
+			match.setConfigVar('mp_match_restart_delay', '90');
+			await winMap('TEAM_A');
+			await match.tick(89_000);
+			assert.equal(match.data.isLive, true);
+			await match.tick(1000);
+			assert.equal(match.data.isLive, false);
+		});
+
+		it('kicks all players', async () => {
+			await startLive({ matchEndAction: 'KICK_ALL' });
+			match.setResponse('status', getStatus());
+			await winMap('TEAM_A');
+			assert.equal(match.chat.at(-1), 'IN 60 SECONDS ALL PLAYERS GET KICKED');
+			await match.tick(59_000);
+			assert.deepEqual(getSent('kickid 2'), []);
+			await match.tick(1000);
+			assert.deepEqual(getSent('kickid 2', 'kickid 65535'), ['kickid 2']);
+			assert.equal(match.data.isLive, false);
+		});
+
+		it('shuts down the game server', async () => {
+			await startLive({ matchEndAction: 'QUIT_SERVER' });
+			await winMap('TEAM_A');
+			assert.equal(match.chat.at(-1), 'IN 60 SECONDS THE SERVER SHUTS DOWN');
+			await match.tick(59_000);
+			assert.deepEqual(getSent('quit'), []);
+			await match.tick(1000);
+			assert.deepEqual(getSent('quit'), ['quit']);
+			assert.equal(match.data.isLive, false);
+		});
+
+		it('starts again in loop mode', async () => {
+			await startLive({ mode: 'LOOP' });
+			await alice('hi');
+			await winMap('TEAM_A');
+			assert.equal(match.data.players.length, 1);
+			await match.tick(60_000);
+			assert.ok(match.chat.includes('ELECTION PROCESS RESTARTED'));
+			assert.equal(match.data.state, 'MATCH_MAP');
+			await match.tick(16_000);
+			assert.equal(match.data.isLive, true);
+			assert.equal(match.matchMap.state, 'WARMUP');
+			assert.deepEqual(match.matchMap.score, { teamA: 0, teamB: 0 });
+			assert.deepEqual(match.data.players, []);
+
+			// the second match
+			await alice('.ready');
+			await bob('.ready');
+			assert.equal(match.matchMap.state, 'IN_PROGRESS');
+			await match.tick(11_000);
+			await winMap('TEAM_B');
+			assert.equal(match.data.state, 'FINISHED');
+			const matchEnds = match.events.filter((event) => event.type === 'MATCH_END');
+			assert.deepEqual(
+				matchEnds.map((event) => event.winnerTeam?.name),
+				['Alpha', 'Beta']
+			);
+		});
+	});
+
+	it('plays a complete match', async () => {
+		await startWarmup({
+			electionSteps: [
+				...KNIFE_STEPS,
+				...fixedMaps('de_nuke'),
+				{ map: { mode: 'FIXED', fixed: 'de_mirage' }, side: { mode: 'KNIFE' } },
+			],
+		});
+
+		let score = { ct: 0, t: 0 };
+		const playRounds = async (winner: 'CT' | 'TERRORIST', count: number) => {
+			for (let i = 0; i < count; i++) {
+				await match.startRound(score.ct, score.t);
+				score[winner === 'CT' ? 'ct' : 't']++;
+				await match.endRound(winner, score.ct, score.t);
+			}
+		};
+		const switchSides = () => {
+			assert.equal(match.chat.at(-1), 'SWITCHING SIDES');
+			score = { ct: score.t, t: score.ct };
+		};
+		const endMap = async () => {
+			await match.endMap(score.ct, score.t);
+			score = { ct: 0, t: 0 };
+		};
+
+		// 1. map: Beta wins the knife round and starts as CT
+		await alice('.ready');
+		await bob('.ready');
+		await match.tick(4000);
+		await match.startRound(0, 0);
+		await match.endRound('TERRORIST', 0, 1);
+		await bob('.ct');
+		await match.tick(11_000);
+		await playRounds('CT', 5);
+		await say(BOB, '.pause', 'CT');
+		await playRounds('TERRORIST', 1);
+		await say(ALICE, '.ready', 'TERRORIST');
+		await say(BOB, '.ready', 'CT');
+		await match.log('Match pause is disabled - mp_unpause_match');
+		await playRounds('TERRORIST', 6);
+		assert.deepEqual(match.matchMap.score, { teamA: 7, teamB: 5 });
+		switchSides();
+		await playRounds('CT', 6);
+		assert.deepEqual(match.matchMap.score, { teamA: 13, teamB: 5 });
+		await endMap();
+		await match.tick(25_000);
+
+		// 2. map: no knife round, Alpha starts as CT
+		assert.equal(match.matchMap.name, 'de_nuke');
+		await alice('.ready');
+		await bob('.ready');
+		await match.tick(11_000);
+		await playRounds('TERRORIST', 12);
+		switchSides();
+		await playRounds('CT', 1);
+		await endMap();
+		await match.tick(25_000);
+
+		// 3. map: Alpha wins the knife round and stays CT, decided in overtime
+		assert.equal(match.matchMap.name, 'de_mirage');
+		await alice('.ready');
+		await bob('.ready');
+		await match.tick(4000);
+		await match.startRound(0, 0);
+		await match.endRound('CT', 1, 0);
+		await alice('.stay');
+		await match.tick(11_000);
+		await playRounds('CT', 12);
+		switchSides();
+		await playRounds('CT', 12);
+		assert.deepEqual(match.matchMap.score, { teamA: 12, teamB: 12 });
+		// no side switch before the overtime
+		await playRounds('TERRORIST', 3);
+		switchSides();
+		await playRounds('CT', 1);
+		await endMap();
+		await match.tick(60_000);
+
+		assert.equal(match.data.isLive, false);
+		assert.deepEqual(match.logErrors, []);
+		assert.deepEqual(
+			getEventTypes().filter((type) => type !== 'ROUND_END'),
+			[
+				'MATCH_CREATE',
+				...['ELECTION_MAP_STEP', 'ELECTION_SIDE_STEP'],
+				...['ELECTION_MAP_STEP', 'ELECTION_SIDE_STEP'],
+				...['ELECTION_MAP_STEP', 'ELECTION_SIDE_STEP'],
+				'MAP_ELECTION_END',
+				...['KNIFE_END', 'MAP_START', 'MAP_END'],
+				...['MAP_START', 'MAP_END'],
+				...['KNIFE_END', 'MAP_START', 'MAP_END'],
+				'MATCH_END',
+				'MATCH_STOP',
+			]
+		);
+		const event = match.events.find((event) => event.type === 'MATCH_END');
+		assert.equal(event?.winnerTeam?.name, 'Alpha');
+		assert.deepEqual([event.wonMapsTeamA, event.wonMapsTeamB], [2, 1]);
+		assert.deepEqual(
+			event.mapResults.map((map) => [
+				map.mapName,
+				map.winnerTeam?.name,
+				map.scoreTeamA,
+				map.scoreTeamB,
+			]),
+			[
+				['de_dust2', 'Alpha', 13, 5],
+				['de_nuke', 'Beta', 0, 13],
+				['de_mirage', 'Alpha', 16, 12],
+			]
+		);
+	});
+});
+
+/** Response for the command `status` with a player and an empty slot. */
+const getStatus = () => `---------players--------
+  id     time ping loss      state   rate adr name
+65535 [NoChan]    0    0 challenging      0unknown ''
+   2    00:40    0    0     active 786432 127.0.0.1:65498 'Alice'
+#end`;

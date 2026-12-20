@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { mock } from 'node:test';
+import { setImmediate } from 'node:timers/promises';
 import { IMatchCreateDto, IMatchUpdateDto, IPlayer, TTeamAB } from '../../common';
 import * as commands from '../src/commands';
 import * as Election from '../src/election';
@@ -21,6 +22,21 @@ Election.registerCommandHandlers();
 const IDLE_CHECK = 'idle check';
 const RCON_PASSWORD = 'secret';
 
+/** Settings of the game server. */
+const CONFIG_VARS = {
+	mp_maxrounds: '24',
+	mp_overtime_enable: 'true',
+	mp_overtime_maxrounds: '6',
+	mp_freezetime: '15',
+	mp_team_intro_time: '6.5',
+	mp_roundtime: '5',
+	mp_roundtime_defuse: '1.92',
+	mp_roundtime_hostage: '2',
+	mp_c4timer: '40',
+	mp_team_timeout_time: '60',
+	mp_match_restart_delay: '25',
+};
+
 export const createPlayer = (name: string, team: TTeamAB | null): IPlayer => ({
 	steamId64: '',
 	name,
@@ -35,10 +51,18 @@ export const createPlayer = (name: string, team: TTeamAB | null): IPlayer => ({
  * Time is mocked: it only passes with `tick()`.
  */
 export class TestMatch {
+	/** Response of the game server for each command. */
+	private readonly responses = new Map<string, string>();
+
 	private constructor(
 		private readonly server: FakeRconServer,
 		private readonly match: Match.Match
-	) {}
+	) {
+		Object.entries(CONFIG_VARS).forEach(([name, value]) => {
+			this.setConfigVar(name, value);
+		});
+		server.respond = (command) => this.responses.get(command) ?? `response to ${command}`;
+	}
 
 	/** Creates a match and waits until TMT is ready and all automatic election steps are done. */
 	static async create(
@@ -58,8 +82,8 @@ export class TestMatch {
 		return testMatch;
 	}
 
-	/** Creates a match which is live on de_dust2 in its first round. Alpha starts as CT. */
-	static async createLive(dto: Partial<IMatchCreateDto> = {}) {
+	/** Creates a match which is in the warmup of de_dust2. Alpha starts as CT. */
+	static async createWarmup(dto: Partial<IMatchCreateDto> = {}) {
 		const testMatch = await TestMatch.create({
 			mapPool: ['de_dust2'],
 			electionSteps: [
@@ -71,6 +95,12 @@ export class TestMatch {
 			...dto,
 		});
 		await testMatch.tick(15_000); // map change
+		return testMatch;
+	}
+
+	/** Creates a match which is live on de_dust2 in its first round. Alpha starts as CT. */
+	static async createLive(dto: Partial<IMatchCreateDto> = {}) {
+		const testMatch = await TestMatch.createWarmup(dto);
 		testMatch.matchMap.state = 'IN_PROGRESS';
 		// player events can only be saved if the map is in the database
 		MatchService.save(testMatch.data);
@@ -94,6 +124,19 @@ export class TestMatch {
 	/** All commands the game server has received. */
 	get rconCommands() {
 		return this.server.commands.filter((command) => command !== IDLE_CHECK);
+	}
+
+	/** Forgets all commands received so far, so that only the new ones are checked. */
+	clearCommands() {
+		this.server.commands.length = 0;
+	}
+
+	setResponse(command: string, response: string) {
+		this.responses.set(command, response);
+	}
+
+	setConfigVar(name: string, value: string) {
+		this.setResponse(name, `${name} = ${value}`);
 	}
 
 	/** All chat messages of TMT without colors and prefix. */
@@ -137,12 +180,13 @@ export class TestMatch {
 		);
 	}
 
+	async startFreezeTime(ctScore: number, tScore: number) {
+		await this.log('Starting Freeze period', this.getMatchStatus(ctScore, tScore));
+	}
+
 	async startRound(ctScore: number, tScore: number) {
-		await this.log(
-			'Starting Freeze period',
-			this.getMatchStatus(ctScore, tScore),
-			'World triggered "Round_Start"'
-		);
+		await this.startFreezeTime(ctScore, tScore);
+		await this.log('World triggered "Round_Start"');
 	}
 
 	/** @param ctScore score including this round */
@@ -150,8 +194,16 @@ export class TestMatch {
 		const reason = winner === 'CT' ? 'SFUI_Notice_CTs_Win' : 'SFUI_Notice_Terrorists_Win';
 		await this.log(
 			`Team "${winner}" triggered "${reason}" (CT "${ctScore}") (T "${tScore}")`,
-			'World triggered "Round_End"',
-			this.getMatchStatus(ctScore, tScore)
+			this.getMatchStatus(ctScore, tScore),
+			'World triggered "Round_End"'
+		);
+	}
+
+	/** Comes directly after the end of the last round. */
+	async endMap(ctScore: number, tScore: number) {
+		await this.log(
+			this.getMatchStatus(ctScore, tScore),
+			`Game Over: competitive  ${this.matchMap.name} score ${ctScore}:${tScore} after 35 min`
 		);
 	}
 
@@ -168,12 +220,15 @@ export class TestMatch {
 	}
 
 	private getMatchStatus(ctScore: number, tScore: number) {
-		return `MatchStatus: Score: ${ctScore}:${tScore} on map "de_dust2" RoundsPlayed: ${ctScore + tScore}`;
+		return `MatchStatus: Score: ${ctScore}:${tScore} on map "${this.matchMap.name}" RoundsPlayed: ${ctScore + tScore}`;
 	}
 
 	async tick(milliseconds: number) {
-		mock.timers.tick(milliseconds);
-		await this.waitUntilIdle();
+		// in small steps, otherwise commands which are sent in the meantime would time out
+		for (let rest = milliseconds; rest > 0; rest -= 1000) {
+			mock.timers.tick(Math.min(rest, 1000));
+			await this.waitUntilIdle();
+		}
 	}
 
 	async update(dto: IMatchUpdateDto) {
@@ -196,11 +251,21 @@ export class TestMatch {
 	 * TMT isn't waiting for a response any more.
 	 */
 	private async waitUntilIdle() {
-		let count: number;
-		await this.match.rconConnection?.send(IDLE_CHECK);
-		do {
-			count = this.rconCommands.length;
+		try {
+			let count: number;
 			await this.match.rconConnection?.send(IDLE_CHECK);
-		} while (this.rconCommands.length > count);
+			do {
+				count = this.rconCommands.length;
+				await this.match.rconConnection?.send(IDLE_CHECK);
+			} while (this.rconCommands.length > count);
+		} catch (err) {
+			// TMT closes the connection at the end of a match
+			if (!this.data.isStopped) {
+				throw err;
+			}
+		}
+		while (this.data.isStopped && this.data.isLive) {
+			await setImmediate();
+		}
 	}
 }
