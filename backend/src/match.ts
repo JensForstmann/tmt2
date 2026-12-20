@@ -534,7 +534,7 @@ export const getRoundBackups = async (match: Match, count = 5) => {
 	const summaryPattern = /^(\d+) backup files/;
 	const summaryMatch = lines
 		.map((line) => summaryPattern.exec(line))
-		.filter((match) => match !== null)[0];
+		.find((match) => match !== null);
 	const totalFiles = summaryMatch ? parseInt(getDefined(summaryMatch[1])) : 0;
 	return {
 		latestFiles: files,
