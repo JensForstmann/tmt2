@@ -123,6 +123,8 @@ export class Rcon {
 			this.sendQueue.pause();
 			this.socket = null;
 			this.authenticated = false;
+			// otherwise commands still waiting in the queue would never get an answer
+			this.sendQueue.rejectWaiting(new Error('Connection closed'));
 		});
 
 		this.socket.pipe(createSplitter()).on('data', this.handlePacket.bind(this));

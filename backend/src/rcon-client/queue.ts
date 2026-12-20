@@ -32,6 +32,15 @@ export class PromiseQueue {
 		void this.dequeue();
 	}
 
+	/** Rejects all promises which are still waiting in the queue. */
+	rejectWaiting(reason: Error) {
+		const items = this.queue;
+		this.queue = [];
+		items.forEach((item) => {
+			item.reject(reason);
+		});
+	}
+
 	private async dequeue() {
 		if (this.paused || this.pendingPromiseCount >= this.maxConcurrent) return;
 
