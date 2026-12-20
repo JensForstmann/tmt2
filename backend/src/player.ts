@@ -19,7 +19,7 @@ export const getForcedTeam = (match: Match.Match, steamId64: string): TTeamAB | 
 };
 
 export const forcePlayerIntoTeams = (match: Match.Match) => {
-	match.data.players.forEach((player, index) => {
+	match.data.players.forEach((player) => {
 		const prevTeamAB = player.team;
 		const newTeamAB = getForcedTeam(match, player.steamId64);
 		if (newTeamAB && prevTeamAB !== newTeamAB) {
@@ -28,7 +28,7 @@ export const forcePlayerIntoTeams = (match: Match.Match) => {
 				: '';
 			const toTeam = ` into team ${newTeamAB} (${Match.getTeamByAB(match, newTeamAB).name})`;
 			match.log(`Force player ${player.name}${fromTeam}${toTeam}`);
-			match.data.players[index]!.team = newTeamAB;
+			player.team = newTeamAB;
 		}
 	});
 };

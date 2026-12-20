@@ -17,6 +17,7 @@ import * as commands from './commands';
 import { db } from './database';
 import * as Events from './events';
 import { colors, formatMapName } from './gameServer';
+import { getDefined } from './getDefined';
 import * as Match from './match';
 import * as MatchService from './matchService';
 import * as PlayerEvent from './playerEvent';
@@ -673,7 +674,7 @@ export const getOrCreatePlayerStats = (
 	});
 
 	// return object from match.data to access it via ProxyHandler (changeListener)
-	playerStats = matchMap.playerStats[matchMap.playerStats.length - 1]!;
+	playerStats = getDefined(matchMap.playerStats[matchMap.playerStats.length - 1]);
 	return playerStats;
 };
 

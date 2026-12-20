@@ -137,8 +137,7 @@ const getMatches = (c: Client, req: Message, payload: GetMatchesRequest) => {
 	const allMatches = MatchService.getAll();
 
 	const matches: IMatch[] = [];
-	for (let i = 0; i < allMatches.length; i++) {
-		const match = allMatches[i]!;
+	for (const match of allMatches) {
 		const requestEntry = payload.matches?.find((m) => m.id === match.id);
 		const hasAccess = c.isGlobalAdmin || requestEntry?.secret === match.tmtSecret;
 		const wanted = requestEntry || !payload.matches;

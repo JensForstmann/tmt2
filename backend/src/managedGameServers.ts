@@ -96,8 +96,8 @@ export const execManyRcon = async (managedGameServer: IManagedGameServer, comman
 		(msg) => responses.push(`ERROR: ${msg}`)
 	);
 
-	for (let i = 0; i < commands.length; i++) {
-		responses.push(await rconConnection.send(commands[i]!));
+	for (const command of commands) {
+		responses.push(await rconConnection.send(command));
 	}
 
 	try {

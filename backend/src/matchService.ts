@@ -27,8 +27,7 @@ export const setup = async () => {
 	// with the same game server we recreate the correct (most recent) one
 	matchesFromStorage.sort((a, b) => (b.lastSavedAt ?? 0) - (a.lastSavedAt ?? 0));
 
-	for (let i = 0; i < matchesFromStorage.length; i++) {
-		const matchData = matchesFromStorage[i]!;
+	for (const matchData of matchesFromStorage) {
 		if (matchData.state !== 'FINISHED' && !matchData.isStopped) {
 			try {
 				await loadMatchFromStorage(matchData, '(TMT restarted)');
@@ -87,8 +86,7 @@ const periodicSaver = () => {
 	}
 	const ids = Array.from(matchesToSave.values());
 	matchesToSave.clear();
-	for (let i = 0; i < ids.length; i++) {
-		const id = ids[i]!;
+	for (const id of ids) {
 		const match = get(id);
 		if (match) {
 			try {
@@ -177,8 +175,8 @@ export const save = (matchData: IMatch) => {
 
 export const saveAll = () => {
 	const allMatches = Array.from(matches.values());
-	for (let i = 0; i < allMatches.length; i++) {
-		save(allMatches[i]!.data);
+	for (const match of allMatches) {
+		save(match.data);
 	}
 };
 

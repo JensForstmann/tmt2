@@ -48,8 +48,8 @@ export const PhaseTimer: Component<{
 	return (
 		<p classList={{ 'text-error': props.timer.phase === 'BOMB' }}>
 			{label()}{' '}
-			<Show when={!isPaused() && props.timer.endsAt !== null}>
-				<Countdown endsAt={props.timer.endsAt!} />
+			<Show when={!isPaused() && props.timer.endsAt}>
+				{(endsAt) => <Countdown endsAt={endsAt()} />}
 			</Show>
 		</p>
 	);

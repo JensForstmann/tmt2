@@ -10,7 +10,7 @@ import {
 	onMount,
 	untrack,
 } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createStore, reconcile } from 'solid-js/store';
 import {
 	IConfig,
 	IElectionStep,
@@ -814,16 +814,8 @@ export const CreateUpdateMatch: Component<
 										newWebhookHeaders[key] = value;
 									}
 									setWebhookHeadersErrorMessage('');
-									setDto('webhookHeaders', (prev) => {
-										if (prev) {
-											Object.keys(prev).forEach((key) => {
-												if (newWebhookHeaders[key] === undefined) {
-													newWebhookHeaders[key] = undefined!; // delete previous key/value pair which does exist any more
-												}
-											});
-										}
-										return newWebhookHeaders;
-									});
+									// reconcile also removes headers which do not exist any more
+									setDto('webhookHeaders', reconcile(newWebhookHeaders));
 								}}
 							/>
 							<ErrorComponent errorMessage={webhookHeadersErrorMessage()} />

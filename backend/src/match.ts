@@ -30,6 +30,7 @@ import { db } from './database';
 import * as Election from './election';
 import * as Events from './events';
 import * as GameServer from './gameServer';
+import { getDefined } from './getDefined';
 import { HttpError } from './httpError';
 import * as ManagedGameServers from './managedGameServers';
 import * as MatchMap from './matchMap';
@@ -349,8 +350,8 @@ export const execRcon = async (match: Match, command: string) => {
 
 export const execManyRcon = async (match: Match, commands: string[]) => {
 	const responses = [];
-	for (let i = 0; i < commands.length; i++) {
-		responses.push(await execRcon(match, commands[i]!));
+	for (const command of commands) {
+		responses.push(await execRcon(match, command));
 	}
 	return responses;
 };
@@ -519,7 +520,7 @@ export const getRoundBackups = async (match: Match, count = 5) => {
 	const summaryMatch = lines
 		.map((line) => summaryPattern.exec(line))
 		.filter((match) => match !== null)[0];
-	const totalFiles = summaryMatch ? parseInt(summaryMatch[1]!) : 0;
+	const totalFiles = summaryMatch ? parseInt(getDefined(summaryMatch[1])) : 0;
 	return {
 		latestFiles: files,
 		total: isNaN(totalFiles) ? 0 : totalFiles,
@@ -559,8 +560,8 @@ export const onLog = async (match: Match, body: string) => {
 
 	if (match.logBuffer.length === lines.length) {
 		// logBuffer was empty before -> no other onLogLine is in progress right now
-		while (match.logBuffer.length > 0) {
-			const oldestLine = match.logBuffer[0]!;
+		let oldestLine = match.logBuffer[0];
+		while (oldestLine) {
 			try {
 				await onLogLine(match, oldestLine.line, oldestLine.receivedAt);
 			} catch (err) {
@@ -571,6 +572,7 @@ export const onLog = async (match: Match, body: string) => {
 				match.log(`Message: ${String(err)}`);
 			}
 			match.logBuffer.splice(0, 1);
+			oldestLine = match.logBuffer[0];
 		}
 	}
 };
@@ -589,7 +591,7 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		const consolePattern = /"Console<0>" (.*)$/;
 		const consoleMatch = new RegExp(dateTimePattern.source + consolePattern.source).exec(line);
 		if (consoleMatch) {
-			const remainingLine = consoleMatch[1]!;
+			const remainingLine = getDefined(consoleMatch[1]);
 			onConsoleLogLine(match, remainingLine);
 			return;
 		}
@@ -607,11 +609,11 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 			/"(.*?)<(\d+)><(.*?)>(?:<(|Unassigned|CT|TERRORIST|Spectator)>)?" (.*)$/;
 		const playerMatch = new RegExp(dateTimePattern.source + playerPattern.source).exec(line);
 		if (playerMatch) {
-			const name = playerMatch[1]!;
-			const ingamePlayerId = playerMatch[2]!;
-			const steamId = playerMatch[3]!;
+			const name = getDefined(playerMatch[1]);
+			const ingamePlayerId = getDefined(playerMatch[2]);
+			const steamId = getDefined(playerMatch[3]);
 			const teamString = (playerMatch[4] ?? '') as TTeamString; // playerMatch[4] may be undefined
-			const remainingLine = playerMatch[5]!;
+			const remainingLine = getDefined(playerMatch[5]);
 			await onPlayerLogLine(
 				match,
 				name,
@@ -666,9 +668,9 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 			dateTimePattern.source + matchStatusPattern.source
 		).exec(line);
 		if (matchStatusMatch) {
-			const score1 = Number.parseInt(matchStatusMatch[1]!);
-			const score2 = Number.parseInt(matchStatusMatch[2]!);
-			const roundsPlayed = Number.parseInt(matchStatusMatch[4]!);
+			const score1 = Number.parseInt(getDefined(matchStatusMatch[1]));
+			const score2 = Number.parseInt(getDefined(matchStatusMatch[2]));
+			const roundsPlayed = Number.parseInt(getDefined(matchStatusMatch[4]));
 			if (score1 + score2 === roundsPlayed) {
 				// ignore "RoundsPlayed: -1" matches
 				const currentMatchMap = getCurrentMatchMap(match);
@@ -777,9 +779,9 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 			line
 		);
 		if (roundEndMatch) {
-			const winningTeam = roundEndMatch[1]!;
-			const ctScore = parseInt(roundEndMatch[3]!);
-			const tScore = parseInt(roundEndMatch[4]!);
+			const winningTeam = getDefined(roundEndMatch[1]);
+			const ctScore = parseInt(getDefined(roundEndMatch[3]));
+			const tScore = parseInt(getDefined(roundEndMatch[4]));
 			const currentMatchMap = getCurrentMatchMap(match);
 			if (currentMatchMap) {
 				await MatchMap.onRoundEnd(
@@ -848,7 +850,7 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 const onConsoleLogLine = (match: Match, remainingLine: string) => {
 	const sayMatch = /^say(_team)? "(.*)"$/.exec(remainingLine);
 	if (sayMatch) {
-		const message = sayMatch[2]!;
+		const message = getDefined(sayMatch[2]);
 		onConsoleSay(match, message);
 	}
 };
@@ -906,7 +908,7 @@ export const getOrCreatePlayer = (
 	});
 
 	// return object from match.data to access it via ProxyHandler (changeListener)
-	player = match.data.players[match.data.players.length - 1]!;
+	player = getDefined(match.data.players[match.data.players.length - 1]);
 
 	match.log(`Player ${player.steamId64} (${name}) created`);
 	MatchService.scheduleSave(match);
@@ -988,7 +990,7 @@ const onPlayerLogLine = async (
 	const sayMatch = /^say(_team)? "(.*)"$/.exec(remainingLine);
 	if (sayMatch) {
 		const isTeamChat = sayMatch[1] === '_team';
-		const message = sayMatch[2]!;
+		const message = getDefined(sayMatch[2]);
 		await onPlayerSay(match, player, message, isTeamChat, teamString);
 		return;
 	}
@@ -1007,7 +1009,7 @@ const onPlayerSay = async (
 
 	Events.onPlayerSay(match, player, message, isTeamChat, teamString);
 
-	if (Settings.COMMAND_PREFIXES.includes(message[0]!)) {
+	if (Settings.COMMAND_PREFIXES.includes(message.charAt(0))) {
 		message = message.substring(1);
 		const parts = message.split(' ').filter((str) => str.length > 0);
 		const commandString = parts.shift()?.toLowerCase();

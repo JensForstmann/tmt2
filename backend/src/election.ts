@@ -13,6 +13,7 @@ import {
 import * as commands from './commands';
 import * as Events from './events';
 import { colors, formatMapName } from './gameServer';
+import { getDefined } from './getDefined';
 import { HttpError } from './httpError';
 import * as Match from './match';
 import * as MatchMap from './matchMap';
@@ -342,7 +343,8 @@ const onAgreeCommand: commands.CommandHandler = async (e) => {
 		const matchMap = match.data.election.remainingMaps.findIndex(
 			(mapName) => MatchMap.parseMapParts(mapName).external === map
 		);
-		if (matchMap > -1) {
+		const foundMap = match.data.election.remainingMaps[matchMap];
+		if (foundMap !== undefined) {
 			match.data.election.state = 'IN_PROGRESS';
 			const team = Match.getTeamByAB(match, teamAB);
 			if (teamAB === 'TEAM_A') {
@@ -355,7 +357,7 @@ const onAgreeCommand: commands.CommandHandler = async (e) => {
 				match.data.election.currentAgree.teamB !== null &&
 				match.data.election.currentAgree.teamA === match.data.election.currentAgree.teamB
 			) {
-				match.data.election.currentStepMap = match.data.election.remainingMaps[matchMap]!;
+				match.data.election.currentStepMap = foundMap;
 				match.data.election.currentAgree.teamA = null;
 				match.data.election.currentAgree.teamB = null;
 				match.data.election.remainingMaps.splice(matchMap, 1);
@@ -394,14 +396,14 @@ const onBanCommand: commands.CommandHandler = async (e) => {
 			const matchMap = match.data.election.remainingMaps.findIndex(
 				(mapName) => MatchMap.parseMapParts(mapName).external === map
 			);
-			if (matchMap > -1) {
+			const foundMap = match.data.election.remainingMaps[matchMap];
+			if (foundMap !== undefined) {
 				ensureTeamXY(match, currentElectionStep.map.who, teamAB);
 				match.data.election.state = 'IN_PROGRESS';
 				const team = Match.getTeamByAB(match, teamAB);
-				const bannedMap = match.data.election.remainingMaps[matchMap]!;
-				Events.onElectionMapStep(match, 'BAN', bannedMap, team);
-				await Match.say(match, `MAP ${formatMapName(bannedMap)} BANNED`);
-				match.log(`${teamAB} (${team.name} - ${player.name}) bans map ${bannedMap}`);
+				Events.onElectionMapStep(match, 'BAN', foundMap, team);
+				await Match.say(match, `MAP ${formatMapName(foundMap)} BANNED`);
+				match.log(`${teamAB} (${team.name} - ${player.name}) bans map ${foundMap}`);
 				match.data.election.remainingMaps.splice(matchMap, 1);
 				MatchService.scheduleSave(match);
 				await next(match);
@@ -428,11 +430,12 @@ const onPickCommand: commands.CommandHandler = async (e) => {
 			const matchMap = match.data.election.remainingMaps.findIndex(
 				(mapName) => MatchMap.parseMapParts(mapName).external === map
 			);
-			if (matchMap > -1) {
+			const foundMap = match.data.election.remainingMaps[matchMap];
+			if (foundMap !== undefined) {
 				ensureTeamXY(match, currentElectionStep.map.who, teamAB);
 				match.data.election.state = 'IN_PROGRESS';
 				const team = Match.getTeamByAB(match, teamAB);
-				match.data.election.currentStepMap = match.data.election.remainingMaps[matchMap]!;
+				match.data.election.currentStepMap = foundMap;
 				Events.onElectionMapStep(match, 'PICK', match.data.election.currentStepMap, team);
 				match.data.election.remainingMaps.splice(matchMap, 1);
 				MatchService.scheduleSave(match);
@@ -659,14 +662,10 @@ const autoMap = async (match: Match.Match, currentElectionStep: IElectionStep) =
 		currentElectionStep.map.mode === 'RANDOM_PICK'
 	) {
 		const matchMap = Math.floor(Math.random() * match.data.election.remainingMaps.length);
+		const randomMap = getDefined(match.data.election.remainingMaps[matchMap]);
 		if (currentElectionStep.map.mode === 'RANDOM_PICK') {
-			match.data.election.currentStepMap = match.data.election.remainingMaps[matchMap]!;
-			Events.onElectionMapStep(
-				match,
-				'RANDOM_PICK',
-				match.data.election.remainingMaps[matchMap]!,
-				null
-			);
+			match.data.election.currentStepMap = randomMap;
+			Events.onElectionMapStep(match, 'RANDOM_PICK', randomMap, null);
 			await Match.say(
 				match,
 				`${match.data.election.remainingMaps.length > 1 ? 'RANDOM ' : ''}${
@@ -674,16 +673,8 @@ const autoMap = async (match: Match.Match, currentElectionStep: IElectionStep) =
 				}. MAP: ${formatMapName(match.data.election.currentStepMap)}`
 			);
 		} else {
-			Events.onElectionMapStep(
-				match,
-				'RANDOM_BAN',
-				match.data.election.remainingMaps[matchMap]!,
-				null
-			);
-			await Match.say(
-				match,
-				`MAP ${formatMapName(match.data.election.remainingMaps[matchMap])} BANNED`
-			);
+			Events.onElectionMapStep(match, 'RANDOM_BAN', randomMap, null);
+			await Match.say(match, `MAP ${formatMapName(randomMap)} BANNED`);
 		}
 		match.data.election.remainingMaps.splice(matchMap, 1);
 		await next(match);

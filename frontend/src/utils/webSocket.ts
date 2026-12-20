@@ -116,7 +116,7 @@ export const createWebSocket = (options?: Options) => {
 	};
 
 	const onResponse = (response: Message) => {
-		const request = requests.get(response.msgId!);
+		const request = response.msgId === undefined ? undefined : requests.get(response.msgId);
 		if (!request) {
 			console.error(`Request with message id ${String(response.msgId)} could not be found`);
 			return;

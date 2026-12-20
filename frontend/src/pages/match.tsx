@@ -65,11 +65,15 @@ export const MatchPage: Component = () => {
 						<MatchGameServerCard match={match()} />
 						<PlayerListCard match={match()} />
 						<Show when={chatEvents()}>
-							<Chat matchId={match().id} messages={chatEvents()!} secret={secret()} />
+							{(messages) => (
+								<Chat
+									matchId={match().id}
+									messages={messages()}
+									secret={secret()}
+								/>
+							)}
 						</Show>
-						<Show when={logEvents()}>
-							<LogViewer logs={logEvents()!} />
-						</Show>
+						<Show when={logEvents()}>{(logs) => <LogViewer logs={logs()} />}</Show>
 						<Rcon match={match()} />
 					</div>
 				)}

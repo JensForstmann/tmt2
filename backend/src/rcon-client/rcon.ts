@@ -178,7 +178,8 @@ export class Rcon {
 		const id = this.requestId++;
 
 		const createSendPromise = () => {
-			this.socket!.write(encodePacket({ id, type, payload }));
+			if (!this.socket) throw new Error('Not connected');
+			this.socket.write(encodePacket({ id, type, payload }));
 
 			return new Promise<Packet>((resolve, reject) => {
 				const onEnd = () => (reject(new Error('Connection closed')), clearTimeout(timeout));

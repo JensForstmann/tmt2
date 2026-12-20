@@ -10,6 +10,7 @@ import {
 	PlayerStats,
 } from '../../common';
 import { db } from './database';
+import { getDefined } from './getDefined';
 import * as Match from './match';
 import * as MatchMap from './matchMap';
 import * as MatchService from './matchService';
@@ -548,15 +549,15 @@ export const onPlayerLogLine = async (
 		console.log('pattern', attackPattern.source);
 	}
 	if (attackMatch) {
-		const victimName = attackMatch[4]!;
-		const victimSteamId = attackMatch[6]!;
+		const victimName = getDefined(attackMatch[4]);
+		const victimSteamId = getDefined(attackMatch[6]);
 		const victimTeamString = attackMatch[7] as 'CT' | 'TERRORIST';
 		const victimSide = Player.getSideFromTeamString(victimTeamString);
 		const victim = Match.getOrCreatePlayer(match, victimName, victimSteamId, victimTeamString);
 		const victimStats = MatchMap.getOrCreatePlayerStats(match, currentMatchMap, victim);
-		const victimHealthPost = Number.parseInt(attackMatch[14]!);
-		const victimArmorPost = Number.parseInt(attackMatch[15]!);
-		const weapon = attackMatch[11]!;
+		const victimHealthPost = Number.parseInt(getDefined(attackMatch[14]));
+		const victimArmorPost = Number.parseInt(getDefined(attackMatch[15]));
+		const weapon = getDefined(attackMatch[11]);
 
 		// Getting the correct values from health and armor damage is not possible because of a few problems:
 		// Problem 1: damage from log line is the full potential damage (e.g. 400 for awp headshot)
@@ -564,8 +565,8 @@ export const onPlayerLogLine = async (
 		// Problem 3: victim pre attack health is not always known (no logs for fall damage or damage from bomb)
 		// Try the best with everything that is known...
 
-		const damageFromLog = Number.parseInt(attackMatch[12]!);
-		const damageArmorFromLog = Number.parseInt(attackMatch[13]!);
+		const damageFromLog = Number.parseInt(getDefined(attackMatch[12]));
+		const damageArmorFromLog = Number.parseInt(getDefined(attackMatch[13]));
 
 		// damage from log lines may exceed the remaining health/armor stats from the victim (e.g. 400 for awp headshot)
 		// this caps the damage to the remaining health/armor
@@ -605,7 +606,7 @@ export const onPlayerLogLine = async (
 			damageArmor: damageArmor,
 			health: victimHealthPost,
 			armor: victimArmorPost,
-			hitGroup: attackMatch[16]!,
+			hitGroup: getDefined(attackMatch[16]),
 			isFriendlyFire: isFriendlyFire,
 		});
 		victimStats.health = victimHealthPost;
@@ -641,8 +642,8 @@ export const onPlayerLogLine = async (
 		console.log('pattern', killPattern.source);
 	}
 	if (killMatch) {
-		const victimName = killMatch[4]!;
-		const victimSteamId = killMatch[6]!;
+		const victimName = getDefined(killMatch[4]);
+		const victimSteamId = getDefined(killMatch[6]);
 		const victimTeamString = killMatch[7] as 'CT' | 'TERRORIST';
 		const victimSide = Player.getSideFromTeamString(victimTeamString);
 		const victim = Match.getOrCreatePlayer(match, victimName, victimSteamId, victimTeamString);
@@ -657,7 +658,7 @@ export const onPlayerLogLine = async (
 			roundTimeMs: roundTimeMs,
 			from: player.steamId64,
 			to: victim.steamId64,
-			weapon: killMatch[11]!,
+			weapon: getDefined(killMatch[11]),
 			headShot: headShot,
 			noScope: killMatch[12]?.includes('noscope') ?? false,
 			penetrated: killMatch[12]?.includes('penetrated') ?? false,
@@ -700,7 +701,7 @@ export const onPlayerLogLine = async (
 			roundNumber: roundNumber,
 			roundTimeMs: roundTimeMs,
 			to: player.steamId64,
-			weapon: suicideMatch[4]!,
+			weapon: getDefined(suicideMatch[4]),
 		});
 		playerStats.health = 0;
 		playerStats.armor = 0;
@@ -736,8 +737,8 @@ export const onPlayerLogLine = async (
 		console.log('pattern', assistPattern.source);
 	}
 	if (assistMatch) {
-		const victimName = assistMatch[1]!;
-		const victimSteamId = assistMatch[3]!;
+		const victimName = getDefined(assistMatch[1]);
+		const victimSteamId = getDefined(assistMatch[3]);
 		const victimTeamString = assistMatch[4] as 'CT' | 'TERRORIST';
 		const victimSide = Player.getSideFromTeamString(victimTeamString);
 		const victim = Match.getOrCreatePlayer(match, victimName, victimSteamId, victimTeamString);
@@ -776,8 +777,8 @@ export const onPlayerLogLine = async (
 		console.log('pattern', blindPattern.source);
 	}
 	if (blindMatch) {
-		const attackerName = blindMatch[2]!;
-		const attackerSteamId = blindMatch[4]!;
+		const attackerName = getDefined(blindMatch[2]);
+		const attackerSteamId = getDefined(blindMatch[4]);
 		const attackerTeamString = blindMatch[5] as 'CT' | 'TERRORIST';
 		const attackerSide = Player.getSideFromTeamString(attackerTeamString);
 		const attacker = Match.getOrCreatePlayer(
@@ -797,7 +798,7 @@ export const onPlayerLogLine = async (
 			roundTimeMs: roundTimeMs,
 			from: attacker.steamId64,
 			to: player.steamId64,
-			seconds: Number.parseFloat(blindMatch[3]!),
+			seconds: Number.parseFloat(getDefined(blindMatch[3])),
 			isFriendlyFire: isFriendlyFire,
 		});
 		if (!isFriendlyFire) {
@@ -816,7 +817,7 @@ export const onPlayerLogLine = async (
 		console.log('pattern', moneyPattern.source);
 	}
 	if (moneyMatch) {
-		const money = parseInt(moneyMatch[4]!);
+		const money = parseInt(getDefined(moneyMatch[4]));
 		MatchMap.getOrCreatePlayerStats(match, currentMatchMap, player).money = money;
 		MatchService.scheduleSave(match);
 		return;
@@ -833,13 +834,13 @@ export const onPlayerLogLine = async (
 		console.log('pattern', leftBuyzonePattern.source);
 	}
 	if (leftBuyzoneMatch) {
-		const items = leftBuyzoneMatch[1]!.trim().split(' ');
+		const items = getDefined(leftBuyzoneMatch[1]).trim().split(' ');
 		let armorUpdated = false;
 		const newItems: string[] = [];
 		items.forEach((item) => {
 			const kevlarMatch = /kevlar\((\d+)\)/.exec(item);
 			if (kevlarMatch) {
-				playerStats.armor = parseInt(kevlarMatch[1]!);
+				playerStats.armor = parseInt(getDefined(kevlarMatch[1]));
 				armorUpdated = true;
 			} else {
 				newItems.push(item.toUpperCase());
@@ -865,7 +866,7 @@ export const onPlayerLogLine = async (
 		console.log('pattern', triggerPattern.source);
 	}
 	if (triggerMatch) {
-		const x = triggerMatch[1]!;
+		const x = getDefined(triggerMatch[1]);
 		if (x === 'Dropped_The_Bomb' || x === 'Planted_The_Bomb') {
 			playerStats.items = playerStats.items.filter((item) => item !== 'C4');
 		} else if (x === 'Got_The_Bomb') {
@@ -882,7 +883,7 @@ export const onPlayerLogLine = async (
 	const pickedUpPattern = new RegExp(/^picked up "(.*)"/);
 	const pickedUpMatch = pickedUpPattern.exec(remainingLine);
 	if (pickedUpMatch) {
-		const item = pickedUpMatch[1]!.toUpperCase();
+		const item = getDefined(pickedUpMatch[1]).toUpperCase();
 		if (!playerStats.items.includes(item)) {
 			playerStats.items.push(item);
 		}
