@@ -177,6 +177,19 @@ export const onRoundEnd = async (
 	}
 };
 
+/** Sets the score after a round backup was loaded. */
+export const restoreScore = (matchMap: IMatchMap, ctScore: number, tScore: number) => {
+	// The sides depend on the number of played rounds, so the restored score must be used here.
+	const { currentCtTeamAB } = getCurrentTeamSideAndRoundSwitch({
+		...matchMap,
+		score: { teamA: ctScore, teamB: tScore },
+	});
+	matchMap.score =
+		currentCtTeamAB === 'TEAM_A'
+			? { teamA: ctScore, teamB: tScore }
+			: { teamA: tScore, teamB: ctScore };
+};
+
 export const loadMap = async (match: Match.Match, matchMap: IMatchMap, useDefaultDelay = false) => {
 	const internalMapName = parseMapParts(matchMap.name).internal;
 

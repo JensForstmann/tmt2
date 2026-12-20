@@ -155,6 +155,18 @@ export class TestMatch {
 		);
 	}
 
+	/** Sends what the game server logs when a round backup is loaded. The match is paused then. */
+	async loadRoundBackup(ctScore: number, tScore: number) {
+		await this.log(
+			'World triggered "Match_Reloaded" on "de_dust2"',
+			`World triggered "SFUI_Notice_Round_Draw" (CT "${ctScore}") (T "${tScore}")`,
+			this.getMatchStatus(ctScore, tScore),
+			'World triggered "Round_End"',
+			'Starting Freeze period',
+			this.getMatchStatus(ctScore, tScore)
+		);
+	}
+
 	private getMatchStatus(ctScore: number, tScore: number) {
 		return `MatchStatus: Score: ${ctScore}:${tScore} on map "de_dust2" RoundsPlayed: ${ctScore + tScore}`;
 	}

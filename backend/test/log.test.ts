@@ -253,6 +253,43 @@ describe('log', () => {
 			);
 		});
 
+		it('restores the score after a loaded round backup', async () => {
+			await startLive();
+			await match.endRound('CT', 1, 0);
+			await match.startRound(1, 0);
+			await match.endRound('TERRORIST', 1, 1);
+			await match.startRound(1, 1);
+			await match.loadRoundBackup(1, 0);
+			assert.deepEqual(match.matchMap.score, { teamA: 1, teamB: 0 });
+			await match.loadRoundBackup(0, 0);
+			assert.deepEqual(match.matchMap.score, { teamA: 0, teamB: 0 });
+		});
+
+		it('knows the sides after a loaded round backup of the other half', async () => {
+			await startLive();
+			match.matchMap.maxRounds = 24;
+			match.matchMap.score = { teamA: 8, teamB: 6 };
+			// first half: CT = Alpha
+			await match.loadRoundBackup(3, 1);
+			assert.deepEqual(match.matchMap.score, { teamA: 3, teamB: 1 });
+			await match.endRound('TERRORIST', 3, 2);
+			assert.deepEqual(match.matchMap.score, { teamA: 3, teamB: 2 });
+			assert.deepEqual(match.chat.slice(-2), ['Beta SCORED (2)', 'Alpha (3)']);
+
+			// second half: CT = Beta
+			await match.loadRoundBackup(5, 8);
+			assert.deepEqual(match.matchMap.score, { teamA: 8, teamB: 5 });
+			await match.endRound('CT', 6, 8);
+			assert.deepEqual(match.matchMap.score, { teamA: 8, teamB: 6 });
+		});
+
+		it('restores the score even if the match was not live before', async () => {
+			await startLive();
+			match.matchMap.state = 'WARMUP';
+			await match.loadRoundBackup(2, 1);
+			assert.deepEqual(match.matchMap.score, { teamA: 2, teamB: 1 });
+		});
+
 		it('ignores rounds during the warmup', async () => {
 			await startLive();
 			match.matchMap.state = 'WARMUP';

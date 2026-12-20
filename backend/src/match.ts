@@ -57,6 +57,8 @@ export interface Match {
 	}[];
 	log: (msg: string) => void;
 	freezePeriodStarted: boolean;
+	/** A round backup was loaded, the restored score follows at the start of the freeze time. */
+	roundBackupLoaded: boolean;
 	/** Team which took a tactical timeout that will start at the next freeze time. */
 	pendingTimeout: TTeamAB | null;
 }
@@ -94,6 +96,7 @@ export const createFromData = async (data: IMatch, logMessage?: string) => {
 			// replaced below, because the logger needs the match object
 		},
 		freezePeriodStarted: false,
+		roundBackupLoaded: false,
 		pendingTimeout: null,
 	};
 	match.data = addChangeListener(data, createOnDataChangeHandler(match));
@@ -693,6 +696,10 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 				if (currentMatchMap) {
 					if (match.freezePeriodStarted) {
 						currentMatchMap.currentRoundNumber = roundsPlayed;
+						if (match.roundBackupLoaded) {
+							match.roundBackupLoaded = false;
+							MatchMap.restoreScore(currentMatchMap, score1, score2);
+						}
 					}
 					// Update player stats at end of round AND at freeze time start.
 					// So the end-of-map player stats are correct (there is no freeze time atfer the last round).
@@ -785,6 +792,14 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 
 		// comes directly after mp_backup_restore_load_file
 		// World triggered "Match_Reloaded" on "de_dust2"
+		const matchReloadedPattern = /World triggered "Match_Reloaded"/;
+		const matchReloadedMatch = new RegExp(
+			dateTimePattern.source + matchReloadedPattern.source
+		).exec(line);
+		if (matchReloadedMatch) {
+			match.roundBackupLoaded = true;
+			return;
+		}
 
 		// Team "CT" triggered "SFUI_Notice_Target_Saved" (CT "1") (T "1")
 		// Team "CT" triggered "SFUI_Notice_Bomb_Defused" (CT "2") (T "8")
