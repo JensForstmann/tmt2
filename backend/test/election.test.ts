@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it, mock } from 'node:test';
 import { IElectionStepAdd, IElectionStepSkip, ITeam, TSideFixed, TTeamAB } from '../../common';
+import { db } from '../src/database';
 import * as Election from '../src/election';
 import { getLatestEventsFromDatabase } from '../src/events';
 import * as MatchService from '../src/matchService';
@@ -44,6 +45,48 @@ describe('election configuration', () => {
 			status: 400,
 		});
 		assert.throws(() => Election.create(MAP_POOL, []), { status: 400 });
+	});
+
+	describe('sides fixed to TEAM_X or TEAM_Y', () => {
+		const agree = { mode: 'AGREE' } as const;
+		const fixedSide: TSteps[number] = {
+			map: agree,
+			side: { mode: 'FIXED', fixed: 'TEAM_X_CT' },
+		};
+
+		(['TEAM_X_CT', 'TEAM_X_T', 'TEAM_Y_CT', 'TEAM_Y_T'] as const).forEach((fixed) => {
+			it(`rejects ${fixed} if nobody can be TEAM_X or TEAM_Y`, () => {
+				assert.throws(
+					() =>
+						Election.create(MAP_POOL, [{ map: agree, side: { mode: 'FIXED', fixed } }]),
+					{ status: 400, message: /TEAM_X or TEAM_Y/ }
+				);
+			});
+		});
+
+		it('rejects them if the teams are determined too late or by other teams', () => {
+			const invalidSteps: TSteps[] = [
+				[fixedSide, { map: { mode: 'BAN', who: 'TEAM_X' } }],
+				[{ map: { mode: 'BAN', who: 'TEAM_A' } }, fixedSide],
+				[{ map: agree, side: { mode: 'PICK', who: 'TEAM_B' } }, fixedSide],
+			];
+			invalidSteps.forEach((steps) => {
+				assert.throws(() => Election.create(MAP_POOL, steps), { status: 400 });
+			});
+		});
+
+		it('allows them after a ban or pick by TEAM_X or TEAM_Y', () => {
+			const validSteps: TSteps[] = [
+				[{ map: { mode: 'BAN', who: 'TEAM_X' } }, fixedSide],
+				[{ map: { mode: 'PICK', who: 'TEAM_Y' }, side: KNIFE }, fixedSide],
+				[{ map: agree, side: { mode: 'PICK', who: 'TEAM_Y' } }, fixedSide],
+				// map and side in the same step
+				[{ map: { mode: 'PICK', who: 'TEAM_X' }, side: fixedSide.side }],
+			];
+			validSteps.forEach((steps) => {
+				assert.doesNotThrow(() => Election.create(MAP_POOL, steps));
+			});
+		});
 	});
 });
 
@@ -359,6 +402,31 @@ describe('election', () => {
 			await assert.rejects(match.restartElection(), { status: 400 });
 			assert.deepEqual(getMaps(), ['de_nuke: knife']);
 			assert.equal(match.data.election.currentStep, 1);
+		});
+	});
+
+	describe('invalid election steps', () => {
+		const steps: TSteps = [{ map: { mode: 'AGREE' }, side: KNIFE }];
+		const invalidSteps: TSteps = [
+			{ map: { mode: 'AGREE' }, side: { mode: 'FIXED', fixed: 'TEAM_X_CT' } },
+		];
+
+		it('are rejected when the match is updated', async () => {
+			await start(steps);
+			await assert.rejects(match.update({ electionSteps: invalidSteps }), { status: 400 });
+			assert.deepEqual(match.data.electionSteps, steps);
+		});
+
+		it('do not prevent old matches from being loaded', async () => {
+			await start(steps);
+			// the election was not saved in older versions
+			db.prepare('UPDATE match SET election = NULL, electionSteps = ? WHERE id = ?').run(
+				JSON.stringify(invalidSteps),
+				match.data.id
+			);
+			const oldMatch = MatchService.getMatchFromDatabase(match.data.id);
+			assert.deepEqual(oldMatch?.electionSteps, invalidSteps);
+			assert.equal(oldMatch.election.state, 'NOT_STARTED');
 		});
 	});
 

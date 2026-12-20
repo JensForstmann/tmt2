@@ -1644,7 +1644,7 @@ export const matchFromDb = (
 		election = JSON.parse(dbMatch.election) as IElection;
 	} else {
 		// saved before the election state was persisted (migration 002)
-		election = Election.create(mapPool, electionSteps);
+		election = Election.createWithoutCheck(mapPool);
 		if (state === 'ELECTION') {
 			// progress is unknown: restart the election cleanly instead of
 			// keeping already elected maps next to a fresh election

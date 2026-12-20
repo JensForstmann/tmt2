@@ -27,6 +27,13 @@ export const create = (
 	steps: (IElectionStepAdd | IElectionStepSkip)[]
 ): IElection => {
 	checkValidConfiguration(mapPool, steps);
+	return createWithoutCheck(mapPool);
+};
+
+/**
+ * Only for matches from the database: they must be loadable even if their configuration is invalid.
+ */
+export const createWithoutCheck = (mapPool: string[]): IElection => {
 	return {
 		state: 'NOT_STARTED',
 		currentStep: 0,
@@ -79,7 +86,37 @@ export const checkValidConfiguration = (
 			'Election steps are invalid (no step available which results in a map).'
 		);
 	}
+
+	if (isSideFixedToUnknownTeam(steps)) {
+		throw new HttpError(
+			400,
+			'Election steps are invalid (a side is fixed to TEAM_X or TEAM_Y, but there is no pick or ban by TEAM_X or TEAM_Y before).'
+		);
+	}
 };
+
+/**
+ * The first pick or ban by TEAM_X or TEAM_Y determines which teams they are (see ensureTeamXY).
+ * Without it the election would get stuck at a side which is fixed to one of them.
+ */
+const isSideFixedToUnknownTeam = (steps: (IElectionStepAdd | IElectionStepSkip)[]) => {
+	for (const step of steps) {
+		if ((step.map.mode === 'PICK' || step.map.mode === 'BAN') && isTeamXY(step.map.who)) {
+			return false;
+		}
+		if (isElectionStepAdd(step)) {
+			if (step.side.mode === 'PICK' && isTeamXY(step.side.who)) {
+				return false;
+			}
+			if (step.side.mode === 'FIXED' && /^TEAM_[XY]_/.test(step.side.fixed)) {
+				return true;
+			}
+		}
+	}
+	return false;
+};
+
+const isTeamXY = (who: TWho) => who === 'TEAM_X' || who === 'TEAM_Y';
 
 const getAvailableCommandsEnums = (
 	match: Match.Match,

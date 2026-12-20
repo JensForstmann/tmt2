@@ -1,5 +1,5 @@
 import { mock } from 'node:test';
-import { IMatchCreateDto, IPlayer, TTeamAB } from '../../common';
+import { IMatchCreateDto, IMatchUpdateDto, IPlayer, TTeamAB } from '../../common';
 import * as commands from '../src/commands';
 import * as Election from '../src/election';
 import { removeColors } from '../src/gameServer';
@@ -85,6 +85,10 @@ export class TestMatch {
 	async tick(milliseconds: number) {
 		mock.timers.tick(milliseconds);
 		await this.waitUntilIdle();
+	}
+
+	async update(dto: IMatchUpdateDto) {
+		await Match.update(this.match, dto);
 	}
 
 	async restartElection() {
