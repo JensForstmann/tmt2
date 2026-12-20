@@ -130,7 +130,15 @@ export class Rcon {
 		this.socket.pipe(createSplitter()).on('data', this.handlePacket.bind(this));
 
 		const id = this.requestId;
-		const packet = await this.sendPacket(PacketType.Auth, Buffer.from(this.config.password));
+		let packet: Packet;
+		try {
+			packet = await this.sendPacket(PacketType.Auth, Buffer.from(this.config.password));
+		} catch (error) {
+			// otherwise the connection would stay open after a timeout
+			socket.destroy();
+			this.socket = null;
+			throw error;
+		}
 
 		this.sendQueue.resume();
 

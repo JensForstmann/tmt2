@@ -34,10 +34,11 @@ describe('Rcon', () => {
 			assert.equal(rcon.authenticated, true);
 		});
 
-		it('fails with a wrong password', async () => {
+		it('fails with a wrong password and closes the connection', async () => {
 			const rcon = createRcon('wrong');
 			await assert.rejects(rcon.connect(), { message: 'Rcon authentication failed' });
 			assert.equal(rcon.authenticated, false);
+			await server.waitForDisconnect();
 		});
 
 		it('fails if it is already connected', async () => {
@@ -54,12 +55,13 @@ describe('Rcon', () => {
 			server = await FakeRconServer.start(PASSWORD);
 		});
 
-		it('fails if the server does not answer the login', async () => {
+		it('fails if the server does not answer the login and closes the connection', async () => {
 			server.answerLogin = false;
 			const connecting = createRcon().connect();
 			await server.waitForLogin();
 			mock.timers.tick(TIMEOUT);
 			await assert.rejects(connecting, { message: /^Timeout for packet id/ });
+			await server.waitForDisconnect();
 		});
 
 		it('fails if the server cannot be reached in time', async () => {

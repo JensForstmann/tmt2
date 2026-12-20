@@ -46,6 +46,13 @@ export class FakeRconServer {
 		await once(this.events, 'login');
 	}
 
+	/** Waits until no client is connected any more. */
+	async waitForDisconnect() {
+		while (this.sockets.size > 0) {
+			await once(this.events, 'disconnect');
+		}
+	}
+
 	/** Closes all connections, but still accepts new ones. */
 	disconnectClients() {
 		this.sockets.forEach((socket) => socket.destroy());
@@ -60,7 +67,10 @@ export class FakeRconServer {
 
 	private handleConnection(socket: Socket) {
 		this.sockets.add(socket);
-		socket.on('close', () => this.sockets.delete(socket));
+		socket.on('close', () => {
+			this.sockets.delete(socket);
+			this.events.emit('disconnect');
+		});
 		// the client may close the connection at any time
 		socket.on('error', () => socket.destroy());
 
