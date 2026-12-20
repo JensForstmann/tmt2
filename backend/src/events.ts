@@ -48,7 +48,7 @@ const send = (match: Match.Match, data: Event) => {
 			body: JSON.stringify(data),
 		}).catch((err: unknown) => {
 			console.warn(
-				`Sending ${data.type} webhook for match ${match.data.id} to ${url} failed: ${err}`
+				`Sending ${data.type} webhook for match ${match.data.id} to ${url} failed: ${String(err)}`
 			);
 		});
 	}

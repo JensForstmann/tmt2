@@ -15,10 +15,10 @@ export const RoundBackups: Component<{
 	const fetcher = createFetcher(() => props.match.tmtSecret);
 	const [selectedFile, setSelectedFile] = createSignal<string>();
 
-	const loadBackup = async () => {
+	const loadBackup = async (file: string) => {
 		const success = await fetcher<boolean>(
 			'POST',
-			`/api/matches/${props.match.id}/server/round_backups/${selectedFile()}`
+			`/api/matches/${props.match.id}/server/round_backups/${file}`
 		);
 		if (success) {
 			props.onClose?.();
@@ -40,14 +40,16 @@ export const RoundBackups: Component<{
 			<div class="text-center">
 				<button
 					class="btn btn-primary"
-					onClick={() =>
-						selectedFile() &&
-						mustConfirm(() => {
-							loadBackup().catch((err: unknown) =>
-								setGlobalErrorMessage(getErrorMessage(err))
-							);
-						})()
-					}
+					onClick={() => {
+						const file = selectedFile();
+						if (file) {
+							mustConfirm(() => {
+								loadBackup(file).catch((err: unknown) =>
+									setGlobalErrorMessage(getErrorMessage(err))
+								);
+							})();
+						}
+					}}
 				>
 					{t('Load Round Backup')}
 				</button>

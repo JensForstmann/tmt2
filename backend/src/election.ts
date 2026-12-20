@@ -398,19 +398,10 @@ const onBanCommand: commands.CommandHandler = async (e) => {
 				ensureTeamXY(match, currentElectionStep.map.who, teamAB);
 				match.data.election.state = 'IN_PROGRESS';
 				const team = Match.getTeamByAB(match, teamAB);
-				Events.onElectionMapStep(
-					match,
-					'BAN',
-					match.data.election.remainingMaps[matchMap]!,
-					team
-				);
-				await Match.say(
-					match,
-					`MAP ${formatMapName(match.data.election.remainingMaps[matchMap])} BANNED`
-				);
-				match.log(
-					`${teamAB} (${team.name} - ${player.name}) bans map ${match.data.election.remainingMaps[matchMap]}`
-				);
+				const bannedMap = match.data.election.remainingMaps[matchMap]!;
+				Events.onElectionMapStep(match, 'BAN', bannedMap, team);
+				await Match.say(match, `MAP ${formatMapName(bannedMap)} BANNED`);
+				match.log(`${teamAB} (${team.name} - ${player.name}) bans map ${bannedMap}`);
 				match.data.election.remainingMaps.splice(matchMap, 1);
 				MatchService.scheduleSave(match);
 				await next(match);
@@ -568,7 +559,7 @@ const onRestartCommand: commands.CommandHandler = async (e) => {
 		try {
 			await restart(match);
 		} catch (err) {
-			match.log(`Error restarting the election process: ${err}`);
+			match.log(`Error restarting the election process: ${String(err)}`);
 			await Match.say(match, `${colors.red}ERROR RESTARTING THE ELECTION${colors.white}`);
 		}
 	} else {

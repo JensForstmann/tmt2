@@ -45,7 +45,7 @@ export const MatchCard: Component<{
 	const goToEditPage = () =>
 		navigate(
 			`/matches/${props.match.id}/edit` +
-				(searchParams.secret ? `?secret=${searchParams.secret}` : '')
+				(typeof searchParams.secret === 'string' ? `?secret=${searchParams.secret}` : '')
 		);
 
 	return (

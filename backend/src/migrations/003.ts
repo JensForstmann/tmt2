@@ -21,6 +21,6 @@ export const migration003 = () => {
 		console.info('migration003: vacuum database (this may take a while)');
 		db.exec('VACUUM');
 	} catch (err) {
-		console.warn(`migration003: vacuum failed: ${err}`);
+		console.warn(`migration003: vacuum failed: ${String(err)}`);
 	}
 };

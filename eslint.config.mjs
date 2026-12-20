@@ -34,6 +34,22 @@ export default defineConfig(
 		},
 	},
 	{
+		rules: {
+			// same options as in strictTypeChecked, but numbers are allowed
+			'@typescript-eslint/restrict-template-expressions': [
+				'error',
+				{
+					allowAny: false,
+					allowBoolean: false,
+					allowNever: false,
+					allowNullish: false,
+					allowNumber: true,
+					allowRegExp: false,
+				},
+			],
+		},
+	},
+	{
 		files: ['frontend/**/*.{ts,tsx}'],
 		...solid,
 	},
@@ -46,7 +62,6 @@ export default defineConfig(
 		// Rules with existing violations in the code base.
 		// Enable them one by one, each together with the code changes for that rule.
 		rules: {
-			'@typescript-eslint/no-base-to-string': 'off',
 			'@typescript-eslint/no-confusing-void-expression': 'off',
 			'@typescript-eslint/no-empty-function': 'off',
 			'@typescript-eslint/no-empty-object-type': 'off',
@@ -58,8 +73,6 @@ export default defineConfig(
 			'@typescript-eslint/prefer-for-of': 'off',
 			'@typescript-eslint/prefer-nullish-coalescing': 'off',
 			'@typescript-eslint/prefer-optional-chain': 'off',
-			'@typescript-eslint/restrict-plus-operands': 'off',
-			'@typescript-eslint/restrict-template-expressions': 'off',
 		},
 	},
 	// must be last: turns off rules that conflict with prettier

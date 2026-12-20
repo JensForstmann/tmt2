@@ -107,7 +107,7 @@ const errorRequestHandler: ErrorRequestHandler = (err, req, res, next) => {
 			const status = getHttpStatus(err);
 			if (status !== 401) {
 				console.error(err);
-				console.error(`ERROR: ${req.method} ${req.url}: ${err}`);
+				console.error(`ERROR: ${req.method} ${req.url}: ${String(err)}`);
 			}
 			const message = getErrorMessage(err);
 			if (message !== '[object Object]') {
@@ -149,7 +149,7 @@ const main = async () => {
 		// can only be done when http server is up and running (so that incoming logs can be handled)
 		MatchService.setup().catch((err: unknown) => {
 			console.error(err);
-			console.error(`Error in MatchService.setup(): ${err}`);
+			console.error(`Error in MatchService.setup(): ${String(err)}`);
 			process.exit(1);
 		});
 	});
@@ -157,5 +157,5 @@ const main = async () => {
 
 main().catch((err: unknown) => {
 	console.error(err);
-	console.error(`Error in main(): ${err}`);
+	console.error(`Error in main(): ${String(err)}`);
 });

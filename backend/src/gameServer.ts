@@ -31,7 +31,7 @@ export const create = async (
 		password: dto.rconPassword,
 	});
 
-	rcon.on('error', (err) => log(`Rcon socket error: ${err}`));
+	rcon.on('error', (err) => log(`Rcon socket error: ${String(err)}`));
 
 	await rcon.connect();
 	return rcon;
@@ -49,7 +49,7 @@ export const exec = async (match: Match.Match, command: string): Promise<string 
 		}
 		return await match.rconConnection.send(command);
 	} catch (err) {
-		match.log(`Rcon error with command ${command}: ${err}`);
+		match.log(`Rcon error with command ${command}: ${String(err)}`);
 		return null;
 	}
 };

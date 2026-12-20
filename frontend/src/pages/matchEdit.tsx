@@ -54,7 +54,7 @@ const getUpdateDto = (match: IMatch, dto: IMatchCreateDto & IMatchUpdateDto): IM
 
 export const MatchEditPage: Component = () => {
 	const navigate = useNavigate();
-	const params = useParams();
+	const params = useParams<{ id: string }>();
 	const [searchParams] = useSearchParams();
 	const fetcher = createFetcher(() =>
 		typeof searchParams.secret === 'string' ? searchParams.secret : undefined
@@ -72,7 +72,8 @@ export const MatchEditPage: Component = () => {
 	});
 
 	const matchLink = () =>
-		`/matches/${params.id}` + (searchParams.secret ? `?secret=${searchParams.secret}` : '');
+		`/matches/${params.id}` +
+		(typeof searchParams.secret === 'string' ? `?secret=${searchParams.secret}` : '');
 
 	const submit = async (dto: IMatchUpdateDto & IMatchCreateDto) => {
 		await fetcher('PATCH', `/api/matches/${params.id}`, dto);

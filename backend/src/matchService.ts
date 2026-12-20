@@ -33,7 +33,7 @@ export const setup = async () => {
 			try {
 				await loadMatchFromStorage(matchData, '(TMT restarted)');
 			} catch (err) {
-				console.error(`Error creating match ${matchData.id} from storage: ${err}`);
+				console.error(`Error creating match ${matchData.id} from storage: ${String(err)}`);
 				if (err instanceof Match.GameServerInUseError) {
 					matchData.isStopped = true;
 					save(matchData);
@@ -74,7 +74,7 @@ export const create = async (dto: IMatchCreateDto) => {
 		Events.onMatchCreate(match);
 		return match;
 	} catch (err) {
-		console.error(`Error creating new match: ${err}`);
+		console.error(`Error creating new match: ${String(err)}`);
 		throw err;
 	} finally {
 		startingMatches.delete(id);
@@ -94,7 +94,7 @@ const periodicSaver = () => {
 			try {
 				save(match.data);
 			} catch (err) {
-				match.log(`Error saving match: ${err}`);
+				match.log(`Error saving match: ${String(err)}`);
 				matchesToSave.add(id);
 			}
 		}

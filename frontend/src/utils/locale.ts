@@ -46,7 +46,7 @@ const getCurrentLocale = () => {
 		case 'fr':
 			return fr;
 		default:
-			console.warn(`Locale ${cl} is not available, use "en" instead`);
+			console.warn(`Locale ${String(cl)} is not available, use "en" instead`);
 			return en;
 	}
 };

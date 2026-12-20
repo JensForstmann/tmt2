@@ -200,7 +200,7 @@ const connectToGameServer = async (match: Match): Promise<void> => {
 	// Register the handler only after a successful setup. Otherwise closing a failed connection
 	// would trigger another reconnect in addition to the error handling of the caller.
 	gameServer.on('end', () => {
-		void onRconConnectionEnd(match);
+		void onRconConnectionEnd(match, addr);
 	});
 	resetPeriodicJobTimer(match);
 };
@@ -234,8 +234,7 @@ const init = async (match: Match) => {
 	}
 };
 
-const onRconConnectionEnd = async (match: Match) => {
-	const addr = `${match.rconConnection?.config.host}:${match.rconConnection?.config.port}`;
+const onRconConnectionEnd = async (match: Match, addr: string) => {
 	match.log(`Rcon connection lost: ${addr}`);
 
 	match.data.players.forEach((player) => (player.online = false)); // assume server restart or server change
@@ -250,7 +249,7 @@ const onRconConnectionEnd = async (match: Match) => {
 			await connectToGameServer(match);
 			return;
 		} catch (err) {
-			match.log(`Reconnect rcon failed ${addr}: ${err}`);
+			match.log(`Reconnect rcon failed ${addr}: ${String(err)}`);
 		}
 	}
 };
@@ -301,9 +300,11 @@ export const checkAndNormalizeLogAddress = (url: string): string | null => {
 };
 
 const ensureLogAddressIsRegistered = async (match: Match) => {
-	const logAddress = `${match.data.tmtLogAddress || TMT_LOG_ADDRESS}/api/matches/${
-		match.data.id
-	}/server/log/${match.data.logSecret}`;
+	const baseUrl = match.data.tmtLogAddress || TMT_LOG_ADDRESS;
+	if (!baseUrl) {
+		throw new Error('tmtLogAddress must be set'); // already checked when the match is created
+	}
+	const logAddress = `${baseUrl}/api/matches/${match.data.id}/server/log/${match.data.logSecret}`;
 
 	const logAddressList = await execRcon(match, 'logaddress_list_http');
 	if (logAddressList === null) {
@@ -338,7 +339,7 @@ const ensureLogAddressIsRegistered = async (match: Match) => {
 			}
 		})
 		.catch((err: unknown) => {
-			match.log(`Error in delayed registerLogAddress: ${err}`);
+			match.log(`Error in delayed registerLogAddress: ${String(err)}`);
 		});
 };
 
@@ -393,7 +394,7 @@ export const resetPeriodicJobTimer = (match: Match) => {
 		? undefined
 		: setTimeout(() => {
 				periodicJob(match).catch((err: unknown) => {
-					match.log(`Error in periodicJob: ${err}`);
+					match.log(`Error in periodicJob: ${String(err)}`);
 				});
 			}, Settings.PERIODIC_JOB_FREQUENCY);
 };
@@ -567,7 +568,7 @@ export const onLog = async (match: Match, body: string) => {
 					`Error processing incoming log line from game server: ${oldestLine.line}`
 				);
 				match.log(`Failed line: ${oldestLine.line}`);
-				match.log(`Message: ${err}`);
+				match.log(`Message: ${String(err)}`);
 			}
 			match.logBuffer.splice(0, 1);
 		}
@@ -840,7 +841,7 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 
 		// Molotov projectile spawned at -1280.607178 -1253.184326 -298.145630, velocity -621.257690 263.833771 -7.461185
 	} catch (err) {
-		match.log('Error in onLogLine' + err);
+		match.log(`Error in onLogLine: ${String(err)}`);
 	}
 };
 
@@ -1327,7 +1328,7 @@ export const stop = async (match: Match) => {
 		clearTimeout(match.periodicJobTimer);
 	}
 	await execRconCommands(match, 'end').catch((err: unknown) => {
-		match.log(`Error executing match end rcon commands: ${err}`);
+		match.log(`Error executing match end rcon commands: ${String(err)}`);
 	});
 	await say(match, `TMT IS OFFLINE`).catch(() => {});
 	await GameServer.disconnect(match);
@@ -1368,7 +1369,7 @@ const loopMatch = async (match: Match) => {
 			Player.deletePlayersFromDb(match.data.id);
 		})
 		.catch((err: unknown) => {
-			match.log(`Error clearing player list & player stats: ${err}`);
+			match.log(`Error clearing player list & player stats: ${String(err)}`);
 		});
 };
 
@@ -1424,7 +1425,7 @@ export const update = async (match: Match, dto: IMatchUpdateDto) => {
 		};
 		match.data.gameServer = gameServer;
 		match.rconConnection?.end().catch((err: unknown) => {
-			match.log(`Error end rcon connection ${err}`);
+			match.log(`Error end rcon connection ${String(err)}`);
 		});
 		// onRconConnectionEnd will handle automatic reconnect to the (new) game server
 	}
@@ -1533,7 +1534,7 @@ export const update = async (match: Match, dto: IMatchUpdateDto) => {
 		match.data.canClinch = dto.canClinch;
 		if (isMatchEnd(match)) {
 			onMatchEnd(match).catch((err: unknown) => {
-				match.log(`Error in onMatchEnd: ${err}`);
+				match.log(`Error in onMatchEnd: ${String(err)}`);
 			});
 		}
 	}

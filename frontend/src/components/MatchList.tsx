@@ -40,7 +40,7 @@ export type TColumnsToShow = Partial<Record<TMatchTableColumns, boolean>>;
 
 const diffString = (createdAt: number | null) => {
 	if (createdAt) {
-		return Math.round((Date.now() - createdAt) / 1000 / 60) + 'min';
+		return `${Math.round((Date.now() - createdAt) / 1000 / 60)}min`;
 	}
 	return '';
 };

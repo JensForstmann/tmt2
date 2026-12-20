@@ -67,7 +67,8 @@ const onMessage = (webSocket: WebSocket, data: WebSocket.RawData) => {
 		}
 
 		try {
-			msg = JSON.parse(data + '') as Message;
+			// always a Buffer, because binaryType of the WebSocket is not changed (default: nodebuffer)
+			msg = JSON.parse((data as Buffer).toString()) as Message;
 		} catch {
 			// msg stays undefined, handled below
 		}
@@ -95,13 +96,13 @@ const onMessage = (webSocket: WebSocket, data: WebSocket.RawData) => {
 		} else if (request === 'GET_EVENTS') {
 			getEvents(c, msg, msg.payload);
 		} else {
-			console.warn(`WebSocket request ${request} not implemented`);
+			console.warn(`WebSocket request ${String(request)} not implemented`);
 		}
 	} catch (err) {
 		if (err instanceof FatalError || msg?.msgId === undefined || !c) {
-			console.warn(`Fatal error in handling webSocket message: ${err}`);
+			console.warn(`Fatal error in handling webSocket message: ${String(err)}`);
 		} else {
-			console.warn(`Error in handling webSocket message: ${err}`);
+			console.warn(`Error in handling webSocket message: ${String(err)}`);
 			webSocket.send(
 				JSON.stringify({
 					type: 'RESPONSE',

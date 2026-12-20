@@ -389,7 +389,7 @@ const migrateMatches = () => {
 			);
 			console.log(`migrated match ${match.id}`);
 		} catch (err) {
-			console.error(`Could not migrate match ${matchFile}: ${err}`);
+			console.error(`Could not migrate match ${matchFile}: ${String(err)}`);
 			console.error(err);
 		}
 	});
@@ -445,7 +445,7 @@ const migrateManagedGameServer = () => {
 				`migrated managed gameserver ${managedGameServer.ip}:${managedGameServer.port}`
 			);
 		} catch (err) {
-			console.error(`Could not migrate managed game server at index ${i}: ${err}`);
+			console.error(`Could not migrate managed game server at index ${i}: ${String(err)}`);
 			console.error(err);
 		}
 	});
@@ -518,7 +518,7 @@ const migrateEvents = () => {
 					path.join(STORAGE_FOLDER, 'migrated', eventsFile)
 				);
 			} else {
-				console.error(`Could not migrate events from file ${eventsFile}: ${err}`);
+				console.error(`Could not migrate events from file ${eventsFile}: ${String(err)}`);
 				console.error(err);
 			}
 		}

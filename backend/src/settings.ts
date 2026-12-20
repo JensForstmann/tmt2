@@ -1,7 +1,7 @@
 import { EventType } from '../../common';
 
 export const Settings = {
-	COMMAND_PREFIXES: ['.', '!'],
+	COMMAND_PREFIXES: ['.', '!'] satisfies [string, ...string[]],
 	/**
 	 * Unit: ms
 	 */

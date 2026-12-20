@@ -312,7 +312,7 @@ export const CreateUpdateMatch: Component<
 					resp?.tmtLogAddress ?? window.location.protocol + '//' + window.location.host;
 				setDto('tmtLogAddress', tmtLogAddress);
 			})
-			.catch((err: unknown) => console.error('Cannot get config' + err));
+			.catch((err: unknown) => console.error(`Cannot get config: ${String(err)}`));
 	};
 
 	onMount(() => {

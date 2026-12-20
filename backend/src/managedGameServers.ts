@@ -11,7 +11,7 @@ import { HttpError } from './httpError';
 const managedGameServers = new Map<string, IManagedGameServer>();
 
 const key = (gameServer: IManagedGameServerUpdateDto) => {
-	return gameServer.ip + ':' + gameServer.port;
+	return `${gameServer.ip}:${gameServer.port}`;
 };
 
 export const setup = () => {
@@ -22,7 +22,7 @@ export const setup = () => {
 };
 
 export const get = (ip: string, port: number) => {
-	return managedGameServers.get(ip + ':' + port);
+	return managedGameServers.get(`${ip}:${port}`);
 };
 
 export const getAll = () => {
