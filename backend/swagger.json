@@ -2626,12 +2626,7 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"anyOf": [
-										{
-											"$ref": "#/components/schemas/IMatch"
-										},
-										{}
-									]
+									"$ref": "#/components/schemas/IMatch"
 								}
 							}
 						}
@@ -2758,28 +2753,23 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"anyOf": [
-										{
-											"properties": {
-												"total": {
-													"type": "number",
-													"format": "double"
-												},
-												"latestFiles": {
-													"items": {
-														"type": "string"
-													},
-													"type": "array"
-												}
-											},
-											"required": [
-												"total",
-												"latestFiles"
-											],
-											"type": "object"
+									"properties": {
+										"total": {
+											"type": "number",
+											"format": "double"
 										},
-										{}
-									]
+										"latestFiles": {
+											"items": {
+												"type": "string"
+											},
+											"type": "array"
+										}
+									},
+									"required": [
+										"total",
+										"latestFiles"
+									],
+									"type": "object"
 								}
 							}
 						}
@@ -2822,12 +2812,7 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"anyOf": [
-										{
-											"type": "boolean"
-										},
-										{}
-									]
+									"type": "boolean"
 								}
 							}
 						}
@@ -2940,16 +2925,11 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"anyOf": [
-										{
-											"items": {
-												"type": "string",
-												"nullable": true
-											},
-											"type": "array"
-										},
-										{}
-									]
+									"items": {
+										"type": "string",
+										"nullable": true
+									},
+									"type": "array"
 								}
 							}
 						}
@@ -3175,15 +3155,10 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"anyOf": [
-										{
-											"items": {
-												"type": "string"
-											},
-											"type": "array"
-										},
-										{}
-									]
+									"items": {
+										"type": "string"
+									},
+									"type": "array"
 								}
 							}
 						}

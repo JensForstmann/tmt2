@@ -85,7 +85,11 @@ export class GameServersController extends Controller {
 	 */
 	@Post('{ip}/{port}')
 	@OperationId('GameServerRcon')
-	async rcon(ip: string, port: number, @Body() requestBody: string[]): Promise<string[] | void> {
+	async rcon(
+		ip: string,
+		port: number,
+		@Body() requestBody: string[]
+	): Promise<string[] | undefined> {
 		const managedGameServers = ManagedGameServers.get(ip, port);
 		if (!managedGameServers) {
 			this.setStatus(404);

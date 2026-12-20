@@ -67,7 +67,6 @@ export default defineConfig(
 		// Rules with existing violations in the code base.
 		// Enable them one by one, each together with the code changes for that rule.
 		rules: {
-			'@typescript-eslint/no-invalid-void-type': 'off',
 			'@typescript-eslint/no-unnecessary-type-parameters': 'off',
 		},
 	},

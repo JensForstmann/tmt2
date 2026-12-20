@@ -106,7 +106,7 @@ export class MatchesController extends Controller {
 	 * Get a specific match by id.
 	 */
 	@Get('{id}')
-	getMatch(id: string, @Request() req: ExpressRequest<IAuthResponse>): IMatch | void {
+	getMatch(id: string, @Request() req: ExpressRequest<IAuthResponse>): IMatch | undefined {
 		const match = MatchService.get(id);
 		if (match) {
 			return {
@@ -142,7 +142,7 @@ export class MatchesController extends Controller {
 		id: string,
 		@Request() req: ExpressRequest<IAuthResponse>,
 		@Query('count') count?: number
-	): Promise<{ latestFiles: string[]; total: number } | void> {
+	): Promise<{ latestFiles: string[]; total: number } | undefined> {
 		const match = MatchService.get(id);
 		if (match) {
 			return await Match.getRoundBackups(match, count);
@@ -157,7 +157,7 @@ export class MatchesController extends Controller {
 	 * @param file Name of the round backup file.
 	 */
 	@Post('{id}/server/round_backups/{file}')
-	async loadRoundBackup(id: string, file: string): Promise<boolean | void> {
+	async loadRoundBackup(id: string, file: string): Promise<boolean | undefined> {
 		const match = MatchService.get(id);
 		if (match) {
 			if (await Match.loadRoundBackup(match, file)) {
@@ -268,7 +268,7 @@ export class MatchesController extends Controller {
 		id: string,
 		@Body() requestBody: string[],
 		@Request() req: ExpressRequest<IAuthResponse>
-	): Promise<(string | null)[] | void> {
+	): Promise<(string | null)[] | undefined> {
 		const match = MatchService.get(id);
 		if (!match) {
 			this.setStatus(404);
