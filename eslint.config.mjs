@@ -63,13 +63,6 @@ export default defineConfig(
 		files: ['**/*.mjs', '**/*.mts'],
 		extends: [tseslint.configs.disableTypeChecked],
 	},
-	{
-		// Rules with existing violations in the code base.
-		// Enable them one by one, each together with the code changes for that rule.
-		rules: {
-			'@typescript-eslint/no-unnecessary-type-parameters': 'off',
-		},
-	},
 	// must be last: turns off rules that conflict with prettier
 	prettier
 );

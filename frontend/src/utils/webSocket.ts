@@ -91,8 +91,8 @@ export const createWebSocket = (options?: Options) => {
 		reconnect();
 	}
 
-	const sendRequest = <RequestPayload extends Payload, ResponsePayload extends Payload = Payload>(
-		payload: RequestPayload
+	const sendRequest = <ResponsePayload extends Payload = Payload>(
+		payload: Payload
 	): Promise<ResponsePayload> => {
 		return new Promise((resolve, reject) => {
 			if (!ws || untrack(state) !== 'OPEN') {

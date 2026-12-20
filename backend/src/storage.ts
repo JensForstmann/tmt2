@@ -11,7 +11,7 @@ export const setup = async () => {
 	});
 };
 
-export const write = async <T>(fileName: string, content: T) => {
+export const write = async (fileName: string, content: unknown) => {
 	await fsp.writeFile(path.join(STORAGE_FOLDER, fileName), JSON.stringify(content, null, 4));
 };
 

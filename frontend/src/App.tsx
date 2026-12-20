@@ -40,10 +40,10 @@ export const fetchMatch = async (matchId: string, secret?: string) => {
 };
 
 export const fetchMatches = async (matches: GetMatchesRequest['matches']) => {
-	const res = await sendRequest<GetMatchesRequest, GetMatchesResponse>({
+	const res = await sendRequest<GetMatchesResponse>({
 		request: 'GET_MATCHES',
 		matches: matches,
-	});
+	} satisfies GetMatchesRequest);
 	syncServerTime(res.timestamp);
 	setGlobalStore('matches', (existing): GlobalStoreMatch[] => {
 		const existingWithoutNew =
@@ -64,11 +64,11 @@ export const fetchMatchEvents = async (id: string) => {
 	if (existing < 0) {
 		throw new Error('Match is unknown, cannot get events');
 	}
-	const res = await sendRequest<GetEventsRequest, GetEventsResponse>({
+	const res = await sendRequest<GetEventsResponse>({
 		request: 'GET_EVENTS',
 		matchId: id,
 		eventTypes: ['CHAT', 'LOG'],
-	});
+	} satisfies GetEventsRequest);
 	const chatEvents = res.events.filter((e) => e.type === 'CHAT');
 	const logEvents = res.events.filter((e) => e.type === 'LOG');
 	setGlobalStore('matches', existing, 'chatEvents', chatEvents);
@@ -151,10 +151,10 @@ export const App: Component<RouteSectionProps> = (props) => {
 			return;
 		}
 		if (state === 'OPEN' && token) {
-			sendRequest<AuthRequest>({
+			sendRequest({
 				request: 'AUTH',
 				token: token,
-			})
+			} satisfies AuthRequest)
 				.then(() => setConnectionState('AUTHED'))
 				.catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
 			return;
