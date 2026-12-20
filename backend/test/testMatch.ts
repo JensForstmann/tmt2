@@ -1,8 +1,11 @@
+import assert from 'node:assert/strict';
 import { mock } from 'node:test';
 import { IMatchCreateDto, IMatchUpdateDto, IPlayer, TTeamAB } from '../../common';
 import * as commands from '../src/commands';
 import * as Election from '../src/election';
+import { getLatestEventsFromDatabase } from '../src/events';
 import { removeColors } from '../src/gameServer';
+import { getDefined } from '../src/getDefined';
 import * as Match from '../src/match';
 import * as MatchMap from '../src/matchMap';
 import * as MatchService from '../src/matchService';
@@ -38,8 +41,10 @@ export class TestMatch {
 	) {}
 
 	/** Creates a match and waits until TMT is ready and all automatic election steps are done. */
-	static async create(dto: Pick<IMatchCreateDto, 'mapPool' | 'electionSteps'>) {
-		mock.timers.enable({ apis: ['setTimeout'] });
+	static async create(
+		dto: Pick<IMatchCreateDto, 'mapPool' | 'electionSteps'> & Partial<IMatchCreateDto>
+	) {
+		mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.UTC(2026, 0, 1) });
 		const server = await FakeRconServer.start(RCON_PASSWORD);
 		const match = await MatchService.create({
 			teamA: { name: 'Alpha' },
@@ -53,8 +58,37 @@ export class TestMatch {
 		return testMatch;
 	}
 
+	/** Creates a match which is live on de_dust2 in its first round. Alpha starts as CT. */
+	static async createLive(dto: Partial<IMatchCreateDto> = {}) {
+		const testMatch = await TestMatch.create({
+			mapPool: ['de_dust2'],
+			electionSteps: [
+				{
+					map: { mode: 'FIXED', fixed: 'de_dust2' },
+					side: { mode: 'FIXED', fixed: 'TEAM_A_CT' },
+				},
+			],
+			...dto,
+		});
+		await testMatch.tick(15_000); // map change
+		testMatch.matchMap.state = 'IN_PROGRESS';
+		// player events can only be saved if the map is in the database
+		MatchService.save(testMatch.data);
+		await testMatch.startRound(0, 0);
+		return testMatch;
+	}
+
 	get data() {
 		return this.match.data;
+	}
+
+	/** The current map. */
+	get matchMap() {
+		return getDefined(this.data.matchMaps[this.data.currentMap]);
+	}
+
+	get events() {
+		return getLatestEventsFromDatabase(this.data.id);
 	}
 
 	/** All commands the game server has received. */
@@ -80,6 +114,49 @@ export class TestMatch {
 			teamString: 'CT',
 		});
 		await this.waitUntilIdle();
+	}
+
+	/** Sends log lines (without date and time) like the game server. */
+	async sendLog(...lines: string[]) {
+		const body = lines.map((line) => `01/01/2026 - 00:00:00.000 - ${line}\n`).join('');
+		// not awaited: processing can take some time, e.g. until a map is changed
+		void Match.onLog(this.match, body);
+		await this.waitUntilIdle();
+	}
+
+	/** Same as `sendLog()`, but fails if TMT has problems with a line. */
+	async log(...lines: string[]) {
+		await this.sendLog(...lines);
+		assert.deepEqual(this.logErrors, []);
+	}
+
+	/** Errors while processing log lines: TMT catches them and continues with the next line. */
+	get logErrors() {
+		return this.events.flatMap((event) =>
+			event.type === 'LOG' && event.message.startsWith('Error') ? event.message : []
+		);
+	}
+
+	async startRound(ctScore: number, tScore: number) {
+		await this.log(
+			'Starting Freeze period',
+			this.getMatchStatus(ctScore, tScore),
+			'World triggered "Round_Start"'
+		);
+	}
+
+	/** @param ctScore score including this round */
+	async endRound(winner: 'CT' | 'TERRORIST', ctScore: number, tScore: number) {
+		const reason = winner === 'CT' ? 'SFUI_Notice_CTs_Win' : 'SFUI_Notice_Terrorists_Win';
+		await this.log(
+			`Team "${winner}" triggered "${reason}" (CT "${ctScore}") (T "${tScore}")`,
+			'World triggered "Round_End"',
+			this.getMatchStatus(ctScore, tScore)
+		);
+	}
+
+	private getMatchStatus(ctScore: number, tScore: number) {
+		return `MatchStatus: Score: ${ctScore}:${tScore} on map "de_dust2" RoundsPlayed: ${ctScore + tScore}`;
 	}
 
 	async tick(milliseconds: number) {
@@ -110,8 +187,8 @@ export class TestMatch {
 		let count: number;
 		await this.match.rconConnection?.send(IDLE_CHECK);
 		do {
-			count = this.server.commands.length;
+			count = this.rconCommands.length;
 			await this.match.rconConnection?.send(IDLE_CHECK);
-		} while (this.server.commands.length > count + 1);
+		} while (this.rconCommands.length > count);
 	}
 }
