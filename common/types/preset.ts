@@ -10,4 +10,4 @@ export interface IPreset extends IPresetCreateDto {
 	id: string;
 }
 
-export interface IPresetUpdateDto extends IPreset {}
+export type TPresetUpdateDto = IPreset;

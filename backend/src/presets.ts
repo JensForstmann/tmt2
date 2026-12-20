@@ -1,5 +1,5 @@
 import { generate as shortUuid } from 'short-uuid';
-import { IPreset, IPresetCreateDto, IPresetUpdateDto } from '../../common';
+import { IPreset, IPresetCreateDto, TPresetUpdateDto } from '../../common';
 import * as Storage from './storage';
 
 const FILE_NAME = 'presets.json';
@@ -187,7 +187,7 @@ export const add = async (dto: IPresetCreateDto) => {
 	return preset;
 };
 
-export const update = async (dto: IPresetUpdateDto) => {
+export const update = async (dto: TPresetUpdateDto) => {
 	const preset = presets.get(dto.id);
 	if (!preset) {
 		return false;
