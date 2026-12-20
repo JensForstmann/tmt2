@@ -796,7 +796,7 @@ export const onPlayerLogLine = async (
 			roundTimeMs: roundTimeMs,
 			from: attacker.steamId64,
 			to: player.steamId64,
-			seconds: Number.parseFloat(getDefined(blindMatch[3])),
+			seconds: Number.parseFloat(getDefined(blindMatch[1])),
 			isFriendlyFire: isFriendlyFire,
 		});
 		if (!isFriendlyFire) {
