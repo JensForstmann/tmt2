@@ -549,7 +549,6 @@ export const onPlayerLogLine = async (
 	}
 	if (attackMatch) {
 		const victimName = attackMatch[4]!;
-		const victimIngameId = attackMatch[5]!;
 		const victimSteamId = attackMatch[6]!;
 		const victimTeamString = attackMatch[7] as 'CT' | 'TERRORIST';
 		const victimSide = Player.getSideFromTeamString(victimTeamString);
@@ -643,7 +642,6 @@ export const onPlayerLogLine = async (
 	}
 	if (killMatch) {
 		const victimName = killMatch[4]!;
-		const victimIngameId = killMatch[5]!;
 		const victimSteamId = killMatch[6]!;
 		const victimTeamString = killMatch[7] as 'CT' | 'TERRORIST';
 		const victimSide = Player.getSideFromTeamString(victimTeamString);
@@ -739,12 +737,11 @@ export const onPlayerLogLine = async (
 	}
 	if (assistMatch) {
 		const victimName = assistMatch[1]!;
-		const victimIngameId = assistMatch[2]!;
 		const victimSteamId = assistMatch[3]!;
 		const victimTeamString = assistMatch[4] as 'CT' | 'TERRORIST';
 		const victimSide = Player.getSideFromTeamString(victimTeamString);
 		const victim = Match.getOrCreatePlayer(match, victimName, victimSteamId, victimTeamString);
-		const victimStats = MatchMap.getOrCreatePlayerStats(match, currentMatchMap, victim);
+		MatchMap.getOrCreatePlayerStats(match, currentMatchMap, victim);
 		const isFriendlyFire = player.side === victimSide;
 		savePlayerEventAssistToDb({
 			timestamp: new Date().toISOString(),
@@ -780,7 +777,6 @@ export const onPlayerLogLine = async (
 	}
 	if (blindMatch) {
 		const attackerName = blindMatch[2]!;
-		const attackerIngameId = blindMatch[3]!;
 		const attackerSteamId = blindMatch[4]!;
 		const attackerTeamString = blindMatch[5] as 'CT' | 'TERRORIST';
 		const attackerSide = Player.getSideFromTeamString(attackerTeamString);
@@ -791,7 +787,7 @@ export const onPlayerLogLine = async (
 			attackerTeamString
 		);
 		const attackerStats = MatchMap.getOrCreatePlayerStats(match, currentMatchMap, attacker);
-		const victimStats = MatchMap.getOrCreatePlayerStats(match, currentMatchMap, player);
+		MatchMap.getOrCreatePlayerStats(match, currentMatchMap, player);
 		const isFriendlyFire = player.side === attackerSide;
 		savePlayerEventBlindToDb({
 			timestamp: new Date().toISOString(),
@@ -870,7 +866,6 @@ export const onPlayerLogLine = async (
 	}
 	if (triggerMatch) {
 		const x = triggerMatch[1]!;
-		const aOrB = triggerMatch[2] as 'A' | 'B' | undefined;
 		if (x === 'Dropped_The_Bomb' || x === 'Planted_The_Bomb') {
 			playerStats.items = playerStats.items.filter((item) => item !== 'C4');
 		} else if (x === 'Got_The_Bomb') {

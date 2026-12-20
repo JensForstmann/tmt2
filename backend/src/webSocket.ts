@@ -67,7 +67,7 @@ const onMessage = (webSocket: WebSocket, data: WebSocket.RawData) => {
 
 		try {
 			msg = JSON.parse(data + '');
-		} catch (err) {}
+		} catch {}
 		if (!msg) {
 			throw new FatalError('Could not json parse webSocket data');
 		}

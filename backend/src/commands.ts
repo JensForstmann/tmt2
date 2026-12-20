@@ -3,26 +3,24 @@ import { colors } from './gameServer';
 import { Match } from './match';
 import { Settings } from './settings';
 
-const Commands = [
-	'BAN',
-	'PICK',
-	'AGREE',
-	'CT',
-	'T',
-	'READY',
-	'UNREADY',
-	'PAUSE',
-	'HELP',
-	'STAY',
-	'SWITCH',
-	'TEAM',
-	'TACTICAL',
-	'RESTART',
-	'VERSION',
-	'ADMIN',
-	'*',
-] as const;
-export type TCommand = (typeof Commands)[number];
+export type TCommand =
+	| 'BAN'
+	| 'PICK'
+	| 'AGREE'
+	| 'CT'
+	| 'T'
+	| 'READY'
+	| 'UNREADY'
+	| 'PAUSE'
+	| 'HELP'
+	| 'STAY'
+	| 'SWITCH'
+	| 'TEAM'
+	| 'TACTICAL'
+	| 'RESTART'
+	| 'VERSION'
+	| 'ADMIN'
+	| '*';
 
 // mapping from "ingame chat command" to "command enum"
 const commandMapping = new Map<string, TCommand>();

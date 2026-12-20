@@ -3,7 +3,7 @@ import { IPlayer, TTeamAB, TTeamSides, TTeamString } from '../../common';
 import { db } from './database';
 import * as Match from './match';
 
-export const getSteamID64 = (steamId: string, name?: string) => {
+export const getSteamID64 = (steamId: string) => {
 	return new SteamID(steamId).getSteamID64();
 };
 

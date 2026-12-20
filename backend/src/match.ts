@@ -290,7 +290,7 @@ export const checkAndNormalizeLogAddress = (url: string): string | null => {
 		}
 		// normalize: "http:////127.1.1.1:8080////whatever"" -> "http://127.1.1.1:8080"
 		return urlParts.protocol + '//' + urlParts.host;
-	} catch (err) {
+	} catch {
 		return null;
 	}
 };
@@ -772,7 +772,6 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		);
 		if (roundEndMatch) {
 			const winningTeam = roundEndMatch[1]!;
-			const winningReason = roundEndMatch[2]!;
 			const ctScore = parseInt(roundEndMatch[3]!);
 			const tScore = parseInt(roundEndMatch[4]!);
 			const currentMatchMap = getCurrentMatchMap(match);
@@ -782,8 +781,7 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 					currentMatchMap,
 					ctScore,
 					tScore,
-					winningTeam === 'CT' ? 'CT' : 'T',
-					winningReason
+					winningTeam === 'CT' ? 'CT' : 'T'
 				);
 			}
 			return;

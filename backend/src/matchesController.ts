@@ -142,7 +142,7 @@ export class MatchesController extends Controller {
 	 * Get the last 1000 events from a specific match.
 	 */
 	@Get('{id}/events')
-	getEvents(id: string, @Request() req: ExpressRequest<IAuthResponse>): Event[] {
+	getEvents(id: string): Event[] {
 		return getLatestEventsFromDatabase(id, 1000);
 	}
 
@@ -170,11 +170,7 @@ export class MatchesController extends Controller {
 	 * @param file Name of the round backup file.
 	 */
 	@Post('{id}/server/round_backups/{file}')
-	async loadRoundBackup(
-		id: string,
-		file: string,
-		@Request() req: ExpressRequest<IAuthResponse>
-	): Promise<boolean | void> {
+	async loadRoundBackup(id: string, file: string): Promise<boolean | void> {
 		const match = MatchService.get(id);
 		if (match) {
 			if (await Match.loadRoundBackup(match, file)) {
@@ -231,8 +227,7 @@ export class MatchesController extends Controller {
 	async updateMatchMap(
 		id: string,
 		mapNumber: number,
-		@Body() requestBody: IMatchMapUpdateDto,
-		@Request() req: ExpressRequest<IAuthResponse>
+		@Body() requestBody: IMatchMapUpdateDto
 	): Promise<void> {
 		const match = MatchService.get(id);
 		if (!match) {
@@ -251,7 +246,7 @@ export class MatchesController extends Controller {
 	 * Stop supervising a specific match. TMT will execute the "end rcon commands" and afterwards no longer listen to the game server.
 	 */
 	@Delete('{id}')
-	async deleteMatch(id: string, @Request() req: ExpressRequest<IAuthResponse>): Promise<void> {
+	async deleteMatch(id: string): Promise<void> {
 		if (!(await MatchService.remove(id))) {
 			if (!MatchService.removeStopped(id)) {
 				this.setStatus(404);
@@ -263,7 +258,7 @@ export class MatchesController extends Controller {
 	 * Revive a specific match. TMT will start supervising a (stopped) match again (listen to the game sever and execute rcon commands).
 	 */
 	@Patch('{id}/revive')
-	async reviveMatch(id: string, @Request() req: ExpressRequest<IAuthResponse>): Promise<void> {
+	async reviveMatch(id: string): Promise<void> {
 		const result = await MatchService.revive(id);
 		if (result === 'NOT_FOUND') {
 			this.setStatus(404);

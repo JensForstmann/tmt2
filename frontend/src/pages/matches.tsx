@@ -150,7 +150,7 @@ export const MatchesPage: Component = () => {
 						</option>
 					</Show>
 					<For each={filterOptions}>
-						{(filterOption, i) => (
+						{(filterOption) => (
 							<option
 								value={filterOption.filter}
 								selected={searchParams.filter === filterOption.filter}

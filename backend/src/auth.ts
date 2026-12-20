@@ -85,8 +85,7 @@ export const isValidMatchToken = (token?: string, matchId?: string) => {
 
 export const expressAuthentication = async (
 	req: Request,
-	securityName: string,
-	scopes?: string[]
+	securityName: string
 ): Promise<IAuthResponse | IAuthResponseOptional> => {
 	if (securityName === 'bearer_token' || securityName === 'bearer_token_optional') {
 		const bearerToken = req.get('Authorization');

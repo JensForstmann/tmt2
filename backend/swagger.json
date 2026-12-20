@@ -3098,7 +3098,7 @@
 						}
 					}
 				},
-				"description": "Change an existing managed game server.",
+				"description": "Change an existing managed game server.\nThe ip and port in the request body must match the ones in the path.",
 				"security": [
 					{
 						"bearer_token": []

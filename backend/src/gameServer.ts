@@ -127,7 +127,7 @@ export const kickAll = async (match: Match.Match) => {
 export const disconnect = async (match: Match.Match) => {
 	try {
 		await match.rconConnection?.end();
-	} catch (err) {
+	} catch {
 		// ignore error
 	}
 };

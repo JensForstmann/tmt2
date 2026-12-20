@@ -1006,7 +1006,7 @@ export const CreateUpdateMatch: Component<
 						let dtoFromJson;
 						try {
 							dtoFromJson = JSON.parse(json());
-						} catch (err) {
+						} catch {
 							setErrorMessage(t('JSON parse error: Invalid JSON'));
 							return;
 						}

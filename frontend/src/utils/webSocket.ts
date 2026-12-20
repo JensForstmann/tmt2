@@ -64,7 +64,7 @@ export const createWebSocket = (options?: Options) => {
 			let msg: Message | undefined;
 			try {
 				msg = JSON.parse(ev.data);
-			} catch (err) {}
+			} catch {}
 			if (!msg) {
 				console.warn('Could not parse webSocket message');
 			} else if (msg.type === 'RESPONSE') {

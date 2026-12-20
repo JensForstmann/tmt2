@@ -844,7 +844,6 @@ export function RegisterRoutes(app: Router) {
         // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
         const argsMatchesController_getEvents: Record<string, TsoaRoute.ParameterSchema> = {
                 id: {"in":"path","name":"id","required":true,"dataType":"string"},
-                req: {"in":"request","name":"req","required":true,"dataType":"object"},
         };
         app.get('/api/matches/:id/events',
             authenticateMiddleware([{"bearer_token":[]}]),
@@ -910,7 +909,6 @@ export function RegisterRoutes(app: Router) {
         const argsMatchesController_loadRoundBackup: Record<string, TsoaRoute.ParameterSchema> = {
                 id: {"in":"path","name":"id","required":true,"dataType":"string"},
                 file: {"in":"path","name":"file","required":true,"dataType":"string"},
-                req: {"in":"request","name":"req","required":true,"dataType":"object"},
         };
         app.post('/api/matches/:id/server/round_backups/:file',
             authenticateMiddleware([{"bearer_token":[]}]),
@@ -977,7 +975,6 @@ export function RegisterRoutes(app: Router) {
                 id: {"in":"path","name":"id","required":true,"dataType":"string"},
                 mapNumber: {"in":"path","name":"mapNumber","required":true,"dataType":"double"},
                 requestBody: {"in":"body","name":"requestBody","required":true,"ref":"IMatchMapUpdateDto"},
-                req: {"in":"request","name":"req","required":true,"dataType":"object"},
         };
         app.patch('/api/matches/:id/matchMap/:mapNumber',
             authenticateMiddleware([{"bearer_token":[]}]),
@@ -1009,7 +1006,6 @@ export function RegisterRoutes(app: Router) {
         // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
         const argsMatchesController_deleteMatch: Record<string, TsoaRoute.ParameterSchema> = {
                 id: {"in":"path","name":"id","required":true,"dataType":"string"},
-                req: {"in":"request","name":"req","required":true,"dataType":"object"},
         };
         app.delete('/api/matches/:id',
             authenticateMiddleware([{"bearer_token":[]}]),
@@ -1041,7 +1037,6 @@ export function RegisterRoutes(app: Router) {
         // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
         const argsMatchesController_reviveMatch: Record<string, TsoaRoute.ParameterSchema> = {
                 id: {"in":"path","name":"id","required":true,"dataType":"string"},
-                req: {"in":"request","name":"req","required":true,"dataType":"object"},
         };
         app.patch('/api/matches/:id/revive',
             authenticateMiddleware([{"bearer_token":[]}]),
@@ -1417,7 +1412,6 @@ export function RegisterRoutes(app: Router) {
         // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
         const argsPresetsController_createPreset: Record<string, TsoaRoute.ParameterSchema> = {
                 requestBody: {"in":"body","name":"requestBody","required":true,"ref":"IPresetCreateDto"},
-                req: {"in":"request","name":"req","required":true,"dataType":"object"},
         };
         app.post('/api/presets',
             authenticateMiddleware([{"bearer_token":[]}]),
@@ -1449,7 +1443,6 @@ export function RegisterRoutes(app: Router) {
         // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
         const argsPresetsController_updatePreset: Record<string, TsoaRoute.ParameterSchema> = {
                 requestBody: {"in":"body","name":"requestBody","required":true,"ref":"IPreset"},
-                req: {"in":"request","name":"req","required":true,"dataType":"object"},
         };
         app.put('/api/presets',
             authenticateMiddleware([{"bearer_token":[]}]),
@@ -1481,7 +1474,6 @@ export function RegisterRoutes(app: Router) {
         // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
         const argsPresetsController_deletePreset: Record<string, TsoaRoute.ParameterSchema> = {
                 id: {"in":"path","name":"id","required":true,"dataType":"string"},
-                req: {"in":"request","name":"req","required":true,"dataType":"object"},
         };
         app.delete('/api/presets/:id',
             authenticateMiddleware([{"bearer_token":[]}]),

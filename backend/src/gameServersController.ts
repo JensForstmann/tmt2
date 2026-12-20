@@ -8,6 +8,7 @@ import {
 	Post,
 	Route,
 	Security,
+	ValidateError,
 } from '@tsoa/runtime';
 import {
 	IManagedGameServer,
@@ -46,6 +47,7 @@ export class GameServersController extends Controller {
 
 	/**
 	 * Change an existing managed game server.
+	 * The ip and port in the request body must match the ones in the path.
 	 */
 	@Patch('{ip}/{port}')
 	updateGameServer(
@@ -53,6 +55,16 @@ export class GameServersController extends Controller {
 		ip: string,
 		port: number
 	): IManagedGameServer {
+		const fields: Record<string, { message: string }> = {};
+		if (requestBody.ip !== ip) {
+			fields['ip'] = { message: 'must match the ip in the path' };
+		}
+		if (requestBody.port !== port) {
+			fields['port'] = { message: 'must match the port in the path' };
+		}
+		if (Object.keys(fields).length > 0) {
+			throw new ValidateError(fields, 'game server in body and path differ');
+		}
 		return ManagedGameServers.update(requestBody);
 	}
 
