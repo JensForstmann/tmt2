@@ -28,9 +28,10 @@ export function decodePacket(buffer: Buffer): Packet {
 	};
 }
 
-export enum PacketType {
-	Auth = 3,
-	AuthResponse = 2,
-	Command = 2,
-	CommandResponse = 0,
-}
+export const PacketType = {
+	Auth: 3,
+	AuthResponse: 2,
+	Command: 2,
+	CommandResponse: 0,
+} as const;
+export type PacketType = (typeof PacketType)[keyof typeof PacketType];
