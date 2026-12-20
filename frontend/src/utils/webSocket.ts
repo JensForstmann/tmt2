@@ -63,7 +63,7 @@ export const createWebSocket = (options?: Options) => {
 		newWs.onmessage = (ev: MessageEvent<string>) => {
 			let msg: Message | undefined;
 			try {
-				msg = JSON.parse(ev.data);
+				msg = JSON.parse(ev.data) as Message;
 			} catch {
 				// msg stays undefined, handled below
 			}

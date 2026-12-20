@@ -5,6 +5,12 @@ export const API_HOST = import.meta.env.DEV
 	? `${window.location.protocol}//${window.location.hostname}:8080`
 	: '';
 
+/** JSON body of an error response, the properties are only set for validation errors. */
+interface IErrorResponse {
+	name?: string;
+	fields?: Record<string, { message: string }>;
+}
+
 type HttpMethods = 'GET' | 'PATCH' | 'POST' | 'DELETE' | 'PUT';
 export const createFetcher = (token?: () => string | undefined) => {
 	return async <T>(method: HttpMethods, path: string, body?: unknown): Promise<T | undefined> => {
@@ -28,11 +34,11 @@ export const createFetcher = (token?: () => string | undefined) => {
 			response.status >= 400 &&
 			response.headers.get('Content-Type')?.startsWith('application/json')
 		) {
-			const errRespObj = await response.json();
+			const errRespObj = (await response.json()) as IErrorResponse;
 			if (errRespObj.name === 'ValidateError' && errRespObj.fields) {
 				const errorStrings = [] as string[];
-				Object.entries(errRespObj.fields as Record<string, { message: string }>).forEach(
-					([key, { message }]) => errorStrings.push(key + ': ' + message)
+				Object.entries(errRespObj.fields).forEach(([key, { message }]) =>
+					errorStrings.push(key + ': ' + message)
 				);
 				const errorString = errorStrings.join(', ');
 				console.error('Fetcher error:', errorString);

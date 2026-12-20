@@ -67,7 +67,7 @@ const onMessage = (webSocket: WebSocket, data: WebSocket.RawData) => {
 		}
 
 		try {
-			msg = JSON.parse(data + '');
+			msg = JSON.parse(data + '') as Message;
 		} catch {
 			// msg stays undefined, handled below
 		}

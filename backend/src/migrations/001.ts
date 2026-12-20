@@ -27,6 +27,54 @@ interface IJsonPlayer {
 	online?: boolean | null;
 }
 
+/** Team as it was stored in the JSON files. */
+interface IJsonTeam {
+	passthrough?: string | null;
+	name: string;
+	advantage: number;
+	playerSteamIds64?: string[] | null;
+}
+
+/** Match as it was stored in the JSON files. */
+interface IJsonMatch {
+	id: string;
+	state: string;
+	passthrough?: string | null;
+	mapPool: string[];
+	teamA: IJsonTeam;
+	teamB: IJsonTeam;
+	electionSteps: unknown[];
+	gameServer: {
+		ip: string;
+		port: number;
+		rconPassword: string;
+		hideRconPassword?: boolean;
+	};
+	logSecret: string;
+	currentMap: number;
+	webhookUrl: string | null;
+	webhookHeaders?: Record<string, string> | null;
+	rconCommands: { init: string[]; knife: string[]; match: string[]; end: string[] };
+	canClinch: boolean;
+	matchEndAction: string;
+	tmtSecret: string;
+	isStopped: boolean;
+	tmtLogAddress?: string | null;
+	createdAt: number;
+	lastSavedAt: number;
+	mode: string;
+	matchMaps: IJsonMatchMap[];
+	players: IJsonPlayer[];
+}
+
+/** Event as it was stored in the JSONL files. All other properties depend on the event type. */
+interface IJsonEvent {
+	timestamp: string;
+	matchId: string;
+	matchPassthrough: string | null;
+	type: string;
+}
+
 /** Managed game server as it was stored in the JSON file. */
 interface IJsonManagedGameServer {
 	ip: string;
@@ -262,7 +310,7 @@ const migrateMatches = () => {
 		try {
 			const match = JSON.parse(
 				fs.readFileSync(path.join(STORAGE_FOLDER, matchFile), { encoding: 'utf-8' })
-			);
+			) as IJsonMatch;
 			const params = {
 				id: match.id,
 				state: match.state,
@@ -301,7 +349,7 @@ const migrateMatches = () => {
 			};
 			insertMatchStatement.run(params);
 
-			(match.matchMaps as IJsonMatchMap[]).forEach((matchMap, index) => {
+			match.matchMaps.forEach((matchMap, index) => {
 				const params = {
 					matchId: match.id,
 					index: index,
@@ -322,7 +370,7 @@ const migrateMatches = () => {
 				insertMatchMapStatement.run(params);
 			});
 
-			(match.players as IJsonPlayer[]).forEach((player) => {
+			match.players.forEach((player) => {
 				const params = {
 					matchId: match.id,
 					steamId64: player.steamId64,
@@ -445,18 +493,14 @@ const migrateEvents = () => {
 				.readFileSync(path.join(STORAGE_FOLDER, eventsFile), { encoding: 'utf-8' })
 				.trim()
 				.split('\n')
-				.map((line) => JSON.parse(line));
+				.map((line) => JSON.parse(line) as IJsonEvent);
 			events.forEach((event) => {
-				const payload = { ...event };
-				delete payload.timestamp;
-				delete payload.matchId;
-				delete payload.matchPassthrough;
-				delete payload.type;
+				const { timestamp, matchId, matchPassthrough, type, ...payload } = event;
 				const params = {
-					timestamp: event.timestamp,
-					matchId: event.matchId,
-					matchPassthrough: event.matchPassthrough,
-					type: event.type,
+					timestamp,
+					matchId,
+					matchPassthrough,
+					type,
 					payload: JSON.stringify(payload),
 				};
 				insertStatement.run(params);
