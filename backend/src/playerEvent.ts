@@ -887,11 +887,13 @@ export const onPlayerLogLine = async (
 	const pickedUpPattern = new RegExp(/^picked up "(.*)"/);
 	const pickedUpMatch = pickedUpPattern.exec(remainingLine);
 	if (pickedUpMatch) {
-		const item = getDefined(pickedUpMatch[1]).toUpperCase();
+		// "vesthelm" is called "helmet" in "left buyzone with"
+		const item = getDefined(pickedUpMatch[1]).toUpperCase().replace('VESTHELM', 'HELMET');
 		if (!playerStats.items.includes(item)) {
 			playerStats.items.push(item);
 		}
-		if (item === 'VESTHELM' || item === 'VEST') {
+		if (item === 'HELMET' || item === 'VEST') {
+			// a helmet always comes with full kevlar
 			playerStats.armor = 100;
 		}
 		MatchService.scheduleSave(match);

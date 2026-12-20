@@ -210,7 +210,7 @@ describe('player stats', () => {
 		);
 		assertStats(ALICE, {
 			armor: 100,
-			items: ['WEAPON_KNIFE', 'WEAPON_M4A1', 'HELMET', 'DEFUSER', 'HEGRENADE', 'VESTHELM'],
+			items: ['WEAPON_KNIFE', 'WEAPON_M4A1', 'HELMET', 'DEFUSER', 'HEGRENADE'],
 		});
 
 		await match.log(`${ALICE} left buyzone with [ weapon_knife ]`);
@@ -218,6 +218,17 @@ describe('player stats', () => {
 
 		await match.log(`${ALICE} left buyzone with [ ]`);
 		assertStats(ALICE, { armor: 0, items: [] });
+	});
+
+	it('knows the helmet as soon as it was bought', async () => {
+		await match.log(`${ALICE} picked up "vesthelm"`);
+		assertStats(ALICE, { armor: 100, items: ['HELMET'] });
+		await match.log(`${ALICE} left buyzone with [ kevlar(100) helmet ]`);
+		assertStats(ALICE, { armor: 100, items: ['HELMET'] });
+
+		// without helmet
+		await match.log(`${BOB} picked up "vest"`);
+		assertStats(BOB, { armor: 100, items: ['VEST'] });
 	});
 
 	it('knows who has the bomb', async () => {
