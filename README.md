@@ -109,12 +109,17 @@ but only at the startup which generated it.
 
 ### Ingame Chat Commands
 
-While TMT watches a match the players can use ingame chat commands to communicate with TMT:
+While TMT watches a match the players can use ingame chat commands to communicate with TMT.
+Every command can be used with `.` or `!` as prefix (e.g. `.ready` or `!ready`):
 
 - `.team a` or `.team b` - you need to choose a team before you can execute most of the other commands
-  (not needed for `.pause` and `.tac`, or if your Steam ID is already configured for a team),
+  (not needed for `.pause`, `.tac`, `.admin` and `.version`, or if your Steam ID is already configured for a team),
   check the response in the chat to be sure you've joined the right one,
   also check the scoreboard (team names are visible there) if you're on the right side (CT/T)
+- at any time:
+  - `.help` - show the currently available commands
+  - `.admin` - call an admin (the match will be marked as needing attention in the web frontend)
+  - `.version` - show the version of TMT
 - during the map election process:
   - `.ban` - ban a map from the map pool
   - `.pick` - pick a map to be played
@@ -131,7 +136,9 @@ While TMT watches a match the players can use ingame chat commands to communicat
   - `.unready` - set your team as not ready (alias `.unrdy`)
 - during the match
   - `.pause` - pause the match at the next freezetime (alias `.tech`)
-  - `.unpause` - set your team as ready (alias `.ready` & `.rdy`)
+  - `.unpause` - set your team as ready to continue (alias `.ready` & `.rdy`),
+    the match continues when both teams are ready
+  - `.unready` - set your team as not ready to continue (alias `.unrdy`)
   - `.tac` - like pause, but uses up a tactical timeout for that team
     (same as calling an ingame vote for a tactical timeout)
 
