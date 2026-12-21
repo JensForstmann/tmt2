@@ -526,6 +526,12 @@ const onBanCommand: commands.CommandHandler = async (e) => {
 };
 
 const onPickCommand: commands.CommandHandler = async (e) => {
+	// .pick is offered in AGREE steps, too: there it suggests a map like .agree
+	// (handed over before enrichEvent(), otherwise players without a team would be told twice)
+	if (getCurrentElectionStep(e.match)?.map.mode === 'AGREE') {
+		await onAgreeCommand(e);
+		return;
+	}
 	const enrichedEvent = await enrichEvent(e);
 	if (!enrichedEvent) {
 		return;

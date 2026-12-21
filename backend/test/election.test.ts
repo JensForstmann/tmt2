@@ -264,6 +264,32 @@ describe('election', () => {
 			]);
 		});
 
+		it('takes a map with .pick like with .agree', async () => {
+			await start([
+				{ map: { mode: 'AGREE' }, side: KNIFE },
+				{ map: { mode: 'AGREE' }, side: KNIFE },
+			]);
+			await match.command(bob, 'HELP');
+			assert.ok(match.chat.includes('COMMANDS: .agree, .map, .pick, .restart'));
+
+			await match.command(alice, 'PICK', 'de_nuke');
+			assert.deepEqual(match.data.election.currentAgree, { teamA: 'de_nuke', teamB: null });
+			await match.command(bob, 'PICK', 'de_nuke');
+			// mixed with .agree
+			await match.command(alice, 'PICK', 'de_dust2');
+			await match.command(bob, 'AGREE', 'de_dust2');
+			assert.deepEqual(getMaps(), ['de_nuke: knife', 'de_dust2: knife']);
+			assert.deepEqual(getElectionEvents().slice(0, 1), ['AGREE de_nuke by -']);
+		});
+
+		it('tells a player without a team only once about it with .pick', async () => {
+			await start([{ map: { mode: 'AGREE' }, side: KNIFE }]);
+			await match.command(nobody, 'PICK', 'de_nuke');
+			const notAssigned = match.chat.filter((message) => message.includes('NOT ASSIGNED'));
+			assert.deepEqual(notAssigned, ['PLAYER Nobody NOT ASSIGNED!']);
+			assert.deepEqual(match.data.election.currentAgree, { teamA: null, teamB: null });
+		});
+
 		it('does not keep the wanted maps for the next step', async () => {
 			const step = { map: { mode: 'AGREE' }, side: KNIFE } as const;
 			await start([step, step]);
