@@ -55,6 +55,12 @@ Table of Contents:
     - [Create your first Match](#create-your-first-match)
     - [Ingame Chat Commands](#ingame-chat-commands)
   - [Configuration](#configuration)
+  - [Integrate TMT into another System](#integrate-tmt-into-another-system)
+    - [1. Get an Access Token](#1-get-an-access-token)
+    - [2. Create a Match](#2-create-a-match)
+    - [3. Follow the Match](#3-follow-the-match)
+    - [4. Update a Match](#4-update-a-match)
+    - [5. Stop a Match](#5-stop-a-match)
   - [API](#api)
     - [Webhooks](#webhooks)
   - [Security / Authentication](#security--authentication)
@@ -124,12 +130,12 @@ so that TMT is not updated unexpectedly. See the [changelog](CHANGELOG.md) befor
 
 ### Create your first Match
 
-After running the container you can open the web frontend: http://localhost:8080
-(or at whatever ip/server your docker container runs on.)
+After running the container you can open the web frontend: http://192.168.1.10:8080
+(replace `192.168.1.10` with the address of the machine TMT is running on)
 
 Check the "TMT Log Address" when creating a match: if `TMT_LOG_ADDRESS` is not set,
-the address from your browser is prefilled (e.g. `http://localhost:8080`),
-which might not be reachable from the game server.
+the address from your browser is prefilled.
+It might not be reachable from the game server, especially if you have opened the web frontend via `localhost`.
 
 
 
@@ -204,10 +210,161 @@ TMT_SAY_PREFIX="[TMT] "
 
 
 
+## Integrate TMT into another System
+
+This guide shows how a 3rd party system (e.g. a tournament system) can control TMT with the HTTP API.
+The examples use `curl`. TMT is running at `192.168.1.10` and the game server at `192.168.1.20`,
+replace them with your own addresses.
+All endpoints and properties are described in the [API](#api) section.
+
+
+
+### 1. Get an Access Token
+
+Add an own global access token for your system to the `access_tokens.json` file and restart TMT
+(see [global access tokens](#global-access-tokens)). Send it with every request in the `Authorization` header.
+
+Check if the token is valid (responds with `204`, or `401` if the token is invalid):
+
+```sh
+curl -i -X POST http://192.168.1.10:8080/api/login -H "Authorization: Bearer <token>"
+```
+
+Keep the token secret: requests should be sent by the backend of your system, not by the browser of your users.
+
+
+
+### 2. Create a Match
+
+The easiest way to get the JSON payload is the web frontend:
+
+1. Open the page to create a match and fill in the form.
+2. Copy the content of the "JSON Payload" field at the end of the advanced settings.
+   It always contains the current values of the form, the match doesn't have to be created.
+3. Use it as a template in your system and replace the values which are different for every match
+   (e.g. team names, `passthrough` and `gameServer`).
+
+Check the `tmtLogAddress` in the payload: it must be reachable from the game server.
+It can be removed if `TMT_LOG_ADDRESS` is set (see [Configuration](#configuration)).
+
+A small example (`match.json`):
+
+```json
+{
+    "passthrough": "match-42",
+    "mapPool": ["de_ancient", "de_inferno", "de_nuke"],
+    "teamA": { "name": "Alpha", "passthrough": "team-1" },
+    "teamB": { "name": "Bravo", "passthrough": "team-2" },
+    "electionSteps": [
+        { "map": { "mode": "BAN", "who": "TEAM_A" } },
+        { "map": { "mode": "BAN", "who": "TEAM_B" } },
+        { "map": { "mode": "RANDOM_PICK" }, "side": { "mode": "KNIFE" } }
+    ],
+    "gameServer": { "ip": "192.168.1.20", "port": 27015, "rconPassword": "secret" },
+    "webhookUrl": "https://example.com/tmt-webhook",
+    "webhookHeaders": { "Authorization": "Bearer my-secret" }
+}
+```
+
+- `passthrough`: ids of your own system for the match and the teams, they are part of the responses and webhooks.
+- `gameServer`: use `null` to let TMT choose a free game server from its pool of managed game servers.
+- See the [`examples`](examples) folder for more templates and an explanation of the election steps.
+
+```sh
+curl -X POST http://192.168.1.10:8080/api/matches \
+    -H "Authorization: Bearer <token>" \
+    -H "Content-Type: application/json" \
+    -d @match.json
+```
+
+TMT connects to the game server and responds with `201` and the created match. Store these properties:
+
+- `id`: needed for all further requests
+- `tmtSecret`: access token for this match only (see [match specific access tokens](#match-specific-access-tokens)).
+  Use it to give somebody full access to only this match in the web frontend:
+  `http://192.168.1.10:8080/matches/<id>?secret=<tmtSecret>`
+
+If the match cannot be created the response contains an error message,
+e.g. with status `400` (invalid payload), `409` (game server already in use or no free game server available)
+or `500` (e.g. no connection to the game server).
+
+
+
+### 3. Follow the Match
+
+Set `webhookUrl` when creating the match to get informed about its progress (see [Webhooks](#webhooks)).
+The endpoint in your system should:
+
+1. Check the header you have set in `webhookHeaders`, so nobody else can send fake results.
+2. Find the match in your system with `matchPassthrough` (or `matchId`).
+3. Handle the `type`s you need and ignore all others (new ones might be added), for example:
+   - `MAP_START`: show the match as live
+   - `ROUND_END`: update the live score
+   - `MAP_END`: save the result of the map
+   - `MATCH_END`: save the final result (`winnerTeam`, `wonMapsTeamA`, `wonMapsTeamB` and `mapResults`)
+
+Failed webhook requests are not repeated. So don't rely on them alone for important data like the final result:
+you can request the current state of the match at any time.
+
+```sh
+# a specific match
+curl http://192.168.1.10:8080/api/matches/<id> -H "Authorization: Bearer <token>"
+
+# find matches by your own id (failed attempts to create a match might be included as stopped matches)
+curl "http://192.168.1.10:8080/api/matches?passthrough=match-42" -H "Authorization: Bearer <token>"
+```
+
+
+
+### 4. Update a Match
+
+Send only the properties you want to change:
+
+```sh
+curl -X PATCH http://192.168.1.10:8080/api/matches/<id> \
+    -H "Authorization: Bearer <token>" \
+    -H "Content-Type: application/json" \
+    -d '{ "webhookUrl": "https://example.com/new-webhook" }'
+```
+
+The web frontend helps here, too: choose "Edit Match" in the menu of a match and change the values.
+The "JSON Payload" field then contains only the changed properties.
+
+- `teamA` and `teamB` are always replaced completely,
+  so also send the values which should stay the same (e.g. `passthrough`).
+- Changes of `mapPool` and `electionSteps` should be sent together with `"_restartElection": true`.
+  **This starts the match from the beginning**, already played maps are lost.
+
+
+
+### 5. Stop a Match
+
+To cancel a match, or to stop it early:
+
+```sh
+curl -X DELETE http://192.168.1.10:8080/api/matches/<id> -H "Authorization: Bearer <token>"
+```
+
+TMT executes the `end` rcon commands, disconnects from the game server and sends the `MATCH_STOP` webhook.
+The game server can be used for another match afterwards.
+The data of the match is not deleted and can still be requested.
+
+This is not needed after a regular match end: TMT stops the match automatically a short time after `MATCH_END`
+(at least 60 seconds). Only matches in loop mode run until they are stopped.
+
+A match which was stopped by mistake can be continued:
+
+```sh
+curl -X PATCH http://192.168.1.10:8080/api/matches/<id>/revive -H "Authorization: Bearer <token>"
+```
+
+
+
 ## API
 
 See [`backend/swagger.json`](backend/swagger.json).
 You might want to copy its content and paste it into https://editor.swagger.io/.
+A running TMT instance provides the same file at `/api` (e.g. http://192.168.1.10:8080/api).
 
 See also the [`examples`](examples) folder.
 
