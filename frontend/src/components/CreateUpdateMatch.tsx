@@ -44,6 +44,13 @@ import { Modal } from './Modal';
 import { isLoggedIn } from '../utils/auth';
 import { setGlobalErrorMessage } from '../App';
 
+/**
+ * Converts the value of a text area to one entry per line, but an empty text area to no entry at all
+ * (instead of `[""]`). Other empty lines are kept: the value is joined again to show it, so the line
+ * which is just added by pressing enter would disappear otherwise.
+ */
+const splitLines = (value: string) => (value === '' ? [] : value.split('\n'));
+
 const Presets: Component<{
 	onSelect: (preset: IMatchCreateDto) => void;
 	matchCreateDto: IMatchCreateDto;
@@ -72,7 +79,7 @@ const Presets: Component<{
 		const presetCreateDto: IPresetCreateDto = {
 			name: presetName(),
 			isPublic: presetIsPublic(),
-			data: props.matchCreateDto,
+			data: minifyDto(copyObject(props.matchCreateDto)),
 		};
 		fetcher<IPreset>('POST', `/api/presets`, presetCreateDto)
 			.then((preset) => {
@@ -93,7 +100,7 @@ const Presets: Component<{
 			id: selectedPresetId(),
 			name: presetName(),
 			isPublic: presetIsPublic(),
-			data: props.matchCreateDto,
+			data: minifyDto(copyObject(props.matchCreateDto)),
 		};
 		fetcher('PUT', `/api/presets`, updatePresetDto)
 			.then(() => {
@@ -245,12 +252,35 @@ export const getSimpleElectionSteps = (mode: 'BO1' | 'BO3', mapPool: string[]): 
 	return electionSteps;
 };
 
-const minifyMapPool = (maps: string[]) => {
-	return maps.map((map) => map.trim()).filter((l) => l.length > 0);
+/** Removes surrounding whitespace and empty entries, e.g. from empty lines of a text area. */
+const minifyLines = (lines: string[]) => {
+	return lines.map((line) => line.trim()).filter((line) => line.length > 0);
 };
 
-const minifyPlayerSteamIds64 = (steamIds: string[]) => {
-	return steamIds.map((steamId) => steamId.trim()).filter((l) => l.length > 0);
+/**
+ * Minifies the lists which are edited in text areas (map pool, rcon commands and player steam ids),
+ * see `splitLines`. Must be done before the dto is sent, e.g. empty map names are not allowed.
+ * Changes the given dto, so it must be a copy (not the store of the form).
+ */
+const minifyDto = <T extends Partial<IMatchCreateDto>>(dto: T): T => {
+	if (dto.mapPool) {
+		dto.mapPool = minifyLines(dto.mapPool);
+	}
+	const rconCommands = dto.rconCommands;
+	if (rconCommands) {
+		(['init', 'knife', 'match', 'end'] as const).forEach((key) => {
+			const commands = rconCommands[key];
+			if (commands) {
+				rconCommands[key] = minifyLines(commands);
+			}
+		});
+	}
+	[dto.teamA, dto.teamB].forEach((team) => {
+		if (team?.playerSteamIds64) {
+			team.playerSteamIds64 = minifyLines(team.playerSteamIds64);
+		}
+	});
+	return dto;
 };
 
 export const CreateUpdateMatch: Component<
@@ -284,14 +314,7 @@ export const CreateUpdateMatch: Component<
 
 	createEffect(() => {
 		try {
-			const tempDto = copyObject(dto);
-			tempDto.mapPool = minifyMapPool(tempDto.mapPool);
-			tempDto.teamA.playerSteamIds64 = minifyPlayerSteamIds64(
-				tempDto.teamA.playerSteamIds64 ?? []
-			);
-			tempDto.teamB.playerSteamIds64 = minifyPlayerSteamIds64(
-				tempDto.teamB.playerSteamIds64 ?? []
-			);
+			const tempDto = minifyDto(copyObject(dto));
 			setJson(props.getFinalDto?.(tempDto) ?? JSON.stringify(tempDto, undefined, 4));
 		} catch (err) {
 			setJson('ERROR!\n' + getErrorMessage(err));
@@ -427,7 +450,7 @@ export const CreateUpdateMatch: Component<
 								'input-accent'
 							)
 						}
-						onInput={(e) => setDto('mapPool', e.currentTarget.value.split('\n'))}
+						onInput={(e) => setDto('mapPool', splitLines(e.currentTarget.value))}
 						rows="8"
 					/>
 					<span class="label">{t('Election Steps')}</span>
@@ -437,7 +460,7 @@ export const CreateUpdateMatch: Component<
 							<button
 								class="btn btn-sm join-item"
 								onClick={() => {
-									setDto('mapPool', minifyMapPool(dto.mapPool));
+									setDto('mapPool', minifyLines(dto.mapPool));
 									try {
 										setDto(
 											'electionSteps',
@@ -454,7 +477,7 @@ export const CreateUpdateMatch: Component<
 							<button
 								class="btn btn-sm join-item"
 								onClick={() => {
-									setDto('mapPool', minifyMapPool(dto.mapPool));
+									setDto('mapPool', minifyLines(dto.mapPool));
 									try {
 										setDto(
 											'electionSteps',
@@ -598,7 +621,7 @@ export const CreateUpdateMatch: Component<
 							)
 						}
 						onInput={(e) =>
-							setDto('rconCommands', 'init', e.currentTarget.value.split('\n'))
+							setDto('rconCommands', 'init', splitLines(e.currentTarget.value))
 						}
 					/>
 					<TextArea
@@ -615,7 +638,7 @@ export const CreateUpdateMatch: Component<
 							)
 						}
 						onInput={(e) =>
-							setDto('rconCommands', 'knife', e.currentTarget.value.split('\n'))
+							setDto('rconCommands', 'knife', splitLines(e.currentTarget.value))
 						}
 					/>
 					<TextArea
@@ -632,7 +655,7 @@ export const CreateUpdateMatch: Component<
 							)
 						}
 						onInput={(e) =>
-							setDto('rconCommands', 'match', e.currentTarget.value.split('\n'))
+							setDto('rconCommands', 'match', splitLines(e.currentTarget.value))
 						}
 					/>
 					<TextArea
@@ -649,7 +672,7 @@ export const CreateUpdateMatch: Component<
 							)
 						}
 						onInput={(e) =>
-							setDto('rconCommands', 'end', e.currentTarget.value.split('\n'))
+							setDto('rconCommands', 'end', splitLines(e.currentTarget.value))
 						}
 					/>
 				</fieldset>
@@ -873,7 +896,7 @@ export const CreateUpdateMatch: Component<
 									setDto(
 										'teamA',
 										'playerSteamIds64',
-										e.currentTarget.value.split('\n')
+										splitLines(e.currentTarget.value)
 									)
 								}
 								rows="5"
@@ -924,7 +947,7 @@ export const CreateUpdateMatch: Component<
 									setDto(
 										'teamB',
 										'playerSteamIds64',
-										e.currentTarget.value.split('\n')
+										splitLines(e.currentTarget.value)
 									)
 								}
 								rows="5"
@@ -997,11 +1020,9 @@ export const CreateUpdateMatch: Component<
 							setErrorMessage(t('JSON parse error: Invalid JSON'));
 							return;
 						}
-						if (dtoFromJson.mapPool) {
-							dtoFromJson.mapPool = minifyMapPool(dtoFromJson.mapPool);
-						}
 						props
-							.callback(dtoFromJson)
+							// again, the JSON payload can be edited by hand
+							.callback(minifyDto(dtoFromJson))
 							.catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
 					}}
 				>
