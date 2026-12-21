@@ -2,6 +2,9 @@
 	"entryFile": "./src/index.ts",
 	"noImplicitAdditionalProperties": "silently-remove-extras",
 	"controllerPathGlobs": ["./src/**/*Controller.ts"],
+	"compilerOptions": {
+		"strict": true
+	},
 	"spec": {
 		"outputDirectory": "./",
 		"specVersion": 3,

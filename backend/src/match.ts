@@ -1610,7 +1610,7 @@ export const update = async (match: Match, dto: IMatchUpdateDto) => {
 		// onRconConnectionEnd will handle automatic reconnect to the (new) game server
 	}
 
-	if (dto.passthrough) {
+	if (dto.passthrough !== undefined) {
 		match.data.passthrough = dto.passthrough;
 	}
 

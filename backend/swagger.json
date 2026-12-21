@@ -2198,6 +2198,7 @@
 				"properties": {
 					"passthrough": {
 						"type": "string",
+						"nullable": true,
 						"description": "e.g. remote identifier, will be present in every response/webhook"
 					},
 					"mapPool": {
@@ -2205,7 +2206,7 @@
 							"$ref": "#/components/schemas/TMapName"
 						},
 						"type": "array",
-						"description": "Declared again, otherwise tsoa would not validate the map names (it loses the type in `Partial`)."
+						"description": "The maps the players can pick or ban.\nWill also be used if a map is chosen randomly."
 					},
 					"teamA": {
 						"$ref": "#/components/schemas/ITeamCreateDto"
@@ -2244,14 +2245,21 @@
 							"port",
 							"ip"
 						],
-						"type": "object"
+						"type": "object",
+						"nullable": true
 					},
 					"webhookUrl": {
 						"type": "string",
+						"nullable": true,
 						"description": "Send various events to this url (HTTP POST)"
 					},
 					"webhookHeaders": {
-						"$ref": "#/components/schemas/Record_string.string_",
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/Record_string.string_"
+							}
+						],
+						"nullable": true,
 						"description": "Additional headers that will be added to each webhook request"
 					},
 					"rconCommands": {
@@ -2260,31 +2268,36 @@
 								"items": {
 									"type": "string"
 								},
-								"type": "array"
+								"type": "array",
+								"nullable": true
 							},
 							"match": {
 								"items": {
 									"type": "string"
 								},
-								"type": "array"
+								"type": "array",
+								"nullable": true
 							},
 							"knife": {
 								"items": {
 									"type": "string"
 								},
-								"type": "array"
+								"type": "array",
+								"nullable": true
 							},
 							"init": {
 								"items": {
 									"type": "string"
 								},
-								"type": "array"
+								"type": "array",
+								"nullable": true
 							}
 						},
 						"type": "object"
 					},
 					"canClinch": {
 						"type": "boolean",
+						"nullable": true,
 						"description": "defaults to true, means that possibly not all maps will be played if the winner is determined before"
 					},
 					"matchEndAction": {
@@ -2292,16 +2305,24 @@
 						"enum": [
 							"KICK_ALL",
 							"QUIT_SERVER",
-							"NONE"
+							"NONE",
+							null
 						],
+						"nullable": true,
 						"description": "defaults to NONE"
 					},
 					"tmtLogAddress": {
 						"type": "string",
+						"nullable": true,
 						"description": "if set will be used to register the target logaddress for the game server"
 					},
 					"mode": {
-						"$ref": "#/components/schemas/TMatchMode",
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TMatchMode"
+							}
+						],
+						"nullable": true,
 						"description": "Match mode (single: stops when match is finished, loop: starts again after match is finished)"
 					},
 					"state": {
@@ -2377,7 +2398,12 @@
 						"$ref": "#/components/schemas/TMatchMapSate"
 					},
 					"knifeWinner": {
-						"$ref": "#/components/schemas/TTeamAB",
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TTeamAB"
+							}
+						],
+						"nullable": true,
 						"description": "Winner of the knife round which is able to or already has picked a starting side."
 					},
 					"readyTeams": {
@@ -2452,15 +2478,22 @@
 					"currentRoundNumber": {
 						"type": "number",
 						"format": "double",
+						"nullable": true,
 						"description": "Current round number. Will update on start of the freeze time.\n\n0-based (first round = 0)"
 					},
 					"lastRoundStart": {
 						"type": "number",
 						"format": "double",
+						"nullable": true,
 						"description": "Timestamp when the current round was started (end of freeze time when players can move).\n\n(unix time in milliseconds)"
 					},
 					"phaseTimer": {
-						"$ref": "#/components/schemas/IPhaseTimer",
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/IPhaseTimer"
+							}
+						],
+						"nullable": true,
 						"description": "Current phase of the round. `null` if it is unknown, e.g. after a restart of TMT.\n\nThe match is paused if the phase is `FREEZE_TIME` and the state of the match map is `PAUSED`.\n`endsAt` has no meaning in this case."
 					},
 					"_refreshOvertimeAndMaxRoundsSettings": {

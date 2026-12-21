@@ -785,7 +785,7 @@ export const CreateUpdateMatch: Component<
 									dto.webhookUrl,
 									'input-accent border-2'
 								)}
-								onInput={(e) => setDto('webhookUrl', e.currentTarget.value)}
+								onInput={(e) => setDto('webhookUrl', e.currentTarget.value || null)}
 							/>
 							<TextArea
 								label={t('Webhook Headers')}
@@ -848,7 +848,9 @@ export const CreateUpdateMatch: Component<
 									dto.passthrough,
 									'input-accent border-2'
 								)}
-								onInput={(e) => setDto('passthrough', e.currentTarget.value)}
+								onInput={(e) =>
+									setDto('passthrough', e.currentTarget.value || null)
+								}
 							/>
 							<TextInput
 								label={t('Team A Advantage')}
@@ -877,7 +879,7 @@ export const CreateUpdateMatch: Component<
 									'input-accent border-2'
 								)}
 								onInput={(e) =>
-									setDto('teamA', 'passthrough', e.currentTarget.value)
+									setDto('teamA', 'passthrough', e.currentTarget.value || null)
 								}
 							/>
 							<TextArea
@@ -928,7 +930,7 @@ export const CreateUpdateMatch: Component<
 									'input-accent border-2'
 								)}
 								onInput={(e) =>
-									setDto('teamB', 'passthrough', e.currentTarget.value)
+									setDto('teamB', 'passthrough', e.currentTarget.value || null)
 								}
 							/>
 							<TextArea

@@ -299,6 +299,29 @@ describe('HTTP API', () => {
 			assert.equal((await getMatch(id)).mode, 'SINGLE');
 		});
 
+		it('changes and removes the passthrough', async () => {
+			const { id } = await createMatch();
+			const update = (body: unknown) => getStatus('PATCH', `/api/matches/${id}`, body);
+			assert.equal(await update({ passthrough: 'abc' }), 204);
+			assert.equal((await getMatch(id)).passthrough, 'abc');
+			assert.equal(await update({ canClinch: false }), 204);
+			assert.equal((await getMatch(id)).passthrough, 'abc');
+			assert.equal(await update({ passthrough: '' }), 204);
+			assert.equal((await getMatch(id)).passthrough, '');
+			assert.equal(await update({ passthrough: 'abc' }), 204);
+			assert.equal(await update({ passthrough: null }), 204);
+			assert.equal((await getMatch(id)).passthrough, null);
+		});
+
+		it('removes the webhook url', async () => {
+			const { id } = await createMatch();
+			const update = (body: unknown) => getStatus('PATCH', `/api/matches/${id}`, body);
+			assert.equal(await update({ webhookUrl: 'http://127.0.0.1:9/webhook' }), 204);
+			assert.equal((await getMatch(id)).webhookUrl, 'http://127.0.0.1:9/webhook');
+			assert.equal(await update({ webhookUrl: null }), 204);
+			assert.equal((await getMatch(id)).webhookUrl, null);
+		});
+
 		it('rejects invalid values', async () => {
 			const { id } = await createMatch();
 			const update = (body: unknown) => getStatus('PATCH', `/api/matches/${id}`, body);

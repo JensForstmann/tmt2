@@ -193,7 +193,12 @@ export interface IMatchCreateDto {
 export type TLogSecret = string;
 
 export interface IMatchUpdateDto extends Partial<IMatchCreateDto> {
-	/** Declared again, otherwise tsoa would not validate the map names (it loses the type in `Partial`). */
+	// Declared again, otherwise tsoa would not validate the map names: it resolves `Partial` with the
+	// type checker, which knows `TMapName` only as `string` (an alias of a primitive type is not kept).
+	/**
+	 * The maps the players can pick or ban.
+	 * Will also be used if a map is chosen randomly.
+	 */
 	mapPool?: TMapName[];
 	/**
 	 * Overwrite the match state.
