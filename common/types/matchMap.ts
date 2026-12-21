@@ -4,8 +4,9 @@ import { TTeamAB } from './team';
 /**
  * Map name, e.g. `de_anubis`, a workshop id, e.g. `3070923343`,
  * optionally followed by a friendly name for the players after a "/", e.g. `3070923343/fy_pool_day`.
- * The map name may only contain letters, digits, `_`, `.` and `-`. The friendly name must not contain `/`, `"`, `;` or line breaks.
- * @pattern ^[A-Za-z0-9_.-]+(/[^/";\r\n]+)?$
+ * The map name may only contain letters, digits, `_`, `.` and `-`. The friendly name must not contain `/`, `"`, `;` or whitespace
+ * (ingame commands like `.ban` only use the first word).
+ * @pattern ^[A-Za-z0-9_.-]+(/[^/";\s]+)?$ invalid map name (allowed: letters, digits, "_", "." and "-", optionally followed by "/" and a friendly name without spaces, "/", ";" and quotes)
  */
 export type TMapName = string;
 

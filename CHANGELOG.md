@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING:** All optional fields in API responses are now always present and might be `null` instead of being not there at all.
 - **BREAKING:** The HTTP `rcon` endpoint for a specific match now returns `null` instead of an empty string for commands which failed (e.g. no connection to the game server or timeout).
 - **BREAKING:** The HTTP API rejects values which could inject rcon commands with `400`:
-    - Map names (`mapPool`, fixed maps in `electionSteps` and the `name` of a match map) may only contain letters, digits, `_`, `.` and `-`. The friendly name after a `/` must not contain `/`, `"`, `;` or line breaks.
+    - Map names (`mapPool`, fixed maps in `electionSteps` and the `name` of a match map) may only contain letters, digits, `_`, `.` and `-`. The friendly name after a `/` must not contain `/`, `"`, `;`, spaces or line breaks.
     - `logSecret` may only contain letters, digits, `_` and `-`.
     - Only round backups of the match itself can be loaded (file name starts with `round_backup_<match id>_`, no `"`, `;`, line breaks, `/` or `\`).
 - **BREAKING:** HTTP endpoints now respond with a fitting status code (`400`, `403`, `404` or `409`) instead of `500` if the request cannot be fulfilled (e.g. invalid election steps, game server already in use or no free game server available). Error messages no longer start with `Error: `.

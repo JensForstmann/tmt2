@@ -9,8 +9,8 @@
 		"schemas": {
 			"TMapName": {
 				"type": "string",
-				"description": "Map name, e.g. `de_anubis`, a workshop id, e.g. `3070923343`,\noptionally followed by a friendly name for the players after a \"/\", e.g. `3070923343/fy_pool_day`.\nThe map name may only contain letters, digits, `_`, `.` and `-`. The friendly name must not contain `/`, `\"`, `;` or line breaks.",
-				"pattern": "^[A-Za-z0-9_.-]+(/[^/\";\\r\\n]+)?$"
+				"description": "Map name, e.g. `de_anubis`, a workshop id, e.g. `3070923343`,\noptionally followed by a friendly name for the players after a \"/\", e.g. `3070923343/fy_pool_day`.\nThe map name may only contain letters, digits, `_`, `.` and `-`. The friendly name must not contain `/`, `\"`, `;` or whitespace\n(ingame commands like `.ban` only use the first word).",
+				"pattern": "^[A-Za-z0-9_.-]+(/[^/\";\\s]+)?$"
 			},
 			"ITeamCreateDto": {
 				"description": "Team (create structure).",

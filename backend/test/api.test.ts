@@ -76,12 +76,14 @@ describe('HTTP API', () => {
 		'de_dust2/dust2\nquit',
 		'de_dust2/',
 		'de_dust2/a/b',
+		'3070923343/fy pool day',
+		'3070923343/fy\tpool_day',
 		'',
 	];
 	const VALID_MAP_NAMES = [
 		'de_dust2',
 		'de_anubis/Anubis',
-		'3070923343/fy pool day',
+		'3070923343/fy_pool_day',
 		'de_cbble-v2.1',
 	];
 
@@ -185,7 +187,7 @@ describe('HTTP API', () => {
 			assert.deepEqual(gameServer.commands, []);
 		});
 
-		it('rejects map names which could inject rcon commands', async () => {
+		it('rejects map names which could inject rcon commands or cannot be typed by the players', async () => {
 			const create = (body: unknown) => getStatus('POST', '/api/matches', body);
 			for (const name of INVALID_MAP_NAMES) {
 				assert.equal(await create(getCreateDto({ mapPool: [name] })), 400, name);
@@ -193,6 +195,16 @@ describe('HTTP API', () => {
 				assert.equal(await create(fixed), 400, name);
 			}
 			assert.deepEqual(gameServer.commands, []);
+		});
+
+		it('explains why a map name is invalid', async () => {
+			const name = '3070923343/fy pool day';
+			for (const dto of [{ mapPool: [name] }, { electionSteps: getFixedMapSteps(name) }]) {
+				const { body } = await backend.request('POST', '/api/matches', {
+					body: getCreateDto(dto),
+				});
+				assert.match(JSON.stringify(body), /invalid map name .* without spaces/);
+			}
 		});
 
 		it('accepts map names with a friendly name', async () => {

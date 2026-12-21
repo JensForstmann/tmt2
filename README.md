@@ -263,7 +263,7 @@ The names in `mapPool` and of fixed maps can have these formats:
 | --- | --- | --- |
 | `<map>` | `de_ancient` | Map which is installed on the game server. |
 | `<workshop id>` | `3070923343` | Workshop map, the name consists of digits only. |
-| `<map or workshop id>/<friendly name>` | `3070923343/fy_pool_day` | The players see and type the friendly name (e.g. `.ban fy_pool_day`). Recommended for workshop maps. It should not contain spaces, otherwise the players cannot pick or ban the map. |
+| `<map or workshop id>/<friendly name>` | `3070923343/fy_pool_day` | The players see and type the friendly name (e.g. `.ban fy_pool_day`). Recommended for workshop maps. It must not contain spaces, `/`, `"` or `;`. |
 
 
 

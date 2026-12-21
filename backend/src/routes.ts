@@ -27,7 +27,7 @@ const expressAuthenticationRecasted = expressAuthentication as (req: ExRequest, 
 const models: TsoaRoute.Models = {
     "TMapName": {
         "dataType": "refAlias",
-        "type": {"dataType":"string","validators":{"pattern":{"value":"^[A-Za-z0-9_.-]+(/[^/\";\\r\\n]+)?$"}}},
+        "type": {"dataType":"string","validators":{"pattern":{"errorMsg":"invalid map name (allowed: letters, digits, \"_\", \".\" and \"-\", optionally followed by \"/\" and a friendly name without spaces, \"/\", \";\" and quotes)","value":"^[A-Za-z0-9_.-]+(/[^/\";\\s]+)?$"}}},
     },
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "ITeamCreateDto": {
