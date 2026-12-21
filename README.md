@@ -65,10 +65,25 @@ Table of Contents:
 
 TMT2 is available on docker hub: https://hub.docker.com/r/jensforstmann/tmt2
 
-You can either use a [docker compose file (compose.yaml)](compose.yaml) or run it directly with `docker run`:
+TMT and the game server must be able to reach each other:
+
+- TMT connects to the game server via RCON (TCP, same port as the game server), so `rcon_password` must be set there.
+- The game server sends its logs to TMT via HTTP. The address for this is the log address (`TMT_LOG_ADDRESS`).
+  It must be reachable **from the game server**, so `localhost` or `127.0.0.1` usually only work
+  if both run directly on the same machine (and not in separate docker containers).
+
+You can either use a [docker compose file (compose.yaml)](compose.yaml) or run it directly with `docker run`
+(replace `192.168.1.10` with the address of the machine TMT is running on):
 
 ```sh
-docker run --name tmt2 -d -p 8080:8080 jensforstmann/tmt2
+docker run --name tmt2 -d -p 8080:8080 -e TMT_LOG_ADDRESS=http://192.168.1.10:8080 jensforstmann/tmt2
+```
+
+With docker compose add the log address to the `tmt2` service:
+
+```yaml
+environment:
+  - TMT_LOG_ADDRESS=http://192.168.1.10:8080
 ```
 
 Data will be written within the container to `/app/backend/storage`.
@@ -77,10 +92,10 @@ you can either specify a docker volume or a path on the local system:
 
 ```sh
 # docker volume
-docker run --name tmt2 -d -p 8080:8080 -v dockerVolumeName:/app/backend/storage jensforstmann/tmt2
+docker run --name tmt2 -d -p 8080:8080 -e TMT_LOG_ADDRESS=http://192.168.1.10:8080 -v dockerVolumeName:/app/backend/storage jensforstmann/tmt2
 
 # local host directory
-docker run --name tmt2 -d -p 8080:8080 -v /home/tmt2/storage:/app/backend/storage jensforstmann/tmt2
+docker run --name tmt2 -d -p 8080:8080 -e TMT_LOG_ADDRESS=http://192.168.1.10:8080 -v /home/tmt2/storage:/app/backend/storage jensforstmann/tmt2
 ```
 
 The matches which are neither finished nor stopped will be loaded on application start.
@@ -91,6 +106,10 @@ The matches which are neither finished nor stopped will be loaded on application
 
 After running the container you can open the web frontend: http://localhost:8080
 (or at whatever ip/server your docker container runs on.)
+
+Check the "TMT Log Address" when creating a match: if `TMT_LOG_ADDRESS` is not set,
+the address from your browser is prefilled (e.g. `http://localhost:8080`),
+which might not be reachable from the game server.
 
 
 
@@ -154,7 +173,7 @@ TMT_PORT=8080
 
 # the address the game server must send the logs to (from the pov of the game server)
 # if not set a tmtLogAddress must be set for every match
-TMT_LOG_ADDRESS=http://127.0.0.1:8080
+TMT_LOG_ADDRESS=http://192.168.1.10:8080
 
 # where tmt will store match data
 TMT_STORAGE_FOLDER=storage
