@@ -38,7 +38,10 @@ websites or others via a REST API and webhooks to send real time notifications.
   - manage pool of game servers (can be used for new matches)
 - **No server side plugin or mod needed**
 
-_Example screenshot: Banning a map from the map pool:_
+_Example screenshot: Live scoreboard of a running map with player stats and the bomb timer:_
+![Live scoreboard (screenshot)](docs/screenshot-live-scoreboard.png)
+
+_Example screenshot: Banning a map from the map pool in the ingame chat:_
 ![Ban a map (screenshot)](docs/screenshot-ban-map.png)
 
 
@@ -156,8 +159,17 @@ It might not be reachable from the game server, especially if you have opened th
 
 
 
-_Example screenshot: Create a new match from the web frontend (both dark and light mode available):_
-![Create a new match (screenshot)](docs/screenshot-create-match.png)
+The match page shows everything about the match, e.g. the scores, the election, the players and the connection info.
+Below that you can read and write in the ingame chat, see the logs and send RCON commands to the game server.
+
+_Example screenshot: Chat, logs and RCON console on the match page (both dark and light mode available):_
+![Chat, logs and RCON console (screenshot)](docs/screenshot-chat-logs-rcon.png)
+
+Instead of entering the game server for every match, you can add your game servers in the settings menu under "Game Servers".
+If "Use Own Game Server" is not checked when creating a match, TMT chooses a free one.
+
+_Example screenshot: Managed game servers, two of them are used by matches:_
+![Managed game servers (screenshot)](docs/screenshot-game-servers.png)
 
 
 
@@ -283,6 +295,9 @@ Example with the map pool `de_ancient`, `de_inferno` and `de_nuke` (BO1):
 | `{ "map": { "mode": "RANDOM_PICK" }, "side": { "mode": "KNIFE" } }` | Only `de_inferno` is left, so it will be played. The winner of a knife round chooses the starting side. | |
 
 A `RANDOM_PICK` with only one map left is the usual way to play the last remaining map (decider).
+
+_Example screenshot: The match page shows the result of the election (BO3 from [Common Election Steps](#common-election-steps)):_
+![Election summary (screenshot)](docs/screenshot-election.png)
 
 
 
