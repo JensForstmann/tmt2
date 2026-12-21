@@ -25,9 +25,7 @@ export const createWebSocket = (options?: Options) => {
 	let ws: WebSocket | undefined;
 	let msgId = 0;
 
-	const [state, setState] = createSignal<'CLOSED' | 'CLOSING' | 'CONNECTING' | 'OPEN' | 'NEW'>(
-		'NEW'
-	);
+	const [state, setState] = createSignal<'CLOSED' | 'CONNECTING' | 'OPEN' | 'NEW'>('NEW');
 
 	const rejectPendingRequests = (reason: string) => {
 		requests.forEach((request) => request.reject(new Error(reason)));
@@ -47,7 +45,6 @@ export const createWebSocket = (options?: Options) => {
 	const reconnect = () => {
 		if (ws) {
 			ws.onclose = null;
-			ws.onerror = null;
 			ws.onopen = null;
 			ws.onmessage = null;
 			ws.close();
@@ -57,7 +54,6 @@ export const createWebSocket = (options?: Options) => {
 		setState('CONNECTING');
 		const newWs = new WebSocket(`${WS_HOST}/ws`);
 		newWs.onclose = onClose;
-		newWs.onerror = onClose;
 		newWs.onopen = () => {
 			setState('OPEN');
 			options?.afterConnect?.();
@@ -80,11 +76,6 @@ export const createWebSocket = (options?: Options) => {
 			}
 		};
 		ws = newWs;
-	};
-
-	const disconnect = () => {
-		setState('CLOSING');
-		ws?.close();
 	};
 
 	if (options?.connect) {
@@ -132,7 +123,6 @@ export const createWebSocket = (options?: Options) => {
 
 	return {
 		state,
-		disconnect,
 		reconnect,
 		connect: reconnect,
 		sendRequest,
