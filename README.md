@@ -77,6 +77,7 @@ Table of Contents:
     - [global access tokens](#global-access-tokens)
     - [match specific access tokens](#match-specific-access-tokens)
     - [Anonymous Access](#anonymous-access)
+  - [Troubleshooting](#troubleshooting)
 - [Development](#development)
   - [Docker](#docker)
   - [Install dependencies and run application in development mode](#install-dependencies-and-run-application-in-development-mode)
@@ -761,6 +762,38 @@ Everything else still requires a global access token. Requests with a wrong toke
 
 > [!WARNING]
 > Only allow anonymous access if you trust everybody who can reach TMT, e.g. in a local network.
+
+
+
+## Troubleshooting
+
+**TMT doesn't react to chat commands**
+
+The game server cannot send its logs to TMT, check the log address (see [Getting Started](#getting-started)):
+
+- About 2 seconds after the match was created, TMT writes `TMT IS ONLINE` in the chat via RCON.
+  If you see this message but TMT doesn't answer `.help`, the RCON connection works, but the logs don't arrive.
+- Enter `logaddress_list_http` in the console of the game server to see the address TMT has registered.
+  It must be reachable from the game server (not `localhost` if TMT and the game server run in separate docker containers).
+  Test it on the game server machine, e.g. `curl http://192.168.1.10:8080/api` must return the API description.
+- Each match keeps the log address it was created with, so changing `TMT_LOG_ADDRESS` doesn't fix existing matches.
+  Change the "TMT Log Address" of the match on its edit page (or `tmtLogAddress` with the API) instead,
+  TMT registers the new address within 30 seconds.
+
+**The match cannot be created (no connection to the game server)**
+
+TMT connects to the game server via RCON (TCP, same port as the game server):
+check the IP address, the port and the RCON password, and that `rcon_password` is set on the game server.
+
+**TMT answers "PLAYER ... NOT ASSIGNED!"**
+
+The player must choose a team with `.team a` or `.team b` first,
+or add the Steam IDs of the players to the teams (`playerSteamIds64`, see [Match Properties](#match-properties)).
+
+**The match is not live any more**
+
+E.g. because the game server was not reachable when TMT started.
+Click "Start Supervising" on the match page (or use the `revive` endpoint, see [5. Stop a Match](#5-stop-a-match)).
 
 
 
