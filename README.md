@@ -14,7 +14,7 @@ websites or others via a REST API and webhooks to send real time notifications.
 **FEATURES**
 
 - Fully configure the tournament match beforehand (and edit it after it's created)
-- Play how many maps you want in a series (BO1, BO2, BO3, BO*...)
+- Play as many maps as you want in a series (BO1, BO2, BO3, BO*...)
 - Configure how to ban and pick maps & sides, even knife-for-side is supported
 - Support for workshop maps
 - Automatic map changes & side switches
@@ -47,7 +47,7 @@ Table of Contents:
 
 - [TMT2 - Tournament Match Tracker 2](#tmt2---tournament-match-tracker-2)
   - [Getting Started](#getting-started)
-    - [Create you first Match](#create-you-first-match)
+    - [Create your first Match](#create-your-first-match)
     - [Ingame Chat Commands](#ingame-chat-commands)
   - [Configuration](#configuration)
   - [API](#api)
@@ -87,7 +87,7 @@ The matches which are neither finished nor stopped will be loaded on application
 
 
 
-### Create you first Match
+### Create your first Match
 
 After running the container you can open the web frontend: http://localhost:8080
 (or at whatever ip/server your docker container runs on.)
@@ -109,7 +109,7 @@ but only at the startup which generated it.
 
 ### Ingame Chat Commands
 
-While TMT watches a match the player ingame can use chat commands to communicate with TMT:
+While TMT watches a match the players can use ingame chat commands to communicate with TMT:
 
 - `.team a` or `.team b` - you need to choose a team before you can execute most of the other commands
   (not needed for `.pause` and `.tac`, or if your Steam ID is already configured for a team),
@@ -146,10 +146,10 @@ Just use these environment variables:
 TMT_PORT=8080
 
 # the address the game server must send the logs to (from the pov of the game server)
-# if not set a tmtLogAddress must be for every match
+# if not set a tmtLogAddress must be set for every match
 TMT_LOG_ADDRESS=http://127.0.0.1:8080
 
-# where tmt will store match data in
+# where tmt will store match data
 TMT_STORAGE_FOLDER=storage
 
 # ingame prefix to every chat message sent by this application
@@ -174,7 +174,7 @@ There are two types of authentication:
 - global access
 - match specific access
 
-Global access tokens have full permissions. Match specific ones can only access its own match.
+Global access tokens have full permissions. Match specific ones can only access their own match.
 
 Both are used in client requests in the Authorization header with a "Bearer "-prefix:
 
@@ -238,7 +238,7 @@ After starting the dev processes you can reach the backend & frontend at:
 Docker is recommended as it's easy to use and doesn't require any other software to be installed
 (if docker is already set up).
 
-> *Note for windows user:*
+> *Note for Windows users:*
 > 
 > For better performance it's recommended to have docker (and this repo)
 > installed **directly within** WSL (not using Windows Docker from WSL) or to run a Linux VM.
