@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Move some navbar buttons to a new settings menu in the frontend: Login/logout, theme selection and hyperlink to info page.
 - Improve WebSocket connection between browser and TMT.
 - Some data is now saved in a SQLite database: `match`, `matchMap`, `matchPlayer`, `event`, `managedGameServer`. Existing data will be migrated from JSON files.
+- Clearer error messages of the HTTP API for invalid election steps, e.g. `"map.who" is required for map mode BAN (one of TEAM_A, TEAM_B, TEAM_X, TEAM_Y)`. When updating a match, each invalid step is reported separately (e.g. `requestBody.electionSteps.$0`) instead of all steps together.
 
 ### Fixed
 

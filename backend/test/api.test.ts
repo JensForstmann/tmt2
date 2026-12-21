@@ -16,6 +16,11 @@ import { TestBackend, waitFor } from './testBackend';
 const RCON_PASSWORD = 'secret';
 const GLOBAL = `Bearer ${TestBackend.TOKEN}`;
 
+/** Response body of tsoa for invalid requests. */
+interface IValidateErrorBody {
+	fields: Record<string, { message: string; value?: unknown }>;
+}
+
 describe('HTTP API', () => {
 	let backend: TestBackend;
 	let gameServer: FakeRconServer;
@@ -284,6 +289,61 @@ describe('HTTP API', () => {
 			}
 		});
 
+		it('explains why an election step is invalid', async () => {
+			const cases: [unknown, string][] = [
+				[
+					{ map: { mode: 'BAN' } },
+					'"map.who" is required for map mode BAN (one of TEAM_A, TEAM_B, TEAM_X, TEAM_Y)',
+				],
+				[
+					{ map: { mode: 'PICK', who: 'TEAM_C' }, side: { mode: 'KNIFE' } },
+					'"map.who" must be one of TEAM_A, TEAM_B, TEAM_X, TEAM_Y, not "TEAM_C"',
+				],
+				[
+					{ map: { mode: 'PICK', who: 'TEAM_A' } },
+					'"side" is required for map mode PICK, because the map is played (e.g. { "mode": "KNIFE" })',
+				],
+				[
+					{ map: { mode: 'RANDOM_PICK' }, side: { mode: 'KNIF' } },
+					'"side.mode" must be one of FIXED, PICK, RANDOM, KNIFE, not "KNIF"',
+				],
+				[
+					{ map: { mode: 'VETO' } },
+					'"map.mode" must be one of FIXED, PICK, RANDOM_PICK, AGREE, BAN, RANDOM_BAN, not "VETO"',
+				],
+				[
+					{ map: { mode: 'FIXED' }, side: { mode: 'KNIFE' } },
+					'"map.fixed" (the name of the map) is required for map mode FIXED',
+				],
+				[
+					{ map: { mode: 'AGREE' }, side: { mode: 'FIXED', fixed: 'TEAM_A' } },
+					'"side.fixed" must be one of TEAM_A_CT, TEAM_A_T, TEAM_B_CT, TEAM_B_T, TEAM_X_CT, TEAM_X_T, TEAM_Y_CT, TEAM_Y_T, not "TEAM_A"',
+				],
+				[
+					{ map: { mode: 'AGREE' }, side: { mode: 'PICK' } },
+					'"side.who" is required for side mode PICK (one of TEAM_A, TEAM_B, TEAM_X, TEAM_Y)',
+				],
+				[
+					'BAN',
+					'an election step must be an object with "map" (and "side" if the map is played)',
+				],
+			];
+			for (const [step, message] of cases) {
+				const { status, body } = await backend.request('POST', '/api/matches', {
+					token: GLOBAL,
+					body: {
+						...getCreateDto(),
+						electionSteps: [getCreateDto().electionSteps[0], step],
+					},
+				});
+				assert.equal(status, 400);
+				assert.deepEqual((body as IValidateErrorBody).fields, {
+					'electionSteps.$1': { message, value: step },
+				});
+			}
+			assert.deepEqual(gameServer.commands, []);
+		});
+
 		it('accepts map names with a friendly name', async () => {
 			const { id } = await createMatch({ mapPool: VALID_MAP_NAMES });
 			const match = await getMatch(id);
@@ -532,6 +592,14 @@ describe('HTTP API', () => {
 			assert.equal(await update({ state: 'INVALID' }), 400);
 			assert.equal(await update({ currentMap: 5 }), 400);
 			assert.equal(await update({ electionSteps: [] }), 400);
+			const { body } = await backend.request('PATCH', `/api/matches/${id}`, {
+				token: GLOBAL,
+				body: { electionSteps: [{ map: { mode: 'BAN' } }] },
+			});
+			assert.match(
+				(body as IValidateErrorBody).fields['requestBody.electionSteps.$0']?.message ?? '',
+				/^"map.who" is required for map mode BAN/
+			);
 			const match = await getMatch(id);
 			assert.equal(match.state, 'ELECTION');
 			assert.equal(match.electionSteps.length, 1);
@@ -661,6 +729,19 @@ describe('HTTP API', () => {
 	});
 
 	describe('presets', () => {
+		it('explains why an election step is invalid', async () => {
+			const data = getCreateDto({ electionSteps: [{ map: { mode: 'BAN' } } as never] });
+			const { status, body } = await backend.request('POST', '/api/presets', {
+				token: GLOBAL,
+				body: { name: 'invalid', data },
+			});
+			assert.equal(status, 400);
+			assert.match(
+				(body as IValidateErrorBody).fields['electionSteps.$0']?.message ?? '',
+				/^"map.who" is required for map mode BAN/
+			);
+		});
+
 		it('rejects invalid map names', async () => {
 			const response = await backend.request('POST', '/api/presets', {
 				token: GLOBAL,

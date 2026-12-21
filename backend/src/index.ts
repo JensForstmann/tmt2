@@ -6,6 +6,7 @@ import { getErrorMessage } from '../../common';
 import * as Auth from './auth';
 import { APP_DIR, COMMIT_SHA, FRONTEND_DIR, IMAGE_BUILD_TIMESTAMP, PORT, VERSION } from './config';
 import * as Election from './election';
+import { improveElectionStepErrors } from './electionStepErrors';
 import * as ManagedGameServers from './managedGameServers';
 import * as Match from './match';
 import * as MatchMap from './matchMap';
@@ -62,6 +63,7 @@ const getHttpStatus = (err: unknown): number => {
 const errorRequestHandler: ErrorRequestHandler = (err, req, res, next) => {
 	if (req.url.startsWith('/api/')) {
 		if (err instanceof ValidateError) {
+			improveElectionStepErrors(err);
 			res.status(400).send(err);
 		} else {
 			const status = getHttpStatus(err);
