@@ -1,4 +1,5 @@
 /node_modules
+/storage
 
 /backend/dist
 /backend/node_modules
