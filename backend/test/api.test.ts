@@ -249,6 +249,18 @@ describe('HTTP API', () => {
 			assert.ok(gameServer.commands.includes('mp_teamname_1 "Gamma"'));
 		});
 
+		it('changes the mode', async () => {
+			const { id, mode } = await createMatch();
+			assert.equal(mode, 'SINGLE');
+			const update = (body: unknown) => getStatus('PATCH', `/api/matches/${id}`, body);
+			assert.equal(await update({ mode: 'LOOP' }), 204);
+			assert.equal((await getMatch(id)).mode, 'LOOP');
+			assert.equal(await update({ mode: 'INVALID' }), 400);
+			assert.equal((await getMatch(id)).mode, 'LOOP');
+			assert.equal(await update({ mode: 'SINGLE' }), 204);
+			assert.equal((await getMatch(id)).mode, 'SINGLE');
+		});
+
 		it('rejects invalid values', async () => {
 			const { id } = await createMatch();
 			const update = (body: unknown) => getStatus('PATCH', `/api/matches/${id}`, body);

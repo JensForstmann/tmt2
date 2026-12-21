@@ -1439,6 +1439,14 @@ const loopMatch = (match: Match) => {
 			if (match.data.isStopped) {
 				return;
 			}
+			if (match.data.mode !== 'LOOP') {
+				// changed in the meantime: a finished match is stopped like in the SINGLE mode
+				match.log('Loop mode is no longer set, do not restart match');
+				if (match.data.state === 'FINISHED') {
+					await MatchService.remove(match.data.id); // this will call Match.stop()
+				}
+				return;
+			}
 			match.log('Clear player list & player stats');
 			match.data.players = [];
 			Player.deletePlayersFromDb(match.data.id);
@@ -1596,6 +1604,10 @@ export const update = async (match: Match, dto: IMatchUpdateDto) => {
 
 	if (dto.matchEndAction) {
 		match.data.matchEndAction = dto.matchEndAction;
+	}
+
+	if (dto.mode) {
+		match.data.mode = dto.mode;
 	}
 
 	if (dto.needsAttentionSince !== undefined) {

@@ -826,6 +826,51 @@ describe('match flow', () => {
 			await match.tick(5000);
 			assert.equal(match.data.state, 'FINISHED');
 		});
+
+		it('starts again if it is switched on during the match', async () => {
+			await startLive({ mode: 'SINGLE' });
+			await match.update({ mode: 'LOOP' });
+			await winMap('TEAM_A');
+			await match.tick(61_000);
+			assert.equal(getRestarts(), 1);
+			assert.equal(match.data.isLive, true);
+			assert.equal(match.data.isStopped, false);
+		});
+
+		it('stops the match if it is switched off during the match', async () => {
+			await startLive({ mode: 'LOOP' });
+			await match.update({ mode: 'SINGLE' });
+			await winMap('TEAM_A');
+			await match.tick(61_000);
+			assert.equal(getRestarts(), 0);
+			assert.equal(match.data.isLive, false);
+			assert.equal(match.data.isStopped, true);
+		});
+
+		it('stops the match if it is switched off right before the restart', async () => {
+			await startLive({ mode: 'LOOP' });
+			await winMap('TEAM_A');
+			// the restart is delayed by one second after the match end delay
+			await match.tick(60_000);
+			await match.update({ mode: 'SINGLE' });
+			await match.tick(5000);
+			assert.equal(getRestarts(), 0);
+			assert.equal(match.data.state, 'FINISHED');
+			assert.equal(match.data.isLive, false);
+			assert.equal(match.data.isStopped, true);
+		});
+
+		it('does not start again if it is switched off right after the last player left', async () => {
+			await startLive({ mode: 'LOOP' });
+			match.setResponse('status', getStatus());
+			await match.log(...leave(ALICE));
+			await match.update({ mode: 'SINGLE' });
+			await match.tick(5000);
+			assert.equal(getRestarts(), 0);
+			assert.equal(match.data.state, 'MATCH_MAP');
+			assert.equal(match.matchMap.state, 'IN_PROGRESS');
+			assert.equal(match.data.isLive, true);
+		});
 	});
 
 	it('plays a complete match', async () => {
