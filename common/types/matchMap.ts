@@ -2,6 +2,14 @@ import { PlayerStats } from './playerStats';
 import { TTeamAB } from './team';
 
 /**
+ * Map name, e.g. `de_anubis`, a workshop id, e.g. `3070923343`,
+ * optionally followed by a friendly name for the players after a "/", e.g. `3070923343/fy_pool_day`.
+ * The map name may only contain letters, digits, `_`, `.` and `-`. The friendly name must not contain `/`, `"`, `;` or line breaks.
+ * @pattern ^[A-Za-z0-9_.-]+(/[^/";\r\n]+)?$
+ */
+export type TMapName = string;
+
+/**
  * Possible match map states.
  */
 export type TMatchMapSate =
@@ -96,6 +104,8 @@ export interface IMatchMap {
  * Structure to update a match map.
  */
 export interface IMatchMapUpdateDto extends Partial<IMatchMap> {
+	/** A new name of the current map loads it. */
+	name?: TMapName;
 	/** reads and refreshes mp_overtime_enable, mp_overtime_maxrounds and mp_maxrounds from rcon */
 	_refreshOvertimeAndMaxRoundsSettings?: boolean | null;
 	/** switch team internals, i.e. swap team names (and internal score and knife winner) */

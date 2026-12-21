@@ -1,3 +1,5 @@
+import { TMapName } from './matchMap';
+
 export const Whos = ['TEAM_A', 'TEAM_B', 'TEAM_X', 'TEAM_Y'] as const;
 export type TWho = (typeof Whos)[number];
 
@@ -29,7 +31,7 @@ export type TMapMode = (typeof MapModes)[number];
 export interface IFixedMap {
 	mode: 'FIXED';
 	/** The name of the map, e.g. de_anubis. */
-	fixed: string;
+	fixed: TMapName;
 }
 
 /** Ban a map from the map pool. */

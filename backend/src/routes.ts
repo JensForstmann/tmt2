@@ -25,6 +25,11 @@ const expressAuthenticationRecasted = expressAuthentication as (req: ExRequest, 
 // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 
 const models: TsoaRoute.Models = {
+    "TMapName": {
+        "dataType": "refAlias",
+        "type": {"dataType":"string","validators":{"pattern":{"value":"^[A-Za-z0-9_.-]+(/[^/\";\\r\\n]+)?$"}}},
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "ITeamCreateDto": {
         "dataType": "refObject",
         "properties": {
@@ -40,7 +45,7 @@ const models: TsoaRoute.Models = {
         "dataType": "refObject",
         "properties": {
             "mode": {"dataType":"enum","enums":["FIXED"],"required":true},
-            "fixed": {"dataType":"string","required":true},
+            "fixed": {"ref":"TMapName","required":true},
         },
         "additionalProperties": false,
     },
@@ -151,7 +156,7 @@ const models: TsoaRoute.Models = {
         "dataType": "refObject",
         "properties": {
             "passthrough": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}]},
-            "mapPool": {"dataType":"array","array":{"dataType":"string"},"required":true},
+            "mapPool": {"dataType":"array","array":{"dataType":"refAlias","ref":"TMapName"},"required":true},
             "teamA": {"ref":"ITeamCreateDto","required":true},
             "teamB": {"ref":"ITeamCreateDto","required":true},
             "electionSteps": {"dataType":"array","array":{"dataType":"union","subSchemas":[{"ref":"IElectionStepAdd"},{"ref":"IElectionStepSkip"}]},"required":true},
@@ -618,11 +623,16 @@ const models: TsoaRoute.Models = {
         "type": {"dataType":"union","subSchemas":[{"ref":"ChatEvent"},{"ref":"ElectionEndEvent"},{"ref":"RoundEndEvent"},{"ref":"MapEndEvent"},{"ref":"MatchEndEvent"},{"ref":"KnifeRoundEndEvent"},{"ref":"KnifeSideChosenEvent"},{"ref":"MapStartEvent"},{"ref":"LogEvent"},{"ref":"ElectionMapStep"},{"ref":"ElectionSideStep"},{"ref":"MatchCreateEvent"},{"ref":"MatchUpdateEvent"},{"ref":"MatchStopEvent"}],"validators":{}},
     },
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "TLogSecret": {
+        "dataType": "refAlias",
+        "type": {"dataType":"string","validators":{"pattern":{"value":"^[A-Za-z0-9_-]+$"}}},
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "IMatchUpdateDto": {
         "dataType": "refObject",
         "properties": {
             "passthrough": {"dataType":"string"},
-            "mapPool": {"dataType":"array","array":{"dataType":"string"}},
+            "mapPool": {"dataType":"array","array":{"dataType":"refAlias","ref":"TMapName"}},
             "teamA": {"ref":"ITeamCreateDto"},
             "teamB": {"ref":"ITeamCreateDto"},
             "electionSteps": {"dataType":"array","array":{"dataType":"union","subSchemas":[{"ref":"IElectionStepAdd"},{"ref":"IElectionStepSkip"}]}},
@@ -635,7 +645,7 @@ const models: TsoaRoute.Models = {
             "tmtLogAddress": {"dataType":"string"},
             "mode": {"ref":"TMatchMode"},
             "state": {"dataType":"union","subSchemas":[{"ref":"TMatchState"},{"dataType":"enum","enums":[null]}]},
-            "logSecret": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}]},
+            "logSecret": {"dataType":"union","subSchemas":[{"ref":"TLogSecret"},{"dataType":"enum","enums":[null]}]},
             "currentMap": {"dataType":"union","subSchemas":[{"dataType":"double"},{"dataType":"enum","enums":[null]}]},
             "_restartElection": {"dataType":"union","subSchemas":[{"dataType":"boolean"},{"dataType":"enum","enums":[null]}]},
             "_execRconCommandsInit": {"dataType":"union","subSchemas":[{"dataType":"boolean"},{"dataType":"enum","enums":[null]}]},
@@ -650,7 +660,7 @@ const models: TsoaRoute.Models = {
     "IMatchMapUpdateDto": {
         "dataType": "refObject",
         "properties": {
-            "name": {"dataType":"string"},
+            "name": {"ref":"TMapName"},
             "knifeForSide": {"dataType":"boolean"},
             "startAsCtTeam": {"ref":"TTeamAB"},
             "state": {"ref":"TMatchMapSate"},

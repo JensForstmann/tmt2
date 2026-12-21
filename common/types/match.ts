@@ -1,7 +1,7 @@
 import { IElection } from './election';
 import { IElectionStep, IElectionStepAdd, IElectionStepSkip } from './electionStep';
 import { IGameServer } from './gameServer';
-import { IMatchMap } from './matchMap';
+import { IMatchMap, TMapName } from './matchMap';
 import { IPlayer } from './player';
 import { ITeam, ITeamCreateDto } from './team';
 
@@ -152,7 +152,7 @@ export interface IMatchCreateDto {
 	 * ]
 	 * ```
 	 */
-	mapPool: string[];
+	mapPool: TMapName[];
 	teamA: ITeamCreateDto;
 	teamB: ITeamCreateDto;
 	electionSteps: (IElectionStepAdd | IElectionStepSkip)[];
@@ -185,14 +185,23 @@ export interface IMatchCreateDto {
 	mode?: TMatchMode | null;
 }
 
+/**
+ * Secret in the url the game server sends its log to.
+ * May only contain letters, digits, `_` and `-`.
+ * @pattern ^[A-Za-z0-9_-]+$
+ */
+export type TLogSecret = string;
+
 export interface IMatchUpdateDto extends Partial<IMatchCreateDto> {
+	/** Declared again, otherwise tsoa would not validate the map names (it loses the type in `Partial`). */
+	mapPool?: TMapName[];
 	/**
 	 * Overwrite the match state.
 	 * Only sets the state. Does not execute any code/logic.
 	 */
 	state?: TMatchState | null;
 	/** updates the server's log address automatically */
-	logSecret?: string | null;
+	logSecret?: TLogSecret | null;
 	/**
 	 * Change to this match map (0-based index).
 	 * Not possible during the election.

@@ -149,6 +149,43 @@ describe('HTTP API', () => {
 			assert.deepEqual(gameServer.commands, []);
 		});
 
+		it('rejects map names which could inject rcon commands', async () => {
+			const create = (body: unknown) => getStatus('POST', '/api/matches', body);
+			const invalidNames = [
+				'de_dust2; rcon_password hacked',
+				'de_dust2\nrcon_password hacked',
+				'de_dust2"',
+				'de dust2',
+				'de_dust2/dust2; quit',
+				'de_dust2/dust2"',
+				'de_dust2/dust2\nquit',
+				'',
+			];
+			for (const name of invalidNames) {
+				assert.equal(await create(getCreateDto({ mapPool: [name] })), 400, name);
+				const fixed = getCreateDto({
+					electionSteps: [
+						{ map: { mode: 'FIXED', fixed: name }, side: { mode: 'KNIFE' } },
+					],
+				});
+				assert.equal(await create(fixed), 400, name);
+			}
+			assert.deepEqual(gameServer.commands, []);
+		});
+
+		it('accepts map names with a friendly name', async () => {
+			const { id } = await createMatch({
+				mapPool: [
+					'de_dust2',
+					'de_anubis/Anubis',
+					'3070923343/fy pool day',
+					'de_cbble-v2.1',
+				],
+			});
+			const match = await getMatch(id);
+			assert.equal(match.mapPool.length, 4);
+		});
+
 		it('rejects a game server which is already in use', async () => {
 			const { id } = await createMatch();
 			const response = await backend.request('POST', '/api/matches', {
@@ -221,6 +258,53 @@ describe('HTTP API', () => {
 			const match = await getMatch(id);
 			assert.equal(match.state, 'ELECTION');
 			assert.equal(match.electionSteps.length, 1);
+		});
+
+		it('rejects values which could inject rcon commands', async () => {
+			const { id, tmtSecret, logSecret } = await createMatch({
+				electionSteps: [
+					{ map: { mode: 'FIXED', fixed: 'de_dust2' }, side: { mode: 'KNIFE' } },
+				],
+			});
+			// the fixed map is elected two seconds after TMT is connected to the game server
+			await backend.tick(2000);
+			await waitFor(async () =>
+				(await getMatch(id)).matchMaps.length > 0 ? true : undefined
+			);
+			const update = (path: string, body: unknown) =>
+				getStatus('PATCH', `/api/matches/${id}${path}`, body, tmtSecret);
+			assert.equal(await update('', { mapPool: ['de_nuke; quit'] }), 400);
+			assert.equal(await update('', { logSecret: 'secret"; quit' }), 400);
+			assert.equal(await update('', { logSecret: 'secret\nquit' }), 400);
+			assert.equal(await update('/matchMap/0', { name: 'de_nuke; quit' }), 400);
+			const loadBackup = (file: string) =>
+				getStatus(
+					'POST',
+					`/api/matches/${id}/server/round_backups/${encodeURIComponent(file)}`,
+					undefined,
+					tmtSecret
+				);
+			assert.equal(await loadBackup(`round_backup_${id}_x.txt"; quit; "`), 400);
+			assert.equal(await loadBackup('round_backup_otherMatch_x.txt'), 400);
+			assert.ok(!gameServer.commands.some((command) => command.includes('quit')));
+			const match = await getMatch(id);
+			assert.deepEqual(match.mapPool, ['de_dust2', 'de_nuke']);
+			assert.equal(match.logSecret, logSecret);
+			assert.equal(match.matchMaps[0]?.name, 'de_dust2');
+		});
+
+		it('accepts a valid log secret', async () => {
+			const { id, tmtSecret } = await createMatch();
+			assert.equal(
+				await getStatus(
+					'PATCH',
+					`/api/matches/${id}`,
+					{ logSecret: 'new-Secret_1' },
+					tmtSecret
+				),
+				204
+			);
+			assert.equal((await getMatch(id)).logSecret, 'new-Secret_1');
 		});
 
 		it('accepts a restart of a match map, but not during the election', async () => {

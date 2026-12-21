@@ -1,9 +1,17 @@
+/**
+ * Removes everything which would end a quoted value or the command:
+ * quotes, semicolons and line breaks (the game server executes every line as a command).
+ */
 export const escapeRconString = (str: string) => {
-	return str.replace(/[";]/g, '');
+	return str.replace(/[";\r\n]/g, '');
 };
 
+/**
+ * Removes everything which would end the command: semicolons and line breaks.
+ * Quotes are kept, because the message of `say` is not quoted.
+ */
 export const escapeRconSayString = (str: string) => {
-	return str.replace(/;/g, '');
+	return str.replace(/[;\r\n]/g, '');
 };
 
 /**

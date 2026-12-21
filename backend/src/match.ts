@@ -340,7 +340,7 @@ const ensureLogAddressIsRegistered = async (match: Match) => {
 		MatchService.scheduleSave(match);
 		match.log('Register log address');
 		await execRcon(match, 'logaddress_delall_http');
-		await execRcon(match, `logaddress_add_http "${logAddress}"`);
+		await execRcon(match, `logaddress_add_http "${escapeRconString(logAddress)}"`);
 	}
 
 	// delay parsing of incoming log lines (because we don't care about the initial big batch)
@@ -382,7 +382,7 @@ export const execRconCommands = async (match: Match, key: keyof IMatch['rconComm
 		command
 			.replaceAll('%TMT_TEAM_A_NAME%', escapeRconString(match.data.teamA.name))
 			.replaceAll('%TMT_TEAM_B_NAME%', escapeRconString(match.data.teamB.name))
-			.replaceAll('%TMT_MAP_NAME%', mapName)
+			.replaceAll('%TMT_MAP_NAME%', escapeRconString(mapName))
 			.replaceAll('%TMT_MAP_NUMBER%', mapNumber)
 	);
 	await execManyRcon(match, commands);
@@ -550,9 +550,22 @@ export const getRoundBackups = async (match: Match, count = 5) => {
 };
 
 /**
+ * Only round backups of this match can be loaded, see `mp_backup_round_file` in setup().
+ * The file name must not contain anything which would end the quoted value or the rcon command,
+ * nor a path.
+ */
+const isValidRoundBackupFile = (match: Match, file: string) => {
+	return file.startsWith(`round_backup_${match.data.id}_`) && !/[";\r\n/\\]/.test(file);
+};
+
+/**
+ * @throws HttpError 400 if the file is not a round backup of this match
  * @throws HttpError 409 during the election
  */
 export const loadRoundBackup = async (match: Match, file: string) => {
+	if (!isValidRoundBackupFile(match, file)) {
+		throw new HttpError(400, 'invalid round backup file');
+	}
 	if (match.data.state === 'ELECTION') {
 		// would end the warmup in which the election takes place and pause a map which is not loaded
 		throw new HttpError(409, 'A round backup cannot be loaded during the election.');
@@ -561,7 +574,10 @@ export const loadRoundBackup = async (match: Match, file: string) => {
 	await execRcon(match, 'mp_backup_restore_load_autopause 1');
 	await execRcon(match, 'mp_pause_match'); // mp_backup_restore_load_autopause doesn't work currently in CS2
 	await execRconCommands(match, 'match');
-	const response = await execRcon(match, `mp_backup_restore_load_file "${file}"`);
+	const response = await execRcon(
+		match,
+		`mp_backup_restore_load_file "${escapeRconString(file)}"`
+	);
 	if (response === null || response.includes('Failed to load file:')) {
 		match.log(`Error loading round backup: ${response ?? 'rcon command failed'}`);
 		return false;

@@ -215,7 +215,10 @@ export const loadMap = async (match: Match.Match, matchMap: IMatchMap, useDefaul
 		// map name consists of numbers only -> assume it's a workshop id
 		await Match.execRcon(match, `host_workshop_map ${internalMapName}`);
 	} else {
-		const response = await Match.execRcon(match, `changelevel ${internalMapName}`);
+		const response = await Match.execRcon(
+			match,
+			`changelevel ${escapeRconString(internalMapName)}`
+		);
 		if (response?.includes('invalid map name')) {
 			match.log(`Map ${matchMap.name} could not be found on the server`);
 			await Match.say(

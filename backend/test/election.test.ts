@@ -487,7 +487,8 @@ describe('election', () => {
 
 		it('rejects loading a round backup', async () => {
 			await startWithTwoMaps();
-			await assert.rejects(match.loadRoundBackupFile('backup_round03.txt'), { status: 409 });
+			const file = `round_backup_${match.data.id}_20260101_120000_de_dust2_round03_score_02_01.txt`;
+			await assert.rejects(match.loadRoundBackupFile(file), { status: 409 });
 			assert.ok(!match.rconCommands.includes('mp_warmup_end'));
 			assert.equal(match.data.matchMaps[0]?.state, 'PENDING');
 			await assertElectionContinues();

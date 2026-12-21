@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING:** Remove HTTP `logs` endpoint for a specific match in favor of the `events` endpoint (which also contains logs).
 - **BREAKING:** All optional fields in API responses are now always present and might be `null` instead of being not there at all.
 - **BREAKING:** The HTTP `rcon` endpoint for a specific match now returns `null` instead of an empty string for commands which failed (e.g. no connection to the game server or timeout).
+- **BREAKING:** The HTTP API rejects values which could inject rcon commands with `400`:
+    - Map names (`mapPool`, fixed maps in `electionSteps` and the `name` of a match map) may only contain letters, digits, `_`, `.` and `-`. The friendly name after a `/` must not contain `/`, `"`, `;` or line breaks.
+    - `logSecret` may only contain letters, digits, `_` and `-`.
+    - Only round backups of the match itself can be loaded (file name starts with `round_backup_<match id>_`, no `"`, `;`, line breaks, `/` or `\`).
 - **BREAKING:** HTTP endpoints now respond with a fitting status code (`400`, `403`, `404` or `409`) instead of `500` if the request cannot be fulfilled (e.g. invalid election steps, game server already in use or no free game server available). Error messages no longer start with `Error: `.
 - Move some navbar buttons to a new settings menu in the frontend: Login/logout, theme selection and hyperlink to info page.
 - Improve WebSocket connection between browser and TMT.
@@ -33,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fix rcon command injection: map names, the log secret and round backup file names were sent to the game server unescaped. Everybody who could create or change a match (also without an admin token, e.g. on a managed game server) could execute any rcon command, including changing `rcon_password`. Now they are escaped, also for matches which were saved before.
 - Fix match map being in wrong (`PAUSED`) state when ingame vote for tactical timeout (or the `.tac` command) is used together with TMT's `.pause` command.
 - Fix the election being broken by switching the map, renaming the current map or loading a round backup during the election. During the election the HTTP endpoint which updates a match now responds with `409` if `currentMap` is changed, the HTTP endpoint which updates a match map responds with `409` if the name of the current map is changed, and the HTTP endpoint which loads a round backup responds with `409`. The frontend no longer offers "switch to this map" and "load round backup" then.
 - Fix "switch team internals" (`_switchTeamInternals`) not switching the winner of the knife round. Before, the wrong team could choose the starting side after the knife round.

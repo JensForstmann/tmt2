@@ -402,14 +402,76 @@ describe('match flow', () => {
 	});
 
 	describe('round backup', () => {
+		const getFile = () =>
+			`round_backup_${match.data.id}_20260101_120000_de_dust2_round03_score_02_01.txt`;
+
 		it('is loaded and pauses the map', async () => {
 			await startLive();
-			assert.equal(await match.loadRoundBackupFile('backup_round03.txt'), true);
-			assert.deepEqual(
-				getSent('mp_warmup_end', 'mp_backup_restore_load_file "backup_round03.txt"'),
-				['mp_warmup_end', 'mp_backup_restore_load_file "backup_round03.txt"']
-			);
+			const file = getFile();
+			assert.equal(await match.loadRoundBackupFile(file), true);
+			const loadCommand = `mp_backup_restore_load_file "${file}"`;
+			assert.deepEqual(getSent('mp_warmup_end', loadCommand), ['mp_warmup_end', loadCommand]);
 			assert.equal(match.matchMap.state, 'PAUSED');
+		});
+
+		it('is rejected if it is not a round backup of this match', async () => {
+			await startLive();
+			const otherMatch = 'round_backup_otherMatchId_20260101_120000_de_dust2_round03.txt';
+			const invalidFiles = [
+				otherMatch,
+				'backup_round03.txt',
+				`${getFile()}"; rcon_password hacked; echo "`,
+				`${getFile()}\nrcon_password hacked`,
+				`${getFile()}/../../cfg/server.cfg`,
+			];
+			for (const file of invalidFiles) {
+				await assert.rejects(match.loadRoundBackupFile(file), { status: 400 });
+			}
+			assert.deepEqual(match.rconCommands, []);
+			assert.equal(match.matchMap.state, 'IN_PROGRESS');
+		});
+	});
+
+	describe('rcon commands with names', () => {
+		/** Every character which would end a quoted value or a command. */
+		const INJECTION = '"; rcon_password hacked\nquit\r';
+
+		const assertNoInjection = () => {
+			const injected = match.rconCommands.filter((command) => /[;\r\n]/.test(command));
+			assert.deepEqual(injected, []);
+		};
+
+		it('cannot be ended by a map name', async () => {
+			// only possible for matches saved before map names were validated by the HTTP API
+			await startWarmup({ electionSteps: fixedMaps(`de_dust2${INJECTION}`) });
+			// the first map change is already done, so load the map again
+			void match.updateMatchMap(0, { _restart: true });
+			await match.tick(16_000);
+			assert.deepEqual(getSent('changelevel de_dust2 rcon_password hackedquit'), [
+				'changelevel de_dust2 rcon_password hackedquit',
+			]);
+			assertNoInjection();
+		});
+
+		it('cannot be ended by the friendly map name in rcon commands', async () => {
+			await startWarmup({ electionSteps: fixedMaps(`de_dust2/dust2${INJECTION}`) });
+			await match.update({
+				rconCommands: { init: ['hostname "%TMT_MAP_NAME%"'] },
+				_execRconCommandsInit: true,
+			});
+			assert.deepEqual(match.rconCommands, ['hostname "dust2 rcon_password hackedquit"']);
+		});
+
+		it('cannot be ended by the log secret', async () => {
+			await startWarmup();
+			await match.update({ logSecret: `secret${INJECTION}` });
+			const logAddress = match.rconCommands.filter((command) =>
+				command.startsWith('logaddress_add_http')
+			);
+			assert.deepEqual(logAddress, [
+				`logaddress_add_http "http://127.0.0.1:8080/api/matches/${match.data.id}/server/log/secret rcon_password hackedquit"`,
+			]);
+			assertNoInjection();
 		});
 	});
 

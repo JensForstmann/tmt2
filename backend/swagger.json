@@ -7,6 +7,11 @@
 		"requestBodies": {},
 		"responses": {},
 		"schemas": {
+			"TMapName": {
+				"type": "string",
+				"description": "Map name, e.g. `de_anubis`, a workshop id, e.g. `3070923343`,\noptionally followed by a friendly name for the players after a \"/\", e.g. `3070923343/fy_pool_day`.\nThe map name may only contain letters, digits, `_`, `.` and `-`. The friendly name must not contain `/`, `\"`, `;` or line breaks.",
+				"pattern": "^[A-Za-z0-9_.-]+(/[^/\";\\r\\n]+)?$"
+			},
 			"ITeamCreateDto": {
 				"description": "Team (create structure).",
 				"properties": {
@@ -50,7 +55,7 @@
 						"nullable": false
 					},
 					"fixed": {
-						"type": "string",
+						"$ref": "#/components/schemas/TMapName",
 						"description": "The name of the map, e.g. de_anubis."
 					}
 				},
@@ -308,7 +313,7 @@
 					},
 					"mapPool": {
 						"items": {
-							"type": "string"
+							"$ref": "#/components/schemas/TMapName"
 						},
 						"type": "array",
 						"description": "The maps the players can pick or ban.\nWill also be used if a map is chosen randomly.\nIf the map is fixed it will not be removed from the map pool.\nWorkshop maps are possible (contain numbers only).\nFriendly names for players when picking/banning maps can be added after a \"/\" delimiter and is advised for workshop maps.\n\nExample:\n```\n[\n   \"de_ancient\",\n   \"de_anubis/anubis\",\n   \"de_inferno\",\n   \"de_mirage\",\n   \"de_nuke\",\n   \"de_overpass\",\n   \"de_vertigo\",\n   \"3070923343/fy_pool_day\"\n]\n```"
@@ -2184,6 +2189,11 @@
 					}
 				]
 			},
+			"TLogSecret": {
+				"type": "string",
+				"description": "Secret in the url the game server sends its log to.\nMay only contain letters, digits, `_` and `-`.",
+				"pattern": "^[A-Za-z0-9_-]+$"
+			},
 			"IMatchUpdateDto": {
 				"properties": {
 					"passthrough": {
@@ -2192,10 +2202,10 @@
 					},
 					"mapPool": {
 						"items": {
-							"type": "string"
+							"$ref": "#/components/schemas/TMapName"
 						},
 						"type": "array",
-						"description": "The maps the players can pick or ban.\nWill also be used if a map is chosen randomly.\nIf the map is fixed it will not be removed from the map pool.\nWorkshop maps are possible (contain numbers only).\nFriendly names for players when picking/banning maps can be added after a \"/\" delimiter and is advised for workshop maps.\n\nExample:\n```\n[\n   \"de_ancient\",\n   \"de_anubis/anubis\",\n   \"de_inferno\",\n   \"de_mirage\",\n   \"de_nuke\",\n   \"de_overpass\",\n   \"de_vertigo\",\n   \"3070923343/fy_pool_day\"\n]\n```"
+						"description": "Declared again, otherwise tsoa would not validate the map names (it loses the type in `Partial`)."
 					},
 					"teamA": {
 						"$ref": "#/components/schemas/ITeamCreateDto"
@@ -2304,7 +2314,11 @@
 						"description": "Overwrite the match state.\nOnly sets the state. Does not execute any code/logic."
 					},
 					"logSecret": {
-						"type": "string",
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TLogSecret"
+							}
+						],
 						"nullable": true,
 						"description": "updates the server's log address automatically"
 					},
@@ -2349,8 +2363,8 @@
 				"description": "Structure to update a match map.",
 				"properties": {
 					"name": {
-						"type": "string",
-						"description": "Map name, e.g. de_anubis."
+						"$ref": "#/components/schemas/TMapName",
+						"description": "A new name of the current map loads it."
 					},
 					"knifeForSide": {
 						"type": "boolean"
