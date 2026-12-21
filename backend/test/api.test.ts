@@ -64,6 +64,42 @@ describe('HTTP API', () => {
 	const getStatus = async (method: string, path: string, body?: unknown, token = GLOBAL) =>
 		(await backend.request(method, path, { token, body })).status;
 
+	/** Map names which do not match the pattern of TMapName, some could inject rcon commands. */
+	const INVALID_MAP_NAMES = [
+		'de_dust2; rcon_password hacked',
+		'de_dust2\nrcon_password hacked',
+		'de_dust2\rquit',
+		'de_dust2"',
+		'de dust2',
+		'de_dust2/dust2; quit',
+		'de_dust2/dust2"',
+		'de_dust2/dust2\nquit',
+		'de_dust2/',
+		'de_dust2/a/b',
+		'',
+	];
+	const VALID_MAP_NAMES = [
+		'de_dust2',
+		'de_anubis/Anubis',
+		'3070923343/fy pool day',
+		'de_cbble-v2.1',
+	];
+
+	/** Log secrets which do not match the pattern of TLogSecret (the secret is part of a URL). */
+	const INVALID_LOG_SECRETS = [
+		'secret"; quit',
+		'secret\nquit',
+		'secret;quit',
+		'secret quit',
+		'secret/quit',
+		'',
+	];
+
+	/** Election steps with a fixed map. */
+	const getFixedMapSteps = (fixed: string): IMatchCreateDto['electionSteps'] => [
+		{ map: { mode: 'FIXED', fixed }, side: { mode: 'KNIFE' } },
+	];
+
 	describe('login', () => {
 		it('accepts only a valid token', async () => {
 			const login = (token?: string) => backend.request('POST', '/api/login', { token });
@@ -151,37 +187,16 @@ describe('HTTP API', () => {
 
 		it('rejects map names which could inject rcon commands', async () => {
 			const create = (body: unknown) => getStatus('POST', '/api/matches', body);
-			const invalidNames = [
-				'de_dust2; rcon_password hacked',
-				'de_dust2\nrcon_password hacked',
-				'de_dust2"',
-				'de dust2',
-				'de_dust2/dust2; quit',
-				'de_dust2/dust2"',
-				'de_dust2/dust2\nquit',
-				'',
-			];
-			for (const name of invalidNames) {
+			for (const name of INVALID_MAP_NAMES) {
 				assert.equal(await create(getCreateDto({ mapPool: [name] })), 400, name);
-				const fixed = getCreateDto({
-					electionSteps: [
-						{ map: { mode: 'FIXED', fixed: name }, side: { mode: 'KNIFE' } },
-					],
-				});
+				const fixed = getCreateDto({ electionSteps: getFixedMapSteps(name) });
 				assert.equal(await create(fixed), 400, name);
 			}
 			assert.deepEqual(gameServer.commands, []);
 		});
 
 		it('accepts map names with a friendly name', async () => {
-			const { id } = await createMatch({
-				mapPool: [
-					'de_dust2',
-					'de_anubis/Anubis',
-					'3070923343/fy pool day',
-					'de_cbble-v2.1',
-				],
-			});
+			const { id } = await createMatch({ mapPool: VALID_MAP_NAMES });
 			const match = await getMatch(id);
 			assert.equal(match.mapPool.length, 4);
 		});
@@ -335,9 +350,7 @@ describe('HTTP API', () => {
 
 		it('rejects values which could inject rcon commands', async () => {
 			const { id, tmtSecret, logSecret } = await createMatch({
-				electionSteps: [
-					{ map: { mode: 'FIXED', fixed: 'de_dust2' }, side: { mode: 'KNIFE' } },
-				],
+				electionSteps: getFixedMapSteps('de_dust2'),
 			});
 			// the fixed map is elected two seconds after TMT is connected to the game server
 			await backend.tick(2000);
@@ -346,10 +359,18 @@ describe('HTTP API', () => {
 			);
 			const update = (path: string, body: unknown) =>
 				getStatus('PATCH', `/api/matches/${id}${path}`, body, tmtSecret);
-			assert.equal(await update('', { mapPool: ['de_nuke; quit'] }), 400);
-			assert.equal(await update('', { logSecret: 'secret"; quit' }), 400);
-			assert.equal(await update('', { logSecret: 'secret\nquit' }), 400);
-			assert.equal(await update('/matchMap/0', { name: 'de_nuke; quit' }), 400);
+			for (const name of INVALID_MAP_NAMES) {
+				assert.equal(await update('', { mapPool: [name] }), 400, name);
+				assert.equal(
+					await update('', { electionSteps: getFixedMapSteps(name) }),
+					400,
+					name
+				);
+				assert.equal(await update('/matchMap/0', { name }), 400, name);
+			}
+			for (const secret of INVALID_LOG_SECRETS) {
+				assert.equal(await update('', { logSecret: secret }), 400, secret);
+			}
 			const loadBackup = (file: string) =>
 				getStatus(
 					'POST',
@@ -362,8 +383,22 @@ describe('HTTP API', () => {
 			assert.ok(!gameServer.commands.some((command) => command.includes('quit')));
 			const match = await getMatch(id);
 			assert.deepEqual(match.mapPool, ['de_dust2', 'de_nuke']);
+			assert.deepEqual(match.electionSteps, getFixedMapSteps('de_dust2'));
 			assert.equal(match.logSecret, logSecret);
 			assert.equal(match.matchMaps[0]?.name, 'de_dust2');
+		});
+
+		it('accepts valid map names', async () => {
+			const { id } = await createMatch();
+			const update = (body: unknown) => getStatus('PATCH', `/api/matches/${id}`, body);
+			assert.equal(await update({ mapPool: VALID_MAP_NAMES }), 204);
+			assert.equal(
+				await update({ electionSteps: getFixedMapSteps('de_anubis/Anubis') }),
+				204
+			);
+			const match = await getMatch(id);
+			assert.deepEqual(match.mapPool, VALID_MAP_NAMES);
+			assert.deepEqual(match.electionSteps, getFixedMapSteps('de_anubis/Anubis'));
 		});
 
 		it('accepts a valid log secret', async () => {
@@ -441,6 +476,40 @@ describe('HTTP API', () => {
 			const response = await backend.request('GET', '/api/presets', { token });
 			return (response.body as IPreset[]).map((preset) => preset.id);
 		};
+
+		it('rejects invalid map names', async () => {
+			const response = await backend.request('POST', '/api/presets', {
+				token: GLOBAL,
+				body: { name: 'valid', data: getCreateDto() },
+			});
+			assert.equal(response.status, 201);
+			const preset = response.body as IPreset;
+			try {
+				for (const name of INVALID_MAP_NAMES) {
+					const invalidData = [
+						getCreateDto({ mapPool: [name] }),
+						getCreateDto({ electionSteps: getFixedMapSteps(name) }),
+					];
+					for (const data of invalidData) {
+						const create = { name: 'invalid', data };
+						assert.equal(await getStatus('POST', '/api/presets', create), 400, name);
+						const update = { ...preset, data };
+						assert.equal(await getStatus('PUT', '/api/presets', update), 400, name);
+					}
+				}
+				const presets = (await get('/api/presets')) as IPreset[];
+				assert.deepEqual(
+					presets.filter((p) => p.name === 'invalid'),
+					[]
+				);
+				assert.deepEqual(
+					presets.find((p) => p.id === preset.id),
+					preset
+				);
+			} finally {
+				await backend.request('DELETE', `/api/presets/${preset.id}`, { token: GLOBAL });
+			}
+		});
 
 		it('can be created for everybody or only for logged in users', async () => {
 			const create = async (isPublic?: boolean) => {
