@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
-import { Event, IManagedGameServer, IMatch, IMatchCreateDto, IPreset } from '../../common';
+import {
+	Event,
+	IDebugResponse,
+	IManagedGameServer,
+	IMatch,
+	IMatchCreateDto,
+	IPreset,
+} from '../../common';
 import { removeColors } from '../src/gameServer';
+import { getDefined } from '../src/getDefined';
 import { FakeRconServer } from './fakeRconServer';
 import { TestBackend, waitFor } from './testBackend';
 
@@ -173,12 +181,60 @@ describe('HTTP API', () => {
 		it('is needed for the log address of the config, but not for the rest', async () => {
 			for (const token of [undefined, 'Bearer wrong']) {
 				const { body } = await backend.request('GET', '/api/config', { token });
-				assert.deepEqual(body, { tmtLogAddress: null, allowAnonymous: false });
+				assert.partialDeepStrictEqual(body, { tmtLogAddress: null, allowAnonymous: false });
 			}
-			assert.deepEqual(await get('/api/config'), {
+			assert.partialDeepStrictEqual(await get('/api/config'), {
 				tmtLogAddress: backend.url,
 				allowAnonymous: false,
 			});
+		});
+
+		it('is not needed for the version in the config', async () => {
+			const { body } = await backend.request('GET', '/api/config');
+			assert.deepEqual(Object.keys(body as object).sort(), [
+				'allowAnonymous',
+				'tmtCommitSha',
+				'tmtImageBuildTimestamp',
+				'tmtLogAddress',
+				'tmtVersion',
+			]);
+		});
+	});
+
+	describe('debug', () => {
+		it('lists the WebSocket connections without internals', async () => {
+			const ws = new WebSocket(backend.url.replace('http', 'ws') + '/ws');
+			await new Promise((resolve, reject) => {
+				ws.onopen = resolve;
+				ws.onerror = reject;
+			});
+			try {
+				const debug = (await get('/api/debug')) as IDebugResponse;
+				// the rest is part of the config
+				assert.deepEqual(Object.keys(debug).sort(), [
+					'tmtPort',
+					'tmtSayPrefix',
+					'tmtStorageFolder',
+					'webSockets',
+				]);
+				assert.equal(debug.webSockets.length, 1);
+				const client = getDefined(debug.webSockets[0]);
+				assert.deepEqual(Object.keys(client).sort(), [
+					'bufferedAmount',
+					'connectedAt',
+					'forwardedFor',
+					'ip',
+					'isGlobalAdmin',
+					'matchIds',
+					'port',
+					'userAgent',
+				]);
+				assert.equal(client.isGlobalAdmin, false);
+				assert.deepEqual(client.matchIds, []);
+				assert.equal(typeof client.port, 'number');
+			} finally {
+				ws.close();
+			}
 		});
 	});
 

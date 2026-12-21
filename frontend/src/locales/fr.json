@@ -202,5 +202,22 @@
 	"won the knife round and chose": "a gagné le knife round et a choisi",
 	"Only matches created or opened in this browser are shown.": "Seuls les matchs créés ou ouverts dans ce navigateur sont affichés.",
 	"Remove from this list": "Retirer de cette liste",
-	"The match was not found or the link is incomplete.": "Le match est introuvable ou le lien est incomplet."
+	"The match was not found or the link is incomplete.": "Le match est introuvable ou le lien est incomplet.",
+	"About": "À propos",
+	"Tracks Counter-Strike 2 matches: map election, ingame chat commands, live scoreboard, REST API and webhooks.": "Suit les matchs de Counter-Strike 2 : élection des cartes, commandes dans le tchat, tableau des scores en direct, API REST et webhooks.",
+	"Version": "Version",
+	"Commit": "Commit",
+	"Image Build Time": "Date de build de l'image",
+	"unknown": "inconnu",
+	"Configuration": "Configuration",
+	"Storage Folder": "Dossier de stockage",
+	"Log Address": "Adresse des logs",
+	"Chat Prefix": "Préfixe du tchat",
+	"not set": "non défini",
+	"WebSocket Connections": "Connexions WebSocket",
+	"Address": "Adresse",
+	"Browser": "Navigateur",
+	"Connected": "Connecté",
+	"Admin": "Admin",
+	"Buffered": "En attente"
 }

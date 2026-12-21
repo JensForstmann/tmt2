@@ -116,10 +116,10 @@ export const NavBar: Component = () => {
 						</li>
 					</Show>
 					<li>
-						<a href="/debug">
+						<A href="/about">
 							<SvgInfo />
-							{t('Info')}
-						</a>
+							{t('About')}
+						</A>
 					</li>
 					<li>
 						<Switch>

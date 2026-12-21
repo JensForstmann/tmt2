@@ -96,7 +96,7 @@ describe('HTTP API with anonymous access', () => {
 
 	it('includes the log address in the config', async () => {
 		const { body } = await backend.request('GET', '/api/config');
-		assert.deepEqual(body, { tmtLogAddress: backend.url, allowAnonymous: true });
+		assert.partialDeepStrictEqual(body, { tmtLogAddress: backend.url, allowAnonymous: true });
 	});
 
 	it('does not reveal the rcon password of a managed game server', async () => {

@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add scoreboard with live stats and a timer for the current phase (freeze time, pause, tactical timeout, round, bomb) on match detail page.
 - Add `.admin` ingame command which sets the new `needsAttentionSince` property on the match data.
 - Show users who are not logged in the matches which were created or opened in the same browser in the match list of the frontend. They can be removed from the list.
+- Add an about page to the frontend (replaces the info page): what TMT is, its version, commit and image build time with links to GitHub. Logged-in users also see the configuration and the WebSocket connections.
+- Add `tmtVersion`, `tmtCommitSha` and `tmtImageBuildTimestamp` to the HTTP `config` endpoint (no access token needed).
 - Add predefined match list filter to frontend to show all live matches which needs attention.
 - Add notification bell to frontend to indicate how many matches need attention.
 - Show the CSTV connection info (join link, connect command and delay) in the game server card on the match detail and game server page.
@@ -33,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Only round backups of the match itself can be loaded (file name starts with `round_backup_<match id>_`, no `"`, `;`, line breaks, `/` or `\`).
 - **BREAKING:** Matches can no longer be created without an access token by default (neither with the HTTP API nor in the frontend), also public presets are only available with one. Set the new environment variable `TMT_ALLOW_ANONYMOUS` to `true` to allow it again. A wrong access token is now always rejected with `401`, even if anonymous access is allowed.
 - **BREAKING:** The HTTP `config` endpoint only returns the `tmtLogAddress` with a global access token or if anonymous access is allowed, otherwise it is `null`. The new field `allowAnonymous` tells whether anonymous access is allowed.
+- **BREAKING:** The HTTP `debug` endpoint no longer returns `tmtVersion`, `tmtCommitSha`, `tmtImageBuildTimestamp` and `tmtLogAddress`, they are part of the HTTP `config` endpoint.
+- **BREAKING:** Remove the HTTP `debug/webSockets` endpoint, the WebSocket connections are part of the HTTP `debug` endpoint.
+- **BREAKING:** The HTTP `debug` endpoint only returns the useful information about the WebSocket connections (`ip`, `port`, `forwardedFor`, `userAgent`, `connectedAt`, `isGlobalAdmin`, `matchIds` and `bufferedAmount`) instead of the internal WebSocket objects.
 - **BREAKING:** HTTP endpoints now respond with a fitting status code (`400`, `403`, `404` or `409`) instead of `500` if the request cannot be fulfilled (e.g. invalid election steps, game server already in use or no free game server available). Error messages no longer start with `Error: `.
 - Move some navbar buttons to a new settings menu in the frontend: Login/logout, theme selection and hyperlink to info page.
 - Improve WebSocket connection between browser and TMT.

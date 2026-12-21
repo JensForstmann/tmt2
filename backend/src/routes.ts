@@ -717,17 +717,28 @@ const models: TsoaRoute.Models = {
         "additionalProperties": false,
     },
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "IWebSocketClient": {
+        "dataType": "refObject",
+        "properties": {
+            "ip": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
+            "port": {"dataType":"union","subSchemas":[{"dataType":"double"},{"dataType":"enum","enums":[null]}],"required":true},
+            "forwardedFor": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
+            "userAgent": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
+            "connectedAt": {"dataType":"double","required":true},
+            "isGlobalAdmin": {"dataType":"boolean","required":true},
+            "matchIds": {"dataType":"array","array":{"dataType":"string"},"required":true},
+            "bufferedAmount": {"dataType":"double","required":true},
+        },
+        "additionalProperties": false,
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "IDebugResponse": {
         "dataType": "refObject",
         "properties": {
-            "tmtVersion": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
-            "tmtCommitSha": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
-            "tmtImageBuildTimestamp": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
             "tmtStorageFolder": {"dataType":"string","required":true},
             "tmtPort": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"double"}],"required":true},
-            "tmtLogAddress": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
             "tmtSayPrefix": {"dataType":"string","required":true},
-            "webSockets": {"dataType":"array","array":{"dataType":"any"},"required":true},
+            "webSockets": {"dataType":"array","array":{"dataType":"refObject","ref":"IWebSocketClient"},"required":true},
         },
         "additionalProperties": false,
     },
@@ -737,6 +748,9 @@ const models: TsoaRoute.Models = {
         "properties": {
             "tmtLogAddress": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
             "allowAnonymous": {"dataType":"boolean","required":true},
+            "tmtVersion": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
+            "tmtCommitSha": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
+            "tmtImageBuildTimestamp": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
         },
         "additionalProperties": false,
     },
@@ -1449,36 +1463,6 @@ export function RegisterRoutes(app: Router) {
 
               await templateService.apiHandler({
                 methodName: 'rcon',
-                controller,
-                response,
-                next,
-                validatedArgs,
-                successStatus: undefined,
-              });
-            } catch (err) {
-                return next(err);
-            }
-        });
-        // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-        const argsDebugController_getWebSocketClients: Record<string, TsoaRoute.ParameterSchema> = {
-        };
-        app.get('/api/debug/webSockets',
-            authenticateMiddleware([{"bearer_token":[]}]),
-            ...(fetchMiddlewares<RequestHandler>(DebugController)),
-            ...(fetchMiddlewares<RequestHandler>(DebugController.prototype.getWebSocketClients)),
-
-            async function DebugController_getWebSocketClients(request: ExRequest, response: ExResponse, next: any) {
-
-            // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-
-            let validatedArgs: any[] = [];
-            try {
-                validatedArgs = templateService.getValidatedArgs({ args: argsDebugController_getWebSocketClients, request, response });
-
-                const controller = new DebugController();
-
-              await templateService.apiHandler({
-                methodName: 'getWebSocketClients',
                 controller,
                 response,
                 next,

@@ -2602,20 +2602,66 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"IDebugResponse": {
+			"IWebSocketClient": {
+				"description": "A browser (or other client) which is connected via WebSocket to receive live updates.",
 				"properties": {
-					"tmtVersion": {
+					"ip": {
+						"type": "string",
+						"nullable": true,
+						"description": "Address of the client, from the point of view of TMT (e.g. the reverse proxy)."
+					},
+					"port": {
+						"type": "number",
+						"format": "double",
+						"nullable": true
+					},
+					"forwardedFor": {
+						"type": "string",
+						"nullable": true,
+						"description": "Value of the X-Forwarded-For header, if TMT is behind a reverse proxy."
+					},
+					"userAgent": {
 						"type": "string",
 						"nullable": true
 					},
-					"tmtCommitSha": {
-						"type": "string",
-						"nullable": true
+					"connectedAt": {
+						"type": "number",
+						"format": "double",
+						"description": "Unix timestamp (ms) of the connection."
 					},
-					"tmtImageBuildTimestamp": {
-						"type": "string",
-						"nullable": true
+					"isGlobalAdmin": {
+						"type": "boolean",
+						"description": "Logged in with a global access token."
 					},
+					"matchIds": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array",
+						"description": "Matches the client gets updates for with their secret (not needed by a global admin)."
+					},
+					"bufferedAmount": {
+						"type": "number",
+						"format": "double",
+						"description": "Bytes which are waiting to be sent: a high value means a slow connection."
+					}
+				},
+				"required": [
+					"ip",
+					"port",
+					"forwardedFor",
+					"userAgent",
+					"connectedAt",
+					"isGlobalAdmin",
+					"matchIds",
+					"bufferedAmount"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"IDebugResponse": {
+				"description": "Only for global admins. Version and log address are part of the config (see `IConfig`).",
+				"properties": {
 					"tmtStorageFolder": {
 						"type": "string"
 					},
@@ -2630,25 +2676,19 @@
 							}
 						]
 					},
-					"tmtLogAddress": {
-						"type": "string",
-						"nullable": true
-					},
 					"tmtSayPrefix": {
 						"type": "string"
 					},
 					"webSockets": {
-						"items": {},
+						"items": {
+							"$ref": "#/components/schemas/IWebSocketClient"
+						},
 						"type": "array"
 					}
 				},
 				"required": [
-					"tmtVersion",
-					"tmtCommitSha",
-					"tmtImageBuildTimestamp",
 					"tmtStorageFolder",
 					"tmtPort",
-					"tmtLogAddress",
 					"tmtSayPrefix",
 					"webSockets"
 				],
@@ -2665,11 +2705,29 @@
 					"allowAnonymous": {
 						"type": "boolean",
 						"description": "Whether matches can be created without an access token (TMT_ALLOW_ANONYMOUS)."
+					},
+					"tmtVersion": {
+						"type": "string",
+						"nullable": true,
+						"description": "Version of TMT, e.g. `3.0.0`, `null` if it's not a release (e.g. in development)."
+					},
+					"tmtCommitSha": {
+						"type": "string",
+						"nullable": true,
+						"description": "Commit the image was built from, `null` in development."
+					},
+					"tmtImageBuildTimestamp": {
+						"type": "string",
+						"nullable": true,
+						"description": "Build time of the docker image (ISO 8601), `null` in development."
 					}
 				},
 				"required": [
 					"tmtLogAddress",
-					"allowAnonymous"
+					"allowAnonymous",
+					"tmtVersion",
+					"tmtCommitSha",
+					"tmtImageBuildTimestamp"
 				],
 				"type": "object",
 				"additionalProperties": false
@@ -3521,31 +3579,6 @@
 				}
 			}
 		},
-		"/api/debug/webSockets": {
-			"get": {
-				"operationId": "GetWebSocketClients",
-				"responses": {
-					"200": {
-						"description": "Ok",
-						"content": {
-							"application/json": {
-								"schema": {
-									"items": {},
-									"type": "array"
-								}
-							}
-						}
-					}
-				},
-				"description": "Get all connected web socket clients.",
-				"security": [
-					{
-						"bearer_token": []
-					}
-				],
-				"parameters": []
-			}
-		},
 		"/api/debug": {
 			"get": {
 				"operationId": "GetInfos",
@@ -3584,7 +3617,7 @@
 						}
 					}
 				},
-				"description": "Get some internal config variables: TMT_ALLOW_ANONYMOUS and TMT_LOG_ADDRESS.\nAn access token is not required, but without a global one TMT_LOG_ADDRESS is only included if anonymous access is allowed.",
+				"description": "Get some internal config variables (TMT_ALLOW_ANONYMOUS and TMT_LOG_ADDRESS) and the version of TMT.\nAn access token is not required, but without a global one TMT_LOG_ADDRESS is only included if anonymous access is allowed.",
 				"security": [],
 				"parameters": []
 			}

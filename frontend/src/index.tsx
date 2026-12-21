@@ -2,8 +2,8 @@
 import { Route, Router } from '@solidjs/router';
 import { render } from 'solid-js/web';
 import { App } from './App';
+import { AboutPage } from './pages/about';
 import { CreatePage } from './pages/create';
-import { DebugPage } from './pages/debug';
 import { GameServerPage } from './pages/gameServer';
 import { GameServersPage } from './pages/gameServers';
 import { LoginPage } from './pages/login';
@@ -29,7 +29,7 @@ render(
 			<Route path="/gameservers" component={GameServersPage} />
 			<Route path="/login" component={LoginPage} />
 			<Route path="/logout" component={LogoutPage} />
-			<Route path="/debug" component={DebugPage} />
+			<Route path="/about" component={AboutPage} />
 			<Route path="/*" component={NotFoundPage} />
 		</Router>
 	),

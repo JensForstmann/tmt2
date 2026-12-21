@@ -10,6 +10,7 @@ import {
 	GetMatchesRequest,
 	GetMatchesResponse,
 	IMatch,
+	IWebSocketClient,
 	Message,
 	Payload,
 	getErrorMessage,
@@ -19,8 +20,10 @@ import { getLatestEventsFromDatabase } from './events';
 interface Client {
 	ws: WebSocket;
 	ip?: string;
+	port?: number;
 	forwardedFor?: string | string[];
 	userAgent?: string;
+	connectedAt: number;
 	matches: Set<string>;
 	isGlobalAdmin: boolean;
 }
@@ -39,8 +42,10 @@ export const setup = (httpServer: http.Server) => {
 		CLIENTS.set(webSocket, {
 			ws: webSocket,
 			ip: req.socket.remoteAddress,
+			port: req.socket.remotePort,
 			forwardedFor: req.headers['x-forwarded-for'],
 			userAgent: req.headers['user-agent'],
+			connectedAt: Date.now(),
 			matches: new Set(),
 			isGlobalAdmin: false,
 		});
@@ -53,8 +58,20 @@ export const setup = (httpServer: http.Server) => {
 	});
 };
 
-export const getClients = () => {
-	return [...CLIENTS.values()];
+/** Only the useful information, the WebSocket object itself is huge and contains internals. */
+export const getClients = (): IWebSocketClient[] => {
+	return [...CLIENTS.values()].map((c) => ({
+		ip: c.ip ?? null,
+		port: c.port ?? null,
+		forwardedFor: Array.isArray(c.forwardedFor)
+			? c.forwardedFor.join(', ')
+			: (c.forwardedFor ?? null),
+		userAgent: c.userAgent ?? null,
+		connectedAt: c.connectedAt,
+		isGlobalAdmin: c.isGlobalAdmin,
+		matchIds: [...c.matches],
+		bufferedAmount: c.ws.bufferedAmount,
+	}));
 };
 
 const onMessage = (webSocket: WebSocket, data: WebSocket.RawData) => {
