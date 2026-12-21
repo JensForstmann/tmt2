@@ -28,13 +28,11 @@ const commandHistory = () => {
 
 	const get = () => {
 		const all = getAll();
-		console.log('pre idx', idx);
 		if (idx < -1) {
 			idx = -1;
 		} else if (idx >= all.length) {
 			idx = all.length - 1;
 		}
-		console.log('post idx', idx);
 		return all[idx] ?? '';
 	};
 
