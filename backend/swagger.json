@@ -1313,7 +1313,7 @@
 						"type": "number",
 						"format": "double",
 						"nullable": true,
-						"description": "Last time the match was saved to disk (unix time in milliseconds since midnight, January 1, 1970 UTC)"
+						"description": "Last time the match was saved to the database (unix time in milliseconds since midnight, January 1, 1970 UTC), `null` if it was never saved"
 					},
 					"mode": {
 						"$ref": "#/components/schemas/TMatchMode",

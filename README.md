@@ -310,7 +310,7 @@ you can request the current state of the match at any time.
 # a specific match
 curl http://192.168.1.10:8080/api/matches/<id> -H "Authorization: Bearer <token>"
 
-# find matches by your own id (failed attempts to create a match might be included as stopped matches)
+# find matches by your own id
 curl "http://192.168.1.10:8080/api/matches?passthrough=match-42" -H "Authorization: Bearer <token>"
 ```
 

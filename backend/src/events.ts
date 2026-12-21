@@ -33,6 +33,14 @@ import { Settings } from './settings';
 import * as WebSocket from './webSocket';
 
 const send = (match: Match.Match, data: Event) => {
+	if (match.unsavedEvents) {
+		// nobody knows the match yet, it is still being created
+		if (data.type !== 'MATCH_UPDATE') {
+			match.unsavedEvents.push(data);
+		}
+		return;
+	}
+
 	// MATCH_UPDATE events are only needed live (WebSocket), they are never read from the database
 	if (data.type !== 'MATCH_UPDATE') {
 		saveEventToDb(data);

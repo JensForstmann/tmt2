@@ -94,6 +94,22 @@ export const free = (gameServer: IManagedGameServerUpdateDto, matchId: string) =
 	}
 };
 
+/**
+ * Frees all game servers which are reserved for a match that does not exist.
+ * E.g. if TMT was killed while the match was being created: the match is only saved afterwards.
+ */
+export const freeOrphaned = (existingMatchIds: ReadonlySet<string>) => {
+	getAll().forEach((managedGameServer) => {
+		const { usedBy } = managedGameServer;
+		if (usedBy !== null && !existingMatchIds.has(usedBy)) {
+			console.info(
+				`Free game server ${key(managedGameServer)}: match ${usedBy} does not exist`
+			);
+			free(managedGameServer, usedBy);
+		}
+	});
+};
+
 export const execManyRcon = async (managedGameServer: IManagedGameServer, commands: string[]) => {
 	const responses = [];
 

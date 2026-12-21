@@ -2,6 +2,7 @@ import { generate as shortUuid } from 'short-uuid';
 import { IGameServer, IMatch, IMatchCreateDto } from '../../common';
 import { db } from './database';
 import * as Events from './events';
+import * as ManagedGameServers from './managedGameServers';
 import * as Match from './match';
 import { saveMatchMapToDb, IDbMatchMap } from './matchMap';
 import { savePlayerToDb, IDbMatchPlayer } from './player';
@@ -26,6 +27,9 @@ let timeout: NodeJS.Timeout | undefined;
 
 export const setup = async () => {
 	const matchesFromStorage = getAllMatchesFromDatabase();
+
+	// must be done before the first await, otherwise there could already be new matches
+	ManagedGameServers.freeOrphaned(new Set(matchesFromStorage.map((match) => match.id)));
 
 	// begin with recent matches so when there are multiple matches
 	// with the same game server we recreate the correct (most recent) one
@@ -53,6 +57,7 @@ const loadMatchFromStorage = async (matchData: IMatch, logMessageSuffix?: string
 		console.info(`Load match ${matchData.id} from storage`);
 		startingMatches.set(matchData.id, null);
 		matchData.parseIncomingLogs = false;
+		// not saved before it is loaded: a failed attempt must not change lastSavedAt (see setup)
 		const match = await Match.createFromData(
 			matchData,
 			`Load match from storage ${logMessageSuffix ?? ''}`.trim()
@@ -70,10 +75,10 @@ export const create = async (dto: IMatchCreateDto) => {
 	try {
 		const logSecret = shortUuid();
 		startingMatches.set(id, null);
+		// the match is only saved if it was created successfully
 		const match = await Match.createNew(dto, id, logSecret);
 		match.data.isLive = true;
 		matches.set(match.data.id, match);
-		save(match.data);
 		Events.onMatchCreate(match);
 		return match;
 	} catch (err) {
@@ -155,6 +160,8 @@ export const revive = async (id: string): Promise<'REVIVED' | 'NOT_FOUND' | 'ALR
 		return 'NOT_FOUND';
 	}
 	matchFromStorage.isStopped = false;
+	// if it cannot be loaded now, it will be tried again when TMT is restarted
+	save(matchFromStorage);
 	await loadMatchFromStorage(matchFromStorage, '(revive)');
 	return 'REVIVED';
 };

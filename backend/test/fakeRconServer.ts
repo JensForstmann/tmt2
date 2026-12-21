@@ -23,9 +23,10 @@ export class FakeRconServer {
 
 	private constructor(private readonly password: string) {}
 
-	static async start(password: string) {
+	/** @param port by default any free port */
+	static async start(password: string, port = 0) {
 		const fakeServer = new FakeRconServer(password);
-		fakeServer.server.listen(0, '127.0.0.1');
+		fakeServer.server.listen(port, '127.0.0.1');
 		await once(fakeServer.server, 'listening');
 		return fakeServer;
 	}

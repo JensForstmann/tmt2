@@ -43,21 +43,14 @@ export class TestBackend {
 
 	private constructor(
 		private readonly process: ChildProcess,
-		readonly url: string
+		readonly url: string,
+		readonly storageFolder: string
 	) {}
 
-	static async start() {
+	/** @param storageFolder of a previous backend to simulate a restart, by default a new one */
+	static async start(storageFolder = TestBackend.createStorageFolder()) {
 		const port = await getFreePort();
 		const url = `http://127.0.0.1:${port}`;
-		// is removed together with the storage folder of the test process, see setup.ts
-		const storageFolder = mkdtempSync(
-			path.join(getDefined(process.env['TMT_STORAGE_FOLDER']), 'backend-')
-		);
-		writeFileSync(
-			path.join(storageFolder, 'access_tokens.json'),
-			JSON.stringify({ [TestBackend.TOKEN]: { comment: 'test' } })
-		);
-
 		const child = spawn(
 			process.execPath,
 			['--import', 'tsx', '--import', './test/mockTime.ts', 'src/index.ts'],
@@ -90,7 +83,19 @@ export class TestBackend {
 			});
 		});
 		await listening;
-		return new TestBackend(child, url);
+		return new TestBackend(child, url, storageFolder);
+	}
+
+	private static createStorageFolder() {
+		// is removed together with the storage folder of the test process, see setup.ts
+		const storageFolder = mkdtempSync(
+			path.join(getDefined(process.env['TMT_STORAGE_FOLDER']), 'backend-')
+		);
+		writeFileSync(
+			path.join(storageFolder, 'access_tokens.json'),
+			JSON.stringify({ [TestBackend.TOKEN]: { comment: 'test' } })
+		);
+		return storageFolder;
 	}
 
 	async tick(milliseconds: number) {

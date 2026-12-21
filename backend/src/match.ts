@@ -1,6 +1,7 @@
 import { ValidateError } from '@tsoa/runtime';
 import { generate as shortUuid } from 'short-uuid';
 import {
+	Event,
 	IElection,
 	IElectionStep,
 	IGameServer,
@@ -56,6 +57,11 @@ export interface Match {
 		receivedAt: number;
 	}[];
 	log: (msg: string) => void;
+	/**
+	 * Events of a new match, they are saved together with the match after it was created successfully.
+	 * If the creation fails they are dropped. Null if the match is already in the database.
+	 */
+	unsavedEvents: Event[] | null;
 	freezePeriodStarted: boolean;
 	/** A round backup was loaded, the restored score follows at the start of the freeze time. */
 	roundBackupLoaded: boolean;
@@ -107,7 +113,18 @@ const getValidTmtLogAddress = (tmtLogAddress: string | null | undefined): string
 	return null;
 };
 
-export const createFromData = async (data: IMatch, logMessage?: string) => {
+/** Loads a match which is already in the database and connects to its game server. */
+export const createFromData = async (data: IMatch, logMessage: string) => {
+	const match = prepare(data, logMessage, false);
+	await connectToGameServer(match);
+	return match;
+};
+
+/**
+ * Does everything except connecting to the game server.
+ * @param isNew The match is not in the database yet. The caller must save it (and its unsaved events).
+ */
+const prepare = (data: IMatch, logMessage: string, isNew: boolean) => {
 	const match: Match = {
 		data: data,
 		periodicJobCounter: 0,
@@ -115,6 +132,7 @@ export const createFromData = async (data: IMatch, logMessage?: string) => {
 		log: () => {
 			// replaced below, because the logger needs the match object
 		},
+		unsavedEvents: isNew ? [] : null,
 		freezePeriodStarted: false,
 		roundBackupLoaded: false,
 		pendingTimeout: null,
@@ -122,11 +140,8 @@ export const createFromData = async (data: IMatch, logMessage?: string) => {
 		mapRevision: 0,
 	};
 	match.data = addChangeListener(data, createOnDataChangeHandler(match));
-	MatchService.save(data);
 	match.log = createLogger(match);
-	if (logMessage) {
-		match.log(logMessage);
-	}
+	match.log(logMessage);
 
 	const tmtLogAddress = getValidTmtLogAddress(match.data.tmtLogAddress);
 	if (tmtLogAddress) {
@@ -137,7 +152,6 @@ export const createFromData = async (data: IMatch, logMessage?: string) => {
 	// right after the check (no await in between), so that no other match can pass the check, too
 	MatchService.setGameServerOfStartingMatch(data.id, data.gameServer);
 
-	await connectToGameServer(match);
 	return match;
 };
 
@@ -193,25 +207,50 @@ export const createNew = async (dto: IMatchCreateDto, id: string, logSecret: str
 		tvDelay1: null,
 		tmtLogAddress: dto.tmtLogAddress ?? null,
 		createdAt: Date.now(),
-		lastSavedAt: 0,
+		lastSavedAt: null,
 		webhookUrl: dto.webhookUrl ?? null,
 		webhookHeaders: dto.webhookHeaders ?? {},
 		mode: dto.mode ?? 'SINGLE',
 		needsAttentionSince: null,
 		isLive: false,
 	};
+	let match: Match | undefined;
 	try {
-		const match = await createFromData(data, 'Create new match');
+		match = prepare(data, 'Create new match', true);
+		try {
+			await connectToGameServer(match);
+		} catch (err) {
+			if (!dto.gameServer) {
+				// only here: the game server is not to blame for any other error
+				const { ip, port } = gameServer;
+				ManagedGameServers.update({ ip, port, canBeUsed: false });
+			}
+			throw err;
+		}
+		saveNewMatch(match);
 		return match;
 	} catch (err) {
+		// also stops everything which is still running for this match, e.g. delayed steps
+		data.isStopped = true;
+		if (match) {
+			// still connected if the match could not be saved
+			clearTimeout(match.periodicJobTimer);
+			await GameServer.disconnect(match);
+		}
 		if (!dto.gameServer) {
 			ManagedGameServers.free(gameServer, id);
-			ManagedGameServers.update({ ...gameServer, canBeUsed: false });
 		}
-		data.isStopped = true;
-		saveMatchToDb(data);
 		throw err;
 	}
+};
+
+/** Saves the match and the events which happened during its creation. */
+const saveNewMatch = (match: Match) => {
+	db.transaction(() => {
+		MatchService.save(match.data);
+		match.unsavedEvents?.forEach(Events.saveEventToDb);
+	})();
+	match.unsavedEvents = null;
 };
 
 const createLogger = (match: Match) => (msg: string) => {
@@ -374,6 +413,10 @@ const ensureLogAddressIsRegistered = async (match: Match) => {
 	// delay parsing of incoming log lines (because we don't care about the initial big batch)
 	sleep(2000)
 		.then(async () => {
+			if (match.data.isStopped) {
+				// e.g. the connection was lost in the meantime and the match could not be created
+				return;
+			}
 			if (!match.data.parseIncomingLogs) {
 				match.log('Enable parsing of incoming log');
 				match.data.parseIncomingLogs = true;
@@ -1878,7 +1921,7 @@ export const matchFromDb = (
 		tvPort1: null,
 		tvPassword1: null,
 		tvDelay1: null,
-		lastSavedAt: 0,
+		lastSavedAt: dbMatch.lastSavedAt,
 		needsAttentionSince: dbMatch.needsAttentionSince,
 		isLive: false,
 	};

@@ -222,6 +222,102 @@ describe('HTTP API', () => {
 				.forEach((response) => createdMatches.push((response.body as IMatch).id));
 			assert.deepEqual(responses.map((response) => response.status).sort(), [201, 409]);
 		});
+
+		describe('saves the match only if it was created successfully', () => {
+			/** Different for each test, so that the matches of the other tests are not found. */
+			let passthrough: string;
+			let testNumber = 0;
+
+			beforeEach(() => {
+				passthrough = `creation-${testNumber++}`;
+			});
+
+			const getMatches = async () =>
+				(await get(`/api/matches?passthrough=${passthrough}`)) as IMatch[];
+			const create = (dto: Partial<IMatchCreateDto> = {}) =>
+				backend.request('POST', '/api/matches', {
+					body: getCreateDto({ passthrough, ...dto }),
+				});
+
+			it('is unknown until the creation is finished', async () => {
+				let answerAlias: (response: string) => void = () => undefined;
+				gameServer.respond = (command) =>
+					command === 'alias'
+						? new Promise((resolve) => (answerAlias = resolve))
+						: `response to ${command}`;
+				const creation = create({ rconCommands: { init: ['exec init'] } });
+				await waitFor(() => (gameServer.commands.includes('alias') ? true : undefined));
+				assert.deepEqual(await getMatches(), []);
+
+				answerAlias('');
+				const response = await creation;
+				assert.equal(response.status, 201);
+				const { id } = response.body as IMatch;
+				createdMatches.push(id);
+				assert.deepEqual(
+					(await getMatches()).map((match) => match.id),
+					[id]
+				);
+
+				// the events of the creation are not lost
+				const events = await getEvents(id);
+				const messages = events.flatMap((e) => (e.type === 'LOG' ? e.message : []));
+				assert.equal(messages[0], 'Create new match');
+				assert.ok(messages.includes('Execute rcon commands (init)'));
+				assert.equal(events.at(-1)?.type, 'MATCH_CREATE');
+			});
+
+			it('is not saved if the game server is already in use', async () => {
+				await createMatch();
+				assert.equal((await create()).status, 409);
+				assert.deepEqual(await getMatches(), []);
+			});
+
+			it('is not saved if the election steps are invalid', async () => {
+				assert.equal((await create({ mapPool: [] })).status, 400);
+				assert.deepEqual(await getMatches(), []);
+			});
+
+			it('is not saved if the game server is not reachable', async () => {
+				const { port } = gameServer;
+				await gameServer.stop();
+				gameServer = await FakeRconServer.start(RCON_PASSWORD);
+				const dto = { ip: '127.0.0.1', port, rconPassword: RCON_PASSWORD };
+				assert.equal((await create({ gameServer: dto })).status, 500);
+				assert.deepEqual(await getMatches(), []);
+			});
+
+			it('is not saved if the rcon password is wrong', async () => {
+				const dto = { ip: '127.0.0.1', port: gameServer.port, rconPassword: 'wrong' };
+				assert.equal((await create({ gameServer: dto })).status, 500);
+				assert.deepEqual(await getMatches(), []);
+			});
+
+			it('is not saved if the connection is lost at the end of the setup', async () => {
+				gameServer.respond = (command) => {
+					if (command.startsWith('logaddress_add_http')) {
+						gameServer.disconnectClients();
+						return null;
+					}
+					return `response to ${command}`;
+				};
+				// without a decision of the players the election would be finished right away
+				const response = await create({ electionSteps: getFixedMapSteps('de_dust2') });
+				assert.deepEqual(
+					[response.status, response.body],
+					[500, 'Rcon connection lost during setup']
+				);
+				assert.deepEqual(await getMatches(), []);
+
+				// the election would start now
+				await backend.tick(2000);
+				assert.deepEqual(await getMatches(), []);
+
+				// the game server can be used again
+				gameServer.respond = (command) => `response to ${command}`;
+				await createMatch();
+			});
+		});
 	});
 
 	describe('read', () => {
@@ -613,6 +709,53 @@ describe('HTTP API', () => {
 				[managedGameServer?.canBeUsed, managedGameServer?.usedBy],
 				[true, null]
 			);
+		});
+
+		it('is disabled and not reserved any more if the match cannot be created', async () => {
+			await addGameServer();
+			// the login fails
+			const body = { ip: '127.0.0.1', port: gameServer.port, rconPassword: 'wrong' };
+			assert.equal(await getStatus('PATCH', getPath(), body), 200);
+			const dto = getCreateDto({ gameServer: null });
+			assert.equal(await getStatus('POST', '/api/matches', dto), 500);
+			const [managedGameServer] = await getGameServers();
+			assert.deepEqual(
+				[managedGameServer?.canBeUsed, managedGameServer?.usedBy],
+				[false, null]
+			);
+		});
+
+		it('is free again if TMT was killed while creating a match', async () => {
+			await addGameServer();
+			gameServer.answerLogin = false;
+			const login = gameServer.waitForLogin();
+			const creation = backend
+				.request('POST', '/api/matches', {
+					body: getCreateDto({ gameServer: null, passthrough: 'killed' }),
+				})
+				.catch(() => 'killed');
+			await login;
+			assert.notEqual((await getGameServers())[0]?.usedBy, null);
+
+			await backend.stop();
+			assert.equal(await creation, 'killed');
+			backend = await TestBackend.start(backend.storageFolder);
+
+			// done right after the start
+			await waitFor(async () =>
+				(await getGameServers())[0]?.usedBy === null ? true : undefined
+			);
+			assert.equal((await getGameServers())[0]?.canBeUsed, true);
+			assert.deepEqual(await get('/api/matches?passthrough=killed'), []);
+		});
+
+		it('is still reserved for its match after a restart of TMT', async () => {
+			await addGameServer();
+			const { id } = await createMatch({ gameServer: null });
+			await backend.stop();
+			backend = await TestBackend.start(backend.storageFolder);
+			await waitFor(async () => ((await getMatch(id)).isLive ? true : undefined));
+			assert.equal((await getGameServers())[0]?.usedBy, id);
 		});
 
 		it('reveals its rcon password when creating a match with a global token', async () => {
