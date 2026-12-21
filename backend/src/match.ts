@@ -63,6 +63,11 @@ export interface Match {
 	pendingTimeout: TTeamAB | null;
 	/** Loop mode: the match is about to start again. */
 	isRestarting: boolean;
+	/**
+	 * Increased whenever a map is loaded or the election is restarted.
+	 * Steps which were delayed before (see runDelayed) are dropped then.
+	 */
+	mapRevision: number;
 }
 
 export class GameServerInUseError extends HttpError {
@@ -114,6 +119,7 @@ export const createFromData = async (data: IMatch, logMessage?: string) => {
 		roundBackupLoaded: false,
 		pendingTimeout: null,
 		isRestarting: false,
+		mapRevision: 0,
 	};
 	match.data = addChangeListener(data, createOnDataChangeHandler(match));
 	MatchService.save(data);
@@ -373,6 +379,32 @@ const ensureLogAddressIsRegistered = async (match: Match) => {
 		})
 		.catch((err: unknown) => {
 			match.log(`Error in delayed registerLogAddress: ${String(err)}`);
+		});
+};
+
+/**
+ * Runs the step after the delay, but does not wait for it: the log of the game server (chat
+ * commands, player stats, ...) must still be processed in the meantime. Errors are logged.
+ * The step is dropped if the match was stopped, a map was loaded or the election was restarted in
+ * the meantime (see `mapRevision`).
+ */
+export const runDelayed = (
+	match: Match,
+	delayInMs: number,
+	description: string,
+	step: () => Promise<void>
+) => {
+	const mapRevision = match.mapRevision;
+	sleep(delayInMs)
+		.then(async () => {
+			if (match.data.isStopped || match.mapRevision !== mapRevision) {
+				match.log(`Drop delayed ${description}: the match was changed in the meantime`);
+				return;
+			}
+			await step();
+		})
+		.catch((err: unknown) => {
+			match.log(`Error in delayed ${description}: ${String(err)}`);
 		});
 };
 
@@ -1050,7 +1082,8 @@ const onPlayerLogLine = async (
 			MatchMap.getOrCreatePlayerStats(match, currentMatchMap, player).state = 'DISCONNECTED';
 		}
 
-		if (match.data.mode === 'LOOP') {
+		// a finished match starts again after the match end delay anyway (see onMatchEnd)
+		if (match.data.mode === 'LOOP' && match.data.state !== 'FINISHED') {
 			const players = await GameServer.getPlayers(match);
 			// null = rcon failed, it is unknown if the server is empty
 			if (players?.length === 0) {
@@ -1382,22 +1415,28 @@ const onMatchEnd = async (match: Match) => {
 				break;
 		}
 
-		await sleep(delayInSeconds * 1000);
+		runDelayed(match, delayInSeconds * 1000, 'match end', async () => {
+			if (match.data.state !== 'FINISHED') {
+				// e.g. its state was changed via the HTTP API in the meantime
+				match.log('Match is no longer finished, skip the match end actions');
+				return;
+			}
 
-		switch (match.data.matchEndAction) {
-			case 'KICK_ALL':
-				await GameServer.kickAll(match);
-				break;
-			case 'QUIT_SERVER':
-				await execRcon(match, 'quit');
-				break;
-		}
+			switch (match.data.matchEndAction) {
+				case 'KICK_ALL':
+					await GameServer.kickAll(match);
+					break;
+				case 'QUIT_SERVER':
+					await execRcon(match, 'quit');
+					break;
+			}
 
-		if (match.data.mode === 'LOOP') {
-			loopMatch(match);
-		} else {
-			await MatchService.remove(match.data.id); // this will call Match.stop()
-		}
+			if (match.data.mode === 'LOOP') {
+				loopMatch(match);
+			} else {
+				await MatchService.remove(match.data.id); // this will call Match.stop()
+			}
+		});
 	}
 };
 

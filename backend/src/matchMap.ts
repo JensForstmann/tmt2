@@ -8,7 +8,6 @@ import {
 	IMatchMapUpdateDto,
 	IPlayer,
 	PlayerStats,
-	sleep,
 	TMatchMapSate,
 	TTeamAB,
 	TTeamSides,
@@ -191,9 +190,10 @@ export const restoreScore = (matchMap: IMatchMap, ctScore: number, tScore: numbe
 			: { teamA: tScore, teamB: ctScore };
 };
 
+/**
+ * Announces the map change and changes the map after a delay (not awaited, see Match.runDelayed).
+ */
 export const loadMap = async (match: Match.Match, matchMap: IMatchMap, useDefaultDelay = false) => {
-	const internalMapName = parseMapParts(matchMap.name).internal;
-
 	const delayInSeconds =
 		useDefaultDelay || match.data.currentMap === 0
 			? 15
@@ -207,7 +207,16 @@ export const loadMap = async (match: Match.Match, matchMap: IMatchMap, useDefaul
 	match.data.state = 'MATCH_MAP';
 	matchMap.state = 'MAP_CHANGE';
 	MatchService.scheduleSave(match);
-	await sleep(delayInSeconds * 1000);
+	// drops a map change which is still pending, e.g. if the map is restarted twice
+	match.mapRevision++;
+	Match.runDelayed(match, delayInSeconds * 1000, 'map change', async () => {
+		await changeMap(match, matchMap);
+	});
+};
+
+/** The second part of loadMap() after the delay. */
+const changeMap = async (match: Match.Match, matchMap: IMatchMap) => {
+	const internalMapName = parseMapParts(matchMap.name).internal;
 
 	await Match.setTeamNames(match);
 
@@ -259,12 +268,14 @@ const startMatch = async (match: Match.Match, matchMap: IMatchMap) => {
 	await Match.say(match, 'THE MAP IS LIVE AFTER THE NEXT RESTART!');
 	await Match.say(match, 'GL & HF EVERYBODY');
 
-	await sleep(11000);
-	await Match.say(match, 'MAP IS LIVE!');
-	await Match.say(match, 'MAP IS LIVE!');
-	await Match.say(match, 'MAP IS LIVE!');
+	// after mp_restartgame
+	Match.runDelayed(match, 11000, 'map start', async () => {
+		await Match.say(match, 'MAP IS LIVE!');
+		await Match.say(match, 'MAP IS LIVE!');
+		await Match.say(match, 'MAP IS LIVE!');
 
-	Events.onMapStart(match, matchMap);
+		Events.onMapStart(match, matchMap);
+	});
 };
 
 export const parseMapParts = (mapName: string) => {
@@ -364,10 +375,12 @@ const startKnifeRound = async (match: Match.Match, matchMap: IMatchMap) => {
 	await Match.execRconCommands(match, 'knife');
 	await Match.execRcon(match, 'mp_unpause_match');
 	await Match.execRcon(match, 'mp_restartgame 3');
-	await sleep(4000);
-	await Match.say(match, 'KNIFE FOR SIDE');
-	await Match.say(match, 'KNIFE FOR SIDE');
-	await Match.say(match, 'KNIFE FOR SIDE');
+	// after mp_restartgame
+	Match.runDelayed(match, 4000, 'knife round announcement', async () => {
+		await Match.say(match, 'KNIFE FOR SIDE');
+		await Match.say(match, 'KNIFE FOR SIDE');
+		await Match.say(match, 'KNIFE FOR SIDE');
+	});
 };
 
 const onHelpCommand: commands.CommandHandler = async (e) => {

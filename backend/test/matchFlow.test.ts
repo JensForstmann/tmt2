@@ -754,6 +754,71 @@ describe('match flow', () => {
 		});
 	});
 
+	describe('log during a delay', () => {
+		const getChat = () =>
+			match.events.flatMap((event) => (event.type === 'CHAT' ? event.message : []));
+
+		it('is processed while the map goes live', async () => {
+			await startWarmup();
+			await alice('.ready');
+			await bob('.ready');
+			assert.equal(match.matchMap.state, 'IN_PROGRESS');
+			await alice('.pause');
+			assert.equal(match.matchMap.state, 'PAUSED');
+			assert.ok(!match.chat.includes('MAP IS LIVE!'));
+			await match.tick(11_000);
+			assert.ok(match.chat.includes('MAP IS LIVE!'));
+			assert.ok(getEventTypes().includes('MAP_START'));
+		});
+
+		it('is processed during the map change', async () => {
+			await startLive({ electionSteps: fixedMaps('de_dust2', 'de_nuke') });
+			await winMap('TEAM_A');
+			assert.equal(match.matchMap.state, 'MAP_CHANGE');
+			await alice('gg');
+			assert.ok(getChat().includes('gg'));
+			await match.tick(25_000);
+			assert.deepEqual(getSent('changelevel de_nuke'), ['changelevel de_nuke']);
+			assert.equal(match.matchMap.state, 'WARMUP');
+		});
+
+		it('is processed until the match is stopped after the match end', async () => {
+			await startLive();
+			await winMap('TEAM_A');
+			assert.equal(match.data.state, 'FINISHED');
+			await alice('gg');
+			assert.ok(getChat().includes('gg'));
+			assert.equal(match.data.isLive, true);
+			await match.tick(60_000);
+			assert.equal(match.data.isLive, false);
+		});
+
+		it('drops a pending map change if the election is restarted', async () => {
+			await startLive({ electionSteps: fixedMaps('de_dust2', 'de_nuke') });
+			await winMap('TEAM_A');
+			await match.restartElection();
+			await match.tick(30_000);
+			assert.deepEqual(getSent('changelevel de_nuke', 'changelevel de_dust2'), [
+				'changelevel de_dust2',
+			]);
+			assert.equal(match.matchMap.name, 'de_dust2');
+			assert.equal(match.matchMap.state, 'WARMUP');
+		});
+
+		it('skips the match end actions if the map is restarted in the meantime', async () => {
+			await startLive({ matchEndAction: 'KICK_ALL' });
+			match.setResponse('status', getStatus('Alice'));
+			await winMap('TEAM_A');
+			assert.equal(match.data.state, 'FINISHED');
+			await match.updateMatchMap(0, { _restart: true });
+			await match.tick(61_000);
+			assert.equal(match.data.state, 'MATCH_MAP');
+			assert.equal(match.matchMap.state, 'WARMUP');
+			assert.equal(match.data.isLive, true);
+			assert.deepEqual(getSent('kickid 2'), []);
+		});
+	});
+
 	describe('loop mode', () => {
 		const CAROL = '"Carol<4><[U:1:12347]>';
 

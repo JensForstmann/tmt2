@@ -70,16 +70,16 @@ describe('phase timer', () => {
 			assertTimer('FREEZE_TIME', FREEZE_TIME + TEAM_INTRO);
 		});
 
-		it('starts when the log line was received, not when it is processed', async () => {
+		it('starts right away, even before the map is announced as live', async () => {
 			match = await TestMatch.createWarmup();
 			await match.command(ALICE, 'READY');
 			await match.log('"Bob<3><[U:1:12346]><TERRORIST>" say ".team b"');
 			await match.log('"Bob<3><[U:1:12346]><TERRORIST>" say ".ready"');
 			assert.equal(match.matchMap.state, 'IN_PROGRESS');
-			// TMT processes no log lines until the map is live (11 seconds)
+			// "MAP IS LIVE" comes after 11 seconds, but the log is processed in the meantime
 			await match.tick(10_000);
 			await match.startFreezeTime(0, 0);
-			assert.equal(match.matchMap.phaseTimer, null);
+			assertTimer('FREEZE_TIME', FREEZE_TIME + TEAM_INTRO);
 			await match.tick(1000);
 			assertTimer('FREEZE_TIME', FREEZE_TIME + TEAM_INTRO - 1);
 		});

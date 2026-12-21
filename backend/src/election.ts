@@ -713,6 +713,8 @@ export const restart = async (match: Match.Match) => {
 	const election = create(match.data.mapPool, match.data.electionSteps);
 
 	match.log('Restart election');
+	// drops a pending map change or match end (see Match.runDelayed)
+	match.mapRevision++;
 	match.data.state = 'ELECTION';
 	match.data.election = election;
 	match.data.matchMaps = [];
