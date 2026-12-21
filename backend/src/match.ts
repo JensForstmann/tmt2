@@ -282,6 +282,13 @@ const init = async (match: Match) => {
 			);
 			await MatchMap.loadMap(match, currentMatchMap, true);
 		}
+	} else {
+		// e.g. TMT was restarted: the settings might have been changed in the meantime, refresh them
+		// right away (and not only with the next periodic job) before more rounds are played
+		const currentMatchMap = getCurrentMatchMap(match);
+		if (currentMatchMap?.state === 'IN_PROGRESS' || currentMatchMap?.state === 'PAUSED') {
+			await MatchMap.refreshOvertimeAndMaxRoundsSettings(match, currentMatchMap);
+		}
 	}
 };
 
@@ -636,6 +643,9 @@ export const loadRoundBackup = async (match: Match, file: string) => {
 			currentMatchMap.readyTeams.teamA = false;
 			currentMatchMap.readyTeams.teamB = false;
 			MatchService.scheduleSave(match);
+			// the match rcon commands above might have changed them, e.g. after a restart of the
+			// game server (the map is not live, so the settings were not read since then)
+			await MatchMap.refreshOvertimeAndMaxRoundsSettings(match, currentMatchMap);
 		}
 		return true;
 	}

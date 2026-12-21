@@ -62,7 +62,7 @@ export class TestMatch {
 
 	private constructor(
 		private readonly server: FakeRconServer,
-		private readonly match: Match.Match
+		private match: Match.Match
 	) {
 		Object.entries(CONFIG_VARS).forEach(([name, value]) => {
 			this.setConfigVar(name, value);
@@ -256,6 +256,20 @@ export class TestMatch {
 			dto,
 			mapNumber
 		);
+	}
+
+	/**
+	 * Simulates a restart of TMT: the match is stopped and loaded from the database again.
+	 * The game server keeps running, so it still knows the match.
+	 */
+	async restartTmt() {
+		this.setResponse('alias', `TMT_MATCH_ID : ${this.data.id}`);
+		const id = this.data.id;
+		await MatchService.remove(id);
+		assert.equal(await MatchService.revive(id), 'REVIVED');
+		this.match = getDefined(MatchService.get(id));
+		// TMT ignores the logs of the game server for the first two seconds
+		await this.tick(2000);
 	}
 
 	async restartElection() {

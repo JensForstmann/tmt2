@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import { getKnifeWinnerSide, IElectionStep, IMatchCreateDto, TTeamAB } from '../../common';
 import { db } from '../src/database';
+import { getDefined } from '../src/getDefined';
 import * as MatchService from '../src/matchService';
 import { TestMatch } from './testMatch';
 
@@ -152,6 +153,96 @@ describe('match flow', () => {
 			assert.equal(match.matchMap.maxRounds, 16);
 			assert.equal(match.matchMap.overTimeEnabled, false);
 			assert.equal(match.matchMap.overTimeMaxRounds, 4);
+		});
+
+		describe('number of rounds after a restart of TMT', () => {
+			/** Starts a Wingman map: 16 rounds, no overtime. */
+			const startWingman = async () => {
+				await startWarmup();
+				match.setConfigVar('mp_maxrounds', '16');
+				match.setConfigVar('mp_overtime_enable', 'false');
+				match.setConfigVar('mp_overtime_maxrounds', '4');
+				await alice('.ready');
+				await bob('.ready');
+				await match.tick(11_000);
+			};
+
+			/** The game server does not tell the settings any more, e.g. rcon fails. */
+			const hideSettings = () => {
+				['mp_maxrounds', 'mp_overtime_enable', 'mp_overtime_maxrounds'].forEach((name) =>
+					match.setResponse(name, 'Unknown command')
+				);
+			};
+
+			it('is saved', async () => {
+				await startWingman();
+				MatchService.save(match.data);
+				const savedMatch = MatchService.getMatchFromDatabase(match.data.id);
+				assert.ok(savedMatch);
+				const { maxRounds, overTimeEnabled, overTimeMaxRounds } = getDefined(
+					savedMatch.matchMaps[0]
+				);
+				assert.deepEqual(
+					{ maxRounds, overTimeEnabled, overTimeMaxRounds },
+					{ maxRounds: 16, overTimeEnabled: false, overTimeMaxRounds: 4 }
+				);
+			});
+
+			it('is loaded from the database', async () => {
+				await startWingman();
+				hideSettings();
+				await match.restartTmt();
+				assert.equal(match.matchMap.state, 'IN_PROGRESS');
+				assert.equal(match.matchMap.maxRounds, 16);
+				assert.equal(match.matchMap.overTimeEnabled, false);
+				assert.equal(match.matchMap.overTimeMaxRounds, 4);
+			});
+
+			it('credits the rounds after the half-time to the right team', async () => {
+				await startWingman();
+				// first half: Alpha is CT and wins all 8 rounds
+				match.matchMap.score = { teamA: 7, teamB: 0 };
+				await match.endRound('CT', 8, 0);
+				assert.deepEqual(match.matchMap.score, { teamA: 8, teamB: 0 });
+				hideSettings();
+				await match.restartTmt();
+				// second half: Alpha is T
+				await match.startRound(0, 8);
+				await match.endRound('TERRORIST', 0, 9);
+				assert.deepEqual(match.matchMap.score, { teamA: 9, teamB: 0 });
+			});
+
+			it('is read from the game server right away', async () => {
+				await startWingman();
+				// changed while TMT was offline
+				match.setConfigVar('mp_maxrounds', '20');
+				await match.restartTmt();
+				assert.equal(match.matchMap.maxRounds, 20);
+			});
+
+			it('is read from the game server right away, also if the map is paused', async () => {
+				await startWingman();
+				await alice('.pause');
+				assert.equal(match.matchMap.state, 'PAUSED');
+				match.setConfigVar('mp_maxrounds', '20');
+				await match.restartTmt();
+				assert.equal(match.matchMap.state, 'PAUSED');
+				assert.equal(match.matchMap.maxRounds, 20);
+			});
+
+			it('is read from the game server after loading a round backup', async () => {
+				// e.g. after a restart of the game server: the map is in the warmup again
+				await startWarmup();
+				match.setConfigVar('mp_maxrounds', '16');
+				match.setConfigVar('mp_overtime_enable', 'false');
+				match.setConfigVar('mp_overtime_maxrounds', '4');
+				const file = `round_backup_${match.data.id}_20260101_120000_de_dust2_round09_score_05_03.txt`;
+				assert.equal(await match.loadRoundBackupFile(file), true);
+				assert.equal(match.matchMap.state, 'PAUSED');
+				assert.equal(match.matchMap.maxRounds, 16);
+				assert.equal(match.matchMap.overTimeEnabled, false);
+				assert.equal(match.matchMap.overTimeMaxRounds, 4);
+			});
 		});
 
 		it('ignores commands which are not available', async () => {

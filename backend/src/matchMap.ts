@@ -340,7 +340,10 @@ const refreshMaxRounds = async (match: Match.Match, matchMap: IMatchMap) => {
 	}
 };
 
-const refreshOvertimeAndMaxRoundsSettings = async (match: Match.Match, matchMap: IMatchMap) => {
+export const refreshOvertimeAndMaxRoundsSettings = async (
+	match: Match.Match,
+	matchMap: IMatchMap
+) => {
 	await refreshOverTimeEnabled(match, matchMap);
 	await refreshOverTimeMaxRounds(match, matchMap);
 	await refreshMaxRounds(match, matchMap);
@@ -803,6 +806,9 @@ export interface IDbMatchMap {
 	scoreTeamB: number;
 	currentRoundNumber: number | null;
 	lastRoundStart: number | null;
+	maxRounds: number;
+	overTimeEnabled: number;
+	overTimeMaxRounds: number;
 }
 
 const matchMapToDb = (matchId: string, matchMap: IMatchMap, index: number): IDbMatchMap => {
@@ -822,6 +828,9 @@ const matchMapToDb = (matchId: string, matchMap: IMatchMap, index: number): IDbM
 		scoreTeamB: matchMap.score.teamB,
 		currentRoundNumber: matchMap.currentRoundNumber,
 		lastRoundStart: matchMap.lastRoundStart,
+		maxRounds: matchMap.maxRounds,
+		overTimeEnabled: matchMap.overTimeEnabled ? 1 : 0,
+		overTimeMaxRounds: matchMap.overTimeMaxRounds,
 	};
 };
 
@@ -847,9 +856,9 @@ export const matchMapFromDb = (
 			teamA: dbMatchMap.scoreTeamA,
 			teamB: dbMatchMap.scoreTeamB,
 		},
-		overTimeEnabled: true,
-		overTimeMaxRounds: 6,
-		maxRounds: 30,
+		overTimeEnabled: !!dbMatchMap.overTimeEnabled,
+		overTimeMaxRounds: dbMatchMap.overTimeMaxRounds,
+		maxRounds: dbMatchMap.maxRounds,
 		playerStats: dbMatchPlayerStats.map((row) => PlayerEvent.playerStatsFromDb(row)),
 		currentRoundNumber: dbMatchMap.currentRoundNumber,
 		lastRoundStart: dbMatchMap.lastRoundStart,
@@ -885,7 +894,10 @@ export const saveMatchMapToDb = (matchId: string, matchMap: IMatchMap, index: nu
 			scoreTeamA,
 			scoreTeamB,
 			currentRoundNumber,
-			lastRoundStart
+			lastRoundStart,
+			maxRounds,
+			overTimeEnabled,
+			overTimeMaxRounds
 		) VALUES (
 			:matchId,
 			:index,
@@ -901,7 +913,10 @@ export const saveMatchMapToDb = (matchId: string, matchMap: IMatchMap, index: nu
 			:scoreTeamA,
 			:scoreTeamB,
 			:currentRoundNumber,
-			:lastRoundStart
+			:lastRoundStart,
+			:maxRounds,
+			:overTimeEnabled,
+			:overTimeMaxRounds
 		) ON CONFLICT (matchId, "index") DO UPDATE SET
 			name = :name,
 			knifeForSide = :knifeForSide,
@@ -915,7 +930,10 @@ export const saveMatchMapToDb = (matchId: string, matchMap: IMatchMap, index: nu
 			scoreTeamA = :scoreTeamA,
 			scoreTeamB = :scoreTeamB,
 			currentRoundNumber = :currentRoundNumber,
-			lastRoundStart = :lastRoundStart
+			lastRoundStart = :lastRoundStart,
+			maxRounds = :maxRounds,
+			overTimeEnabled = :overTimeEnabled,
+			overTimeMaxRounds = :overTimeMaxRounds
 		WHERE matchId = :matchId AND "index" = :index`
 	).run(matchMapToDb(matchId, matchMap, index));
 };
