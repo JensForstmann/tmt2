@@ -165,58 +165,47 @@ but only at the startup which generated it.
 ### Ingame Chat Commands
 
 While TMT watches a match the players can use ingame chat commands to communicate with TMT.
-Every command can be used with `.` or `!` as prefix (e.g. `.ready` or `!ready`):
+Every command can be used with `.` or `!` as prefix (e.g. `.ready` or `!ready`).
 
-- `.team a` or `.team b` - you need to choose a team before you can execute most of the other commands
-  (not needed for `.pause`, `.tac`, `.admin` and `.version`, or if your Steam ID is already configured for a team),
-  check the response in the chat to be sure you've joined the right one,
-  also check the scoreboard (team names are visible there) if you're on the right side (CT/T)
-- at any time:
-  - `.help` - show the currently available commands
-  - `.admin` - call an admin (the match will be marked as needing attention in the web frontend)
-  - `.version` - show the version of TMT
-- during the map election process:
-  - `.ban` - ban a map from the map pool
-  - `.pick` - pick a map to be played
-  - `.agree` - agree on a map together with the opponent (alias `.map`)
-  - `.ct`/`.t` - select CT/T as your starting side
-  - `.restart` - restart the election process
-- during and after the knife round (if one takes place)
-  - `.restart` - restart the knife round
-  - `.ct`/`.t` - select CT/T as your starting side
-  - `.stay` - stay on your side
-  - `.switch` - switch the sides (alias `.swap`)
-- during the warmup
-  - `.ready` - set your team as ready (alias `.rdy`)
-  - `.unready` - set your team as not ready (alias `.unrdy`)
-- during the match
-  - `.pause` - pause the match at the next freezetime (alias `.tech`)
-  - `.unpause` - set your team as ready to continue (alias `.ready` & `.rdy`),
-    the match continues when both teams are ready
-  - `.unready` - set your team as not ready to continue (alias `.unrdy`)
-  - `.tac` - like pause, but uses up a tactical timeout for that team
-    (same as calling an ingame vote for a tactical timeout)
+| Command | Alias | Phase | Description |
+| --- | --- | --- | --- |
+| `.team a`, `.team b` | | any time | Join team A or B. |
+| `.help` | | any time | Show the currently available commands. |
+| `.admin` | | any time | Call an admin (the match will be marked as needing attention in the web frontend). |
+| `.version` | | any time | Show the version of TMT. |
+| `.ban <map>` | | map election | Ban a map from the map pool. |
+| `.pick <map>` | | map election | Pick a map to be played. |
+| `.agree <map>` | `.map` | map election | Suggest a map, or agree on the map suggested by the opponent. |
+| `.ct`, `.t` | | map election, after the knife round | Select CT/T as your starting side. |
+| `.restart` | | map election | Restart the election process (both teams must agree). |
+| `.ready` | `.rdy`, `.unpause` | warmup, pause | Set your team as ready. The match starts or continues when both teams are ready. |
+| `.unready` | `.unrdy` | warmup, pause | Set your team as not ready. |
+| `.restart` | | during and after the knife round | Restart the knife round (both teams must agree, afterwards the winner can also do it alone). |
+| `.stay` | | after the knife round | Stay on your side. |
+| `.switch` | `.swap` | after the knife round | Switch the sides. |
+| `.pause` | `.tech` | during the match | Pause the match at the next freezetime. |
+| `.tac` | | during the match | Like `.pause`, but uses up a tactical timeout of your team (same as calling an ingame vote for a tactical timeout). |
+
+After the knife round only its winner can select the side.
+
+Players need to choose a team with `.team` before they can execute most of the other commands.
+It's not needed for `.pause`, `.tac`, `.admin` and `.version`, or if the Steam ID of the player is already configured for a team.
+Check the response in the chat to be sure you've joined the right team,
+also check the scoreboard (team names are visible there) if you're on the right side (CT/T).
 
 
 
 ## Configuration
 
-Just use these environment variables:
+TMT is configured with environment variables
+(`-e` for `docker run` or `environment` in the docker compose file, see [Getting Started](#getting-started)):
 
-```sh
-# http port that tmt listens on
-TMT_PORT=8080
-
-# the address the game server must send the logs to (from the pov of the game server)
-# if not set a tmtLogAddress must be set for every match
-TMT_LOG_ADDRESS=http://192.168.1.10:8080
-
-# where tmt will store match data
-TMT_STORAGE_FOLDER=storage
-
-# ingame prefix to every chat message sent by this application
-TMT_SAY_PREFIX="[TMT] "
-```
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `TMT_LOG_ADDRESS` | no, but recommended | | Address the game server must send the logs to, from the point of view of the game server (e.g. `http://192.168.1.10:8080`). If it's not set, `tmtLogAddress` must be set for every match. |
+| `TMT_PORT` | no | `8080` | HTTP port that TMT listens on. |
+| `TMT_STORAGE_FOLDER` | no | `storage` | Folder where TMT stores its data. A relative path starts at the working directory (docker: `/app/backend`). |
+| `TMT_SAY_PREFIX` | no | `[TMT] ` (with a space at the end) | Ingame prefix of every chat message sent by TMT. |
 
 
 
