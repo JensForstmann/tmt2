@@ -47,6 +47,7 @@ Table of Contents:
 
 - [TMT2 - Tournament Match Tracker 2](#tmt2---tournament-match-tracker-2)
   - [Getting Started](#getting-started)
+    - [Docker Tags](#docker-tags)
     - [Create your first Match](#create-your-first-match)
     - [Ingame Chat Commands](#ingame-chat-commands)
   - [Configuration](#configuration)
@@ -100,6 +101,20 @@ docker run --name tmt2 -d -p 8080:8080 -e TMT_LOG_ADDRESS=http://192.168.1.10:80
 ```
 
 The matches which are neither finished nor stopped will be loaded on application start.
+
+
+
+### Docker Tags
+
+| Tag | Description |
+| --- | --- |
+| `latest` | latest release (used if no tag is specified) |
+| `2`, `2.9`, `2.9.1` | specific release, `2` and `2.9` are updated with each new matching release (e.g. `2.9.2`) |
+| `dev` | latest commit on the `main` branch, contains unreleased changes and might be unstable |
+| `<commit hash>` | specific push to the `main` branch (full hash of its last commit) |
+
+For tournaments it's recommended to use a specific version (e.g. `jensforstmann/tmt2:2.9.1`),
+so that TMT is not updated unexpectedly. See the [changelog](CHANGELOG.md) before updating to a new major version.
 
 
 
