@@ -21,15 +21,19 @@ websites or others via a REST API and webhooks to send real time notifications.
 - Ingame chat commands for the players (see section [Ingame Chat Commands](#ingame-chat-commands))
 - Integrated support for round backups and rollbacks
 - REST API to fully control TMT from another system
-- Webhooks to receive real time updates
+- Webhooks to receive real time updates (see section [Webhooks](#webhooks))
 - Loop Mode (TMT starts over after the match ends, useful for public servers)
 - Web frontend
   - create new matches
   - create presets for common match configurations
   - list all matches
+  - live scoreboard with player stats and a timer for the current phase (e.g. freeze time, round, bomb, pause)
+  - summary of the election (picked & banned maps, chosen sides, knife round)
+  - notification when players call an admin (`.admin`)
   - show logs
   - read and use ingame chat
   - see players & teams
+  - connection info for the game server and CSTV (join link, connect command, CSTV delay)
   - rcon console
   - manage pool of game servers (can be used for new matches)
 - **No server side plugin or mod needed**
