@@ -100,9 +100,10 @@ _Example screenshot: Create a new match from the web frontend (both dark and lig
 
 
 Even without an admin token you can create and manage matches (but only your own ones).
-If you want to know your admin token (a random one is generated at startup)
-either take a look at the `access_tokens.json` file
-or take a look at the first lines of the log output (`docker logs tmt2`).
+If you want to know your admin token (a random one is generated at the first startup)
+take a look at the `access_tokens.json` file in the storage folder.
+It is also printed in the first lines of the log output (`docker logs tmt2`),
+but only at the startup which generated it.
 
 
 
@@ -110,7 +111,8 @@ or take a look at the first lines of the log output (`docker logs tmt2`).
 
 While TMT watches a match the player ingame can use chat commands to communicate with TMT:
 
-- `.team a` or `.team b` - you need to choose a team before you can execute any other commands,
+- `.team a` or `.team b` - you need to choose a team before you can execute most of the other commands
+  (not needed for `.pause` and `.tac`, or if your Steam ID is already configured for a team),
   check the response in the chat to be sure you've joined the right one,
   also check the scoreboard (team names are visible there) if you're on the right side (CT/T)
 - during the map election process:
@@ -188,13 +190,11 @@ Global access tokens are persisted in the storage folder in the file `access_tok
 
 Example:
 
-```json5
+```json
 {
-    "2Mgog6ATqAs495NtUQUsph": { // that's the token
-        "comment": "first auto generated token" // optional comment, might be used in logging
+    "2Mgog6ATqAs495NtUQUsph": {
+        "comment": "first auto generated access token"
     },
-
-    // multiple tokens are also possible
     "knRRkV41yLBUw1eVwRD9VF": {
         "comment": "Jens"
     },
@@ -203,6 +203,12 @@ Example:
     }
 }
 ```
+
+The keys are the tokens. Multiple tokens are possible.
+The `comment` is optional and might be used in logging.
+
+The file must be valid JSON (no comments or trailing commas), otherwise its tokens are ignored.
+It is only read at startup, so restart TMT after changing it.
 
 If the file does not exist at startup a new one with a single auto generated global access token will be created.
 
