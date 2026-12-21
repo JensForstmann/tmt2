@@ -196,6 +196,17 @@ describe('HTTP API', () => {
 				[409, `game server already in use by ${id}`]
 			);
 		});
+
+		it('rejects a game server which is used by a match that is still starting', async () => {
+			// both requests arrive before the first match is connected to the game server
+			const responses = await Promise.all(
+				[1, 2].map(() => backend.request('POST', '/api/matches', { body: getCreateDto() }))
+			);
+			responses
+				.filter((response) => response.status === 201)
+				.forEach((response) => createdMatches.push((response.body as IMatch).id));
+			assert.deepEqual(responses.map((response) => response.status).sort(), [201, 409]);
+		});
 	});
 
 	describe('read', () => {
@@ -247,6 +258,33 @@ describe('HTTP API', () => {
 			assert.equal(match.teamB.name, 'Beta');
 			assert.equal(match.passthrough, 'changed');
 			assert.ok(gameServer.commands.includes('mp_teamname_1 "Gamma"'));
+		});
+
+		it('rejects a game server which is used by another match', async () => {
+			const otherGameServer = await FakeRconServer.start(RCON_PASSWORD);
+			try {
+				const first = await createMatch();
+				const otherDto = {
+					ip: '127.0.0.1',
+					port: otherGameServer.port,
+					rconPassword: RCON_PASSWORD,
+				};
+				const second = await createMatch({ gameServer: otherDto });
+				const path = `/api/matches/${second.id}`;
+				const usedDto = getCreateDto().gameServer;
+
+				assert.equal(await getStatus('PATCH', path, { gameServer: usedDto }), 409);
+				assert.equal((await getMatch(second.id)).gameServer.port, otherGameServer.port);
+				// its own game server is not in use by another match
+				assert.equal(await getStatus('PATCH', path, { gameServer: otherDto }), 204);
+
+				// free again as soon as the first match is stopped
+				assert.equal(await getStatus('DELETE', `/api/matches/${first.id}`), 204);
+				assert.equal(await getStatus('PATCH', path, { gameServer: usedDto }), 204);
+				assert.equal((await getMatch(second.id)).gameServer.port, gameServer.port);
+			} finally {
+				await otherGameServer.stop();
+			}
 		});
 
 		it('changes the mode', async () => {
@@ -426,6 +464,24 @@ describe('HTTP API', () => {
 			assert.equal((await getGameServers())[0]?.canBeUsed, false);
 			const dto = getCreateDto({ gameServer: null });
 			assert.equal(await getStatus('POST', '/api/matches', dto), 409);
+		});
+
+		it('is not used, but not disabled either, if a match uses its address', async () => {
+			await addGameServer();
+			// a match with the address of the managed game server as its own game server
+			await createMatch();
+			const response = await backend.request('POST', '/api/matches', {
+				body: getCreateDto({ gameServer: null }),
+			});
+			assert.deepEqual(
+				[response.status, response.body],
+				[409, 'no free game server available']
+			);
+			const [managedGameServer] = await getGameServers();
+			assert.deepEqual(
+				[managedGameServer?.canBeUsed, managedGameServer?.usedBy],
+				[true, null]
+			);
 		});
 
 		it('reveals its rcon password when creating a match with a global token', async () => {

@@ -13,8 +13,12 @@ const matches = new Map<string, Match.Match>();
  * Match ids which are in setup phase right now.
  * We need to accept the log (send 200), but we can just drop it.
  * (Since we do not care about the initial wall of logs after adding a log address.)
+ *
+ * The value is the game server of the match (null as long as it is not known). It counts as in use
+ * (see getMatchesByGameServer). So an entry must only be removed after the match was added to
+ * `matches` or its setup failed.
  */
-const startingMatches = new Set<string>();
+const startingMatches = new Map<string, IGameServer | null>();
 
 const matchesToSave = new Set<string>();
 
@@ -47,7 +51,7 @@ export const setup = async () => {
 const loadMatchFromStorage = async (matchData: IMatch, logMessageSuffix?: string) => {
 	try {
 		console.info(`Load match ${matchData.id} from storage`);
-		startingMatches.add(matchData.id);
+		startingMatches.set(matchData.id, null);
 		matchData.parseIncomingLogs = false;
 		const match = await Match.createFromData(
 			matchData,
@@ -65,7 +69,7 @@ export const create = async (dto: IMatchCreateDto) => {
 	const id = shortUuid();
 	try {
 		const logSecret = shortUuid();
-		startingMatches.add(id);
+		startingMatches.set(id, null);
 		const match = await Match.createNew(dto, id, logSecret);
 		match.data.isLive = true;
 		matches.set(match.data.id, match);
@@ -197,11 +201,36 @@ export const hideRconPassword = (match: IMatch, isLoggedIn: boolean): IMatch => 
 	};
 };
 
-export const getLiveMatchesByGameServer = (gameServer: IGameServer) => {
-	return getAllLive().filter(
-		(match) =>
-			match.gameServer.ip === gameServer.ip && match.gameServer.port === gameServer.port
-	);
+/**
+ * Marks the game server as in use by a match which is in setup phase right now.
+ * Must be called right after the check with getMatchesByGameServer (without an `await` in between),
+ * otherwise another match could pass the check, too.
+ */
+export const setGameServerOfStartingMatch = (id: string, gameServer: IGameServer) => {
+	if (startingMatches.has(id)) {
+		startingMatches.set(id, gameServer);
+	}
+};
+
+/**
+ * Returns the ids of the live matches and the matches in setup phase which use the game server.
+ * @param exceptMatchId this match is left out
+ */
+export const getMatchesByGameServer = (
+	gameServer: Pick<IGameServer, 'ip' | 'port'>,
+	exceptMatchId?: string
+): string[] => {
+	const isSameGameServer = (other: Pick<IGameServer, 'ip' | 'port'>) =>
+		other.ip === gameServer.ip && other.port === gameServer.port;
+	const live = getAllLive()
+		.filter((match) => isSameGameServer(match.gameServer))
+		.map((match) => match.id);
+	const starting = Array.from(startingMatches)
+		.filter(
+			([, startingGameServer]) => startingGameServer && isSameGameServer(startingGameServer)
+		)
+		.map(([id]) => id);
+	return Array.from(new Set([...live, ...starting])).filter((id) => id !== exceptMatchId);
 };
 
 export const getMatchFromDatabase = (id: string): IMatch | undefined => {

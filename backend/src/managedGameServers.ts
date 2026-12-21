@@ -59,9 +59,19 @@ export const remove = (gameServer: IManagedGameServerUpdateDto) => {
 	}
 };
 
-export const getFree = (matchId: string): IGameServer | undefined => {
+/**
+ * Reserves a free managed game server for the match.
+ * @param isNotInUse checks if no match uses the game server (also matches without a managed game server)
+ */
+export const getFree = (
+	matchId: string,
+	isNotInUse: (gameServer: IManagedGameServer) => boolean
+): IGameServer | undefined => {
 	const free = getAll().find(
-		(managedGameServer) => managedGameServer.usedBy === null && managedGameServer.canBeUsed
+		(managedGameServer) =>
+			managedGameServer.usedBy === null &&
+			managedGameServer.canBeUsed &&
+			isNotInUse(managedGameServer)
 	);
 	if (free) {
 		free.usedBy = matchId;

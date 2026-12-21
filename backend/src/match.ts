@@ -72,6 +72,19 @@ export class GameServerInUseError extends HttpError {
 }
 
 /**
+ * @throws GameServerInUseError if another live match or match in setup phase uses the game server
+ */
+const checkGameServerIsNotInUse = (
+	gameServer: Pick<IGameServer, 'ip' | 'port'>,
+	matchId: string
+) => {
+	const otherMatchIds = MatchService.getMatchesByGameServer(gameServer, matchId);
+	if (otherMatchIds.length > 0) {
+		throw new GameServerInUseError('game server already in use by ' + otherMatchIds.join(', '));
+	}
+};
+
+/**
  * @returns normalized log address of the match or null if TMT_LOG_ADDRESS is used
  * @throws if the address is invalid or if there is no address at all
  */
@@ -114,12 +127,9 @@ export const createFromData = async (data: IMatch, logMessage?: string) => {
 		match.data.tmtLogAddress = tmtLogAddress;
 	}
 
-	const otherMatches = MatchService.getLiveMatchesByGameServer(data.gameServer);
-	if (otherMatches.length > 0) {
-		throw new GameServerInUseError(
-			'game server already in use by ' + otherMatches.map((match) => match.id).join(', ')
-		);
-	}
+	checkGameServerIsNotInUse(data.gameServer, data.id);
+	// right after the check (no await in between), so that no other match can pass the check, too
+	MatchService.setGameServerOfStartingMatch(data.id, data.gameServer);
 
 	await connectToGameServer(match);
 	return match;
@@ -135,7 +145,12 @@ export const createNew = async (dto: IMatchCreateDto, id: string, logSecret: str
 				...dto.gameServer,
 				hideRconPassword: false,
 			}
-		: ManagedGameServers.getFree(id);
+		: ManagedGameServers.getFree(
+				id,
+				// e.g. its address was used for a match without a managed game server
+				(managedGameServer) =>
+					MatchService.getMatchesByGameServer(managedGameServer).length === 0
+			);
 	if (!gameServer) {
 		throw new HttpError(409, 'no free game server available');
 	}
@@ -1500,6 +1515,10 @@ export const update = async (match: Match, dto: IMatchUpdateDto) => {
 		// loading a map would end the election
 		throw new HttpError(409, 'The map cannot be switched during the election.');
 	}
+	if (dto.gameServer) {
+		// checked again right before the switch, the game server could be taken in the meantime
+		checkGameServerIsNotInUse(dto.gameServer, match.data.id);
+	}
 
 	if (dto.state) {
 		match.data.state = dto.state;
@@ -1528,6 +1547,8 @@ export const update = async (match: Match, dto: IMatchUpdateDto) => {
 	}
 
 	if (dto.gameServer) {
+		// no await between this check and the switch, so that no other match can take it
+		checkGameServerIsNotInUse(dto.gameServer, match.data.id);
 		ManagedGameServers.free(match.data.gameServer, match.data.id);
 		const gameServer: IGameServer = {
 			...dto.gameServer,
