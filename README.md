@@ -51,6 +51,7 @@ Table of Contents:
     - [Ingame Chat Commands](#ingame-chat-commands)
   - [Configuration](#configuration)
   - [API](#api)
+    - [Webhooks](#webhooks)
   - [Security / Authentication](#security--authentication)
     - [global access tokens](#global-access-tokens)
     - [match specific access tokens](#match-specific-access-tokens)
@@ -190,6 +191,69 @@ See [`backend/swagger.json`](backend/swagger.json).
 You might want to copy its content and paste it into https://editor.swagger.io/.
 
 See also the [`examples`](examples) folder.
+
+
+
+### Webhooks
+
+TMT can send events of a match to another system in real time.
+Webhooks are configured per match, either in the web frontend or with these properties
+when creating or updating a match via the API:
+
+```json
+{
+    "webhookUrl": "https://example.com/tmt-webhook",
+    "webhookHeaders": {
+        "Authorization": "Bearer my-secret"
+    }
+}
+```
+
+The `webhookHeaders` are optional and will be added to each webhook request (e.g. for authentication).
+
+Each event is sent as a separate HTTP POST request with a JSON body:
+
+| Event type          | Sent when |
+| ------------------- | --- |
+| `MAP_ELECTION_END`  | all maps and sides are elected |
+| `KNIFE_END`         | the knife round is over |
+| `KNIFE_SIDE_CHOSEN` | the winner of the knife round has chosen a starting side |
+| `MAP_START`         | a map goes live (after the warmup or the knife round) |
+| `ROUND_END`         | a round is over (except knife rounds) |
+| `MAP_END`           | a map is over |
+| `MATCH_END`         | the match is over, contains the results of all finished maps |
+| `MATCH_STOP`        | TMT stops supervising the match (stopped manually, or some time after `MATCH_END` if loop mode is not used) |
+| `CHAT`              | a chat message is written by a player (including ingame commands) or the server console |
+
+Example (`ROUND_END`):
+
+```json
+{
+    "timestamp": "2026-01-31T18:30:00.000Z",
+    "matchId": "mhvXdrZT4jP5T8vBxuvm75",
+    "matchPassthrough": "match-42",
+    "type": "ROUND_END",
+    "mapIndex": 0,
+    "mapName": "de_ancient",
+    "matchMapCount": 3,
+    "winnerTeam": {
+        "passthrough": "team-1",
+        "name": "Alpha",
+        "advantage": 0,
+        "playerSteamIds64": []
+    },
+    "scoreTeamA": 5,
+    "scoreTeamB": 3
+}
+```
+
+The first four properties are part of every event. Use the `passthrough` properties of the match and the teams
+to store the ids of your own system, so you can assign the events to your data.
+All events are described in [`common/types/events.ts`](common/types/events.ts).
+
+Events are sent only once: the response is ignored and failed requests are not repeated.
+Missed events can be requested with `GET /api/matches/{id}/events` (returns the last 1000 events of the match,
+including types which are not sent as webhook).
 
 
 
