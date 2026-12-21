@@ -120,4 +120,6 @@ const main = async () => {
 main().catch((err: unknown) => {
 	console.error(err);
 	console.error(`Error in main(): ${String(err)}`);
+	// exit code 1: a startup error must not look like a regular shutdown (e.g. to Docker)
+	process.exit(1);
 });
