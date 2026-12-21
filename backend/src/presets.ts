@@ -177,9 +177,10 @@ export const add = async (dto: IPresetCreateDto) => {
 	do {
 		id = shortUuid();
 	} while (presets.has(id));
-	const preset = {
+	const preset: IPreset = {
 		id: id,
 		name: dto.name,
+		isPublic: dto.isPublic ?? false,
 		data: dto.data,
 	};
 	presets.set(id, preset);

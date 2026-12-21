@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
-import { Event, IManagedGameServer, IMatch, IMatchCreateDto } from '../../common';
+import { Event, IManagedGameServer, IMatch, IMatchCreateDto, IPreset } from '../../common';
 import { removeColors } from '../src/gameServer';
 import { FakeRconServer } from './fakeRconServer';
 import { TestBackend, waitFor } from './testBackend';
@@ -410,6 +410,45 @@ describe('HTTP API', () => {
 			assert.equal(revived.isStopped, false);
 			assert.equal(revived.isLive, true);
 			assert.equal(revived.teamA.name, 'Alpha');
+		});
+	});
+
+	describe('presets', () => {
+		const getPresetIds = async (token?: string) => {
+			const response = await backend.request('GET', '/api/presets', { token });
+			return (response.body as IPreset[]).map((preset) => preset.id);
+		};
+
+		it('can be created for everybody or only for logged in users', async () => {
+			const create = async (isPublic?: boolean) => {
+				const response = await backend.request('POST', '/api/presets', {
+					token: GLOBAL,
+					body: { name: `public: ${String(isPublic)}`, isPublic, data: getCreateDto() },
+				});
+				assert.equal(response.status, 201);
+				return response.body as IPreset;
+			};
+			const publicPreset = await create(true);
+			const privatePreset = await create(false);
+			const defaultPreset = await create();
+			try {
+				assert.deepEqual(
+					[publicPreset.isPublic, privatePreset.isPublic, defaultPreset.isPublic],
+					[true, false, false]
+				);
+				const forEverybody = await getPresetIds();
+				assert.ok(forEverybody.includes(publicPreset.id));
+				assert.ok(!forEverybody.includes(privatePreset.id));
+				assert.ok(!forEverybody.includes(defaultPreset.id));
+				const forLoggedIn = await getPresetIds(GLOBAL);
+				for (const preset of [publicPreset, privatePreset, defaultPreset]) {
+					assert.ok(forLoggedIn.includes(preset.id));
+				}
+			} finally {
+				for (const preset of [publicPreset, privatePreset, defaultPreset]) {
+					await backend.request('DELETE', `/api/presets/${preset.id}`, { token: GLOBAL });
+				}
+			}
 		});
 	});
 
