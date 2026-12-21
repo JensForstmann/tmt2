@@ -1,7 +1,7 @@
 import { A, useSearchParams } from '@solidjs/router';
-import { Component, createEffect, createSignal, For, Show } from 'solid-js';
+import { Component, createEffect, createSignal, For, Show, untrack } from 'solid-js';
 import { getErrorMessage } from '../../../common';
-import { connectionState, fetchMatches, globalStore } from '../App';
+import { connectionState, fetchMatches, getVisibleMatches } from '../App';
 import { SvgAdd, SvgSettings } from '../assets/Icons';
 import { Card } from '../components/Card';
 import { ErrorComponent } from '../components/ErrorComponent';
@@ -12,8 +12,15 @@ import {
 	MatchTableColumns,
 	TColumnsToShow,
 } from '../components/MatchList';
-import { canCreateMatches } from '../utils/auth';
+import { isLoggedIn } from '../utils/auth';
 import { t } from '../utils/locale';
+import { forgetMatch, keepOnlyMatches, myMatches } from '../utils/myMatches';
+
+/**
+ * For whom the matches were loaded, the store keeps them while navigating:
+ * all matches when logged in, otherwise only the ones of this browser.
+ */
+let loadedFor: 'AUTHED' | 'ANONYMOUS' | undefined;
 
 const defaultColumns: TColumnsToShow = {
 	TEAM_A: true,
@@ -90,7 +97,7 @@ export const MatchesPage: Component = () => {
 		const isLive = convertToBoolean(filter.get('isLive'));
 		const isStopped = convertToBoolean(filter.get('isStopped'));
 		const needsAttention = convertToBoolean(filter.get('needsAttention'));
-		return globalStore.matches?.filter((m) => {
+		return getVisibleMatches()?.filter((m) => {
 			return (
 				(wantedStates.length === 0 || wantedStates.includes(m.data.state)) &&
 				(isLive === undefined || m.data.isLive === isLive) &&
@@ -133,10 +140,20 @@ export const MatchesPage: Component = () => {
 	};
 
 	createEffect(() => {
-		const matches = globalStore.matches;
 		const state = connectionState();
-		if (!matches && state === 'AUTHED') {
+		if (state === 'CLOSED' || state === loadedFor) {
+			return;
+		}
+		loadedFor = state;
+		if (state === 'AUTHED') {
 			fetchMatches(undefined).catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
+			return;
+		}
+		const mine = untrack(myMatches);
+		if (mine.length > 0) {
+			fetchMatches(mine)
+				.then((matches) => keepOnlyMatches(matches.map((m) => m.id)))
+				.catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
 		}
 	});
 
@@ -202,23 +219,23 @@ export const MatchesPage: Component = () => {
 						</div>
 					</div>
 					<div class="w-4" />
-					<Show when={canCreateMatches()}>
-						<A
-							href="/matches/create"
-							class="btn btn-primary align-right w-1/2 lg:w-auto"
-						>
-							<SvgAdd />
-							{t('Create new Match')}
-						</A>
-					</Show>
+					<A href="/matches/create" class="btn btn-primary align-right w-1/2 lg:w-auto">
+						<SvgAdd />
+						{t('Create new Match')}
+					</A>
 				</div>
 			</div>
 			<ErrorComponent errorMessage={errorMessage()} />
+			<Show when={isLoggedIn() !== true}>
+				<p class="pt-4">{t('Only matches created or opened in this browser are shown.')}</p>
+			</Show>
 			<Show when={matchesToShow()}>
 				{(matches) => (
 					<MatchList
 						matches={matches().map((m) => m.data)}
 						columnsToShow={columnsToShow()}
+						linkWithSecret={isLoggedIn() !== true}
+						onRemove={isLoggedIn() !== true ? forgetMatch : undefined}
 					/>
 				)}
 			</Show>

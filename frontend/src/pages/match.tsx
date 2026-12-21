@@ -1,4 +1,4 @@
-import { useParams, useSearchParams } from '@solidjs/router';
+import { A, useParams, useSearchParams } from '@solidjs/router';
 import { Component, createEffect, createSignal, For, Show } from 'solid-js';
 import { getErrorMessage } from '../../../common';
 import { connectionState, fetchMatch, fetchMatchEvents, globalStore } from '../App';
@@ -14,16 +14,38 @@ import { NeedsAttentionCard } from '../components/NeedsAttentionCard';
 import { NotLiveCard } from '../components/NotLiveCard';
 import { PlayerListCard } from '../components/PlayerListCard';
 import { Rcon } from '../components/Rcon';
+import { isLoggedIn } from '../utils/auth';
+import { t } from '../utils/locale';
+import { getMySecret, rememberMatch } from '../utils/myMatches';
 
 export const MatchPage: Component = () => {
 	const params = useParams();
-	const [searchParams] = useSearchParams();
+	const [searchParams, setSearchParams] = useSearchParams();
 	const secret = () =>
 		typeof searchParams.secret === 'string' ? searchParams.secret : undefined;
 	const match = () => globalStore.matches?.find((m) => m.data.id === params.id)?.data;
 	const logEvents = () => globalStore.matches?.find((m) => m.data.id === params.id)?.logEvents;
 	const chatEvents = () => globalStore.matches?.find((m) => m.data.id === params.id)?.chatEvents;
 	const [errorMessage, setErrorMessage] = createSignal('');
+	const [notFound, setNotFound] = createSignal(false);
+
+	// a match of this browser can be opened without the secret in the link,
+	// it's added to the link because the other pages (e.g. edit) need it too
+	createEffect(() => {
+		const storedSecret = isLoggedIn() !== true ? getMySecret(params.id ?? '') : undefined;
+		if (!secret() && storedSecret) {
+			setSearchParams({ secret: storedSecret }, { replace: true });
+		}
+	});
+
+	/** Without a login a match can only be loaded with its secret. */
+	const isSecretMissing = () => connectionState() === 'ANONYMOUS' && !secret();
+
+	/**
+	 * Every response changes the store, which runs the effect below again: without this a match which
+	 * is not found (e.g. wrong secret) would be requested again and again.
+	 */
+	let lastRequest: string | undefined;
 
 	createEffect(() => {
 		const state = connectionState();
@@ -35,8 +57,23 @@ export const MatchPage: Component = () => {
 			return;
 		}
 		if (!m && params.id) {
+			const id = params.id;
+			const request = `${state} ${id} ${s ?? ''}`;
+			if (request === lastRequest) {
+				return;
+			}
+			lastRequest = request;
 			setErrorMessage('');
-			fetchMatch(params.id, s).catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
+			setNotFound(false);
+			fetchMatch(id, s)
+				.then((fetched) => {
+					if (!fetched) {
+						setNotFound(true);
+					} else if (s) {
+						rememberMatch(id, s);
+					}
+				})
+				.catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
 			return;
 		}
 		if (!l && params.id) {
@@ -50,7 +87,26 @@ export const MatchPage: Component = () => {
 	return (
 		<>
 			<ErrorComponent errorMessage={errorMessage()} />
-			<Show when={match()} fallback={<Loader />}>
+			<Show
+				when={match()}
+				fallback={
+					<Show when={notFound() || isSecretMissing()} fallback={<Loader />}>
+						<ErrorComponent
+							errorMessage={t('The match was not found or the link is incomplete.')}
+						/>
+						<Show when={isLoggedIn() !== true}>
+							<div class="pt-4 text-center">
+								<A
+									href={`/login?path=${encodeURIComponent(`/matches/${params.id ?? ''}`)}`}
+									class="btn btn-primary"
+								>
+									{t('Login')}
+								</A>
+							</div>
+						</Show>
+					</Show>
+				}
+			>
 				{(match) => (
 					<div class="space-y-5">
 						<Show when={!match().isLive}>

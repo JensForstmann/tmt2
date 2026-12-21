@@ -199,5 +199,8 @@
 	"Knife round": "Knife round",
 	"Knife round in progress": "Knife round en cours",
 	"won the knife round and is choosing a side": "a gagné le knife round et choisit un camp",
-	"won the knife round and chose": "a gagné le knife round et a choisi"
+	"won the knife round and chose": "a gagné le knife round et a choisi",
+	"Only matches created or opened in this browser are shown.": "Seuls les matchs créés ou ouverts dans ce navigateur sont affichés.",
+	"Remove from this list": "Retirer de cette liste",
+	"The match was not found or the link is incomplete.": "Le match est introuvable ou le lien est incomplet."
 }

@@ -161,6 +161,7 @@ _Example screenshot: Create a new match from the web frontend (both dark and lig
 
 
 To let others create matches without an admin token see [Anonymous Access](#anonymous-access).
+Without a login the match list only shows the matches which were created or opened (with their link) in the same browser.
 
 
 

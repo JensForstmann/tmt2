@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Add scoreboard with live stats and a timer for the current phase (freeze time, pause, tactical timeout, round, bomb) on match detail page.
 - Add `.admin` ingame command which sets the new `needsAttentionSince` property on the match data.
+- Show users who are not logged in the matches which were created or opened in the same browser in the match list of the frontend. They can be removed from the list.
 - Add predefined match list filter to frontend to show all live matches which needs attention.
 - Add notification bell to frontend to indicate how many matches need attention.
 - Show the CSTV connection info (join link, connect command and delay) in the game server card on the match detail and game server page.
@@ -40,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fix rcon command injection: map names, the log secret and round backup file names were sent to the game server unescaped. Everybody who could create or change a match (also without an admin token, e.g. on a managed game server) could execute any rcon command, including changing `rcon_password`. Now they are escaped, also for matches which were saved before.
+- Fix the match page of the frontend sending thousands of requests per second to TMT if the secret in the link was wrong, and loading forever if the link had no secret. Now it shows an error message.
+- Fix the match list of the frontend not showing all matches after logging in, if matches were loaded before without a login, and still showing all matches after logging out.
 - Fix the match being finished by changing `canClinch` during the election.
 - Fix matches being saved although they could not be created (e.g. because the game server was already in use or not reachable). They were returned by the HTTP API as stopped matches, e.g. when searching by `passthrough`. Now a match is only saved and returned after it was created successfully. Failed attempts of previous versions stay in the database.
 - Fix changing the match `mode` (`SINGLE` or `LOOP`) being ignored by the HTTP endpoint which updates a match (and the edit page of the frontend). The new mode is used at the end of the current match.

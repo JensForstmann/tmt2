@@ -15,7 +15,8 @@ import {
 } from '../../common';
 import { ErrorComponent } from './components/ErrorComponent';
 import { NavBar } from './components/NavBar';
-import { getToken } from './utils/auth';
+import { getToken, isLoggedIn } from './utils/auth';
+import { isMyMatch } from './utils/myMatches';
 import { syncServerTime } from './utils/serverTime';
 import { updateDarkClasses } from './utils/theme';
 import { createWebSocket } from './utils/webSocket';
@@ -31,6 +32,13 @@ const [globalStore, setGlobalStore] = createStore<{
 	matches?: GlobalStoreMatch[];
 }>();
 export { globalStore };
+
+/**
+ * Matches to show in lists: all for logged-in users, otherwise only those created or opened in this browser
+ * (the store might still contain all matches after a logout).
+ */
+export const getVisibleMatches = () =>
+	globalStore.matches?.filter((m) => isLoggedIn() === true || isMyMatch(m.data.id));
 
 export const fetchMatch = async (matchId: string, secret?: string) => {
 	const matches = await fetchMatches([{ id: matchId, secret: secret }]);

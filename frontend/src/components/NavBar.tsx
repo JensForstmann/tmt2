@@ -1,6 +1,6 @@
 import { A, AnchorProps } from '@solidjs/router';
 import { Component, Match, Show, Switch } from 'solid-js';
-import { globalStore } from '../App';
+import { getVisibleMatches } from '../App';
 import {
 	SvgCheck,
 	SvgInfo,
@@ -27,7 +27,7 @@ const NavLink = (props: AnchorProps) => {
 
 export const NavBar: Component = () => {
 	const matchesNeedingAttention = () =>
-		globalStore.matches?.filter((m) => m.data.isLive && m.data.needsAttentionSince);
+		getVisibleMatches()?.filter((m) => m.data.isLive && m.data.needsAttentionSince);
 	return (
 		<nav class="bg-base-300 flex items-center justify-center space-x-1 p-2 lg:space-x-10">
 			<div class="w-1 lg:w-20" />

@@ -1,7 +1,7 @@
 import { A } from '@solidjs/router';
 import { Component, For, Show } from 'solid-js';
 import { getTotalNumberOfMaps, IMatch } from '../../../common';
-import { SvgNavigateNext } from '../assets/Icons';
+import { SvgDelete, SvgNavigateNext } from '../assets/Icons';
 import { t } from '../utils/locale';
 
 export const MatchTableColumns = [
@@ -45,9 +45,14 @@ const diffString = (createdAt: number | null) => {
 	return '';
 };
 
-export const MatchList: Component<{ matches: IMatch[]; columnsToShow: TColumnsToShow }> = (
-	props
-) => {
+export const MatchList: Component<{
+	matches: IMatch[];
+	columnsToShow: TColumnsToShow;
+	/** Adds the secret to the links, needed for users who are not logged in. */
+	linkWithSecret?: boolean;
+	/** Adds a button to remove a match from the list. */
+	onRemove?: (id: string) => void;
+}> = (props) => {
 	const cts = () => props.columnsToShow;
 	return (
 		<table class="table-zebra table">
@@ -68,6 +73,7 @@ export const MatchList: Component<{ matches: IMatch[]; columnsToShow: TColumnsTo
 					{cts().MAP_SCORE && <th>{MatchTableColumnLabels.MAP_SCORE}</th>}
 					{cts().GAME_SERVER && <th>{MatchTableColumnLabels.GAME_SERVER}</th>}
 					{cts().DETAILS && <th>{MatchTableColumnLabels.DETAILS}</th>}
+					{props.onRemove && <th />}
 				</tr>
 			</thead>
 			<tbody>
@@ -118,11 +124,27 @@ export const MatchList: Component<{ matches: IMatch[]; columnsToShow: TColumnsTo
 							{cts().DETAILS && (
 								<td>
 									<A
-										href={`/matches/${match.id}`}
+										href={
+											`/matches/${match.id}` +
+											(props.linkWithSecret
+												? `?secret=${match.tmtSecret}`
+												: '')
+										}
 										class="btn btn-circle btn-outline"
 									>
 										<SvgNavigateNext class="inline-block" />
 									</A>
+								</td>
+							)}
+							{props.onRemove && (
+								<td>
+									<button
+										class="btn btn-circle btn-ghost"
+										title={t('Remove from this list')}
+										onClick={() => props.onRemove?.(match.id)}
+									>
+										<SvgDelete class="inline-block" />
+									</button>
 								</td>
 							)}
 						</tr>
