@@ -48,6 +48,7 @@ const checkRconCommands = (
 export class MatchesController extends Controller {
 	/**
 	 * Create and supervise a new match.
+	 * The access token can only be omitted if anonymous access is allowed (TMT_ALLOW_ANONYMOUS).
 	 */
 	@Post()
 	@SuccessResponse(201)

@@ -42,10 +42,9 @@ describe('HTTP API', () => {
 		...dto,
 	});
 
-	/** Creates a match, by default without a token (like everybody can do). */
-	const createMatch = async (dto?: Partial<IMatchCreateDto>, token?: string) => {
+	const createMatch = async (dto?: Partial<IMatchCreateDto>) => {
 		const response = await backend.request('POST', '/api/matches', {
-			token,
+			token: GLOBAL,
 			body: getCreateDto(dto),
 		});
 		assert.equal(response.status, 201);
@@ -111,10 +110,11 @@ describe('HTTP API', () => {
 			assert.equal((await login()).status, 401);
 		});
 
-		it('is needed for everything except creating a match', async () => {
+		it('is needed for everything', async () => {
 			const { id } = await createMatch();
 			const requests = [
 				['GET', '/api/matches'],
+				['POST', '/api/matches'],
 				['GET', `/api/matches/${id}`],
 				['GET', `/api/matches/${id}/events`],
 				['PATCH', `/api/matches/${id}`],
@@ -123,6 +123,7 @@ describe('HTTP API', () => {
 				['POST', `/api/matches/${id}/server/rcon`],
 				['GET', '/api/gameservers'],
 				['POST', '/api/gameservers'],
+				['GET', '/api/presets'],
 				['POST', '/api/presets'],
 				['GET', '/api/debug'],
 			] as const;
@@ -156,9 +157,28 @@ describe('HTTP API', () => {
 			}
 		});
 
-		it('is not needed for the config', async () => {
-			const { body } = await backend.request('GET', '/api/config');
-			assert.deepEqual(body, { tmtLogAddress: backend.url });
+		it('is needed to create a match', async () => {
+			const { tmtSecret } = await createMatch();
+			gameServer.commands.length = 0;
+			for (const token of [undefined, '', 'Bearer wrong', `Bearer ${tmtSecret}`]) {
+				const response = await backend.request('POST', '/api/matches', {
+					token,
+					body: getCreateDto(),
+				});
+				assert.equal(response.status, 401, token);
+			}
+			assert.deepEqual(gameServer.commands, []);
+		});
+
+		it('is needed for the log address of the config, but not for the rest', async () => {
+			for (const token of [undefined, 'Bearer wrong']) {
+				const { body } = await backend.request('GET', '/api/config', { token });
+				assert.deepEqual(body, { tmtLogAddress: null, allowAnonymous: false });
+			}
+			assert.deepEqual(await get('/api/config'), {
+				tmtLogAddress: backend.url,
+				allowAnonymous: false,
+			});
 		});
 	});
 
@@ -201,6 +221,7 @@ describe('HTTP API', () => {
 			const name = '3070923343/fy pool day';
 			for (const dto of [{ mapPool: [name] }, { electionSteps: getFixedMapSteps(name) }]) {
 				const { body } = await backend.request('POST', '/api/matches', {
+					token: GLOBAL,
 					body: getCreateDto(dto),
 				});
 				assert.match(JSON.stringify(body), /invalid map name .* without spaces/);
@@ -216,6 +237,7 @@ describe('HTTP API', () => {
 		it('rejects a game server which is already in use', async () => {
 			const { id } = await createMatch();
 			const response = await backend.request('POST', '/api/matches', {
+				token: GLOBAL,
 				body: getCreateDto(),
 			});
 			assert.deepEqual(
@@ -227,7 +249,9 @@ describe('HTTP API', () => {
 		it('rejects a game server which is used by a match that is still starting', async () => {
 			// both requests arrive before the first match is connected to the game server
 			const responses = await Promise.all(
-				[1, 2].map(() => backend.request('POST', '/api/matches', { body: getCreateDto() }))
+				[1, 2].map(() =>
+					backend.request('POST', '/api/matches', { token: GLOBAL, body: getCreateDto() })
+				)
 			);
 			responses
 				.filter((response) => response.status === 201)
@@ -248,6 +272,7 @@ describe('HTTP API', () => {
 				(await get(`/api/matches?passthrough=${passthrough}`)) as IMatch[];
 			const create = (dto: Partial<IMatchCreateDto> = {}) =>
 				backend.request('POST', '/api/matches', {
+					token: GLOBAL,
 					body: getCreateDto({ passthrough, ...dto }),
 				});
 
@@ -580,11 +605,6 @@ describe('HTTP API', () => {
 	});
 
 	describe('presets', () => {
-		const getPresetIds = async (token?: string) => {
-			const response = await backend.request('GET', '/api/presets', { token });
-			return (response.body as IPreset[]).map((preset) => preset.id);
-		};
-
 		it('rejects invalid map names', async () => {
 			const response = await backend.request('POST', '/api/presets', {
 				token: GLOBAL,
@@ -618,38 +638,6 @@ describe('HTTP API', () => {
 				await backend.request('DELETE', `/api/presets/${preset.id}`, { token: GLOBAL });
 			}
 		});
-
-		it('can be created for everybody or only for logged in users', async () => {
-			const create = async (isPublic?: boolean) => {
-				const response = await backend.request('POST', '/api/presets', {
-					token: GLOBAL,
-					body: { name: `public: ${String(isPublic)}`, isPublic, data: getCreateDto() },
-				});
-				assert.equal(response.status, 201);
-				return response.body as IPreset;
-			};
-			const publicPreset = await create(true);
-			const privatePreset = await create(false);
-			const defaultPreset = await create();
-			try {
-				assert.deepEqual(
-					[publicPreset.isPublic, privatePreset.isPublic, defaultPreset.isPublic],
-					[true, false, false]
-				);
-				const forEverybody = await getPresetIds();
-				assert.ok(forEverybody.includes(publicPreset.id));
-				assert.ok(!forEverybody.includes(privatePreset.id));
-				assert.ok(!forEverybody.includes(defaultPreset.id));
-				const forLoggedIn = await getPresetIds(GLOBAL);
-				for (const preset of [publicPreset, privatePreset, defaultPreset]) {
-					assert.ok(forLoggedIn.includes(preset.id));
-				}
-			} finally {
-				for (const preset of [publicPreset, privatePreset, defaultPreset]) {
-					await backend.request('DELETE', `/api/presets/${preset.id}`, { token: GLOBAL });
-				}
-			}
-		});
 	});
 
 	describe('managed game server', () => {
@@ -681,6 +669,7 @@ describe('HTTP API', () => {
 			]);
 			// there is no other one
 			const response = await backend.request('POST', '/api/matches', {
+				token: GLOBAL,
 				body: getCreateDto({ gameServer: null }),
 			});
 			assert.deepEqual(
@@ -710,6 +699,7 @@ describe('HTTP API', () => {
 			// a match with the address of the managed game server as its own game server
 			await createMatch();
 			const response = await backend.request('POST', '/api/matches', {
+				token: GLOBAL,
 				body: getCreateDto({ gameServer: null }),
 			});
 			assert.deepEqual(
@@ -743,6 +733,7 @@ describe('HTTP API', () => {
 			const login = gameServer.waitForLogin();
 			const creation = backend
 				.request('POST', '/api/matches', {
+					token: GLOBAL,
 					body: getCreateDto({ gameServer: null, passthrough: 'killed' }),
 				})
 				.catch(() => 'killed');
@@ -772,15 +763,13 @@ describe('HTTP API', () => {
 
 		it('reveals its rcon password when creating a match with a global token', async () => {
 			await addGameServer();
-			const match = await createMatch({ gameServer: null }, GLOBAL);
+			const match = await createMatch({ gameServer: null });
 			assert.equal(match.gameServer.rconPassword, RCON_PASSWORD);
 		});
 
-		it('does not reveal its rcon password', async () => {
+		it('does not reveal its rcon password with the token of the match', async () => {
 			await addGameServer();
-			const match = await createMatch({ gameServer: null });
-			assert.ok(!JSON.stringify(match).includes(RCON_PASSWORD));
-			const { id, tmtSecret } = match;
+			const { id, tmtSecret } = await createMatch({ gameServer: null });
 			assert.equal((await getMatch(id, tmtSecret)).gameServer.rconPassword, '');
 			assert.equal((await getMatch(id)).gameServer.rconPassword, RCON_PASSWORD);
 

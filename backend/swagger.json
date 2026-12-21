@@ -2659,11 +2659,17 @@
 				"properties": {
 					"tmtLogAddress": {
 						"type": "string",
-						"nullable": true
+						"nullable": true,
+						"description": "`null` if it is not set, or if the request has no global access token and anonymous access is not allowed."
+					},
+					"allowAnonymous": {
+						"type": "boolean",
+						"description": "Whether matches can be created without an access token (TMT_ALLOW_ANONYMOUS)."
 					}
 				},
 				"required": [
-					"tmtLogAddress"
+					"tmtLogAddress",
+					"allowAnonymous"
 				],
 				"type": "object",
 				"additionalProperties": false
@@ -2709,7 +2715,7 @@
 						}
 					}
 				},
-				"description": "Get all configured presets.",
+				"description": "Get all configured presets.\nIf anonymous access is allowed (TMT_ALLOW_ANONYMOUS), the access token can be omitted to get only the public ones.",
 				"security": [
 					{
 						"bearer_token_optional": []
@@ -2816,7 +2822,7 @@
 						}
 					}
 				},
-				"description": "Create and supervise a new match.",
+				"description": "Create and supervise a new match.\nThe access token can only be omitted if anonymous access is allowed (TMT_ALLOW_ANONYMOUS).",
 				"security": [
 					{
 						"bearer_token_optional": []
@@ -3578,7 +3584,7 @@
 						}
 					}
 				},
-				"description": "Get some internal config variables. Currently only the set TMT_LOG_ADDRESS.",
+				"description": "Get some internal config variables: TMT_ALLOW_ANONYMOUS and TMT_LOG_ADDRESS.\nAn access token is not required, but without a global one TMT_LOG_ADDRESS is only included if anonymous access is allowed.",
 				"security": [],
 				"parameters": []
 			}

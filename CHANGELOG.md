@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Map names (`mapPool`, fixed maps in `electionSteps` and the `name` of a match map) may only contain letters, digits, `_`, `.` and `-`. The friendly name after a `/` must not contain `/`, `"`, `;`, spaces or line breaks.
     - `logSecret` may only contain letters, digits, `_` and `-`.
     - Only round backups of the match itself can be loaded (file name starts with `round_backup_<match id>_`, no `"`, `;`, line breaks, `/` or `\`).
+- **BREAKING:** Matches can no longer be created without an access token by default (neither with the HTTP API nor in the frontend), also public presets are only available with one. Set the new environment variable `TMT_ALLOW_ANONYMOUS` to `true` to allow it again. A wrong access token is now always rejected with `401`, even if anonymous access is allowed.
+- **BREAKING:** The HTTP `config` endpoint only returns the `tmtLogAddress` with a global access token or if anonymous access is allowed, otherwise it is `null`. The new field `allowAnonymous` tells whether anonymous access is allowed.
 - **BREAKING:** HTTP endpoints now respond with a fitting status code (`400`, `403`, `404` or `409`) instead of `500` if the request cannot be fulfilled (e.g. invalid election steps, game server already in use or no free game server available). Error messages no longer start with `Error: `.
 - Move some navbar buttons to a new settings menu in the frontend: Login/logout, theme selection and hyperlink to info page.
 - Improve WebSocket connection between browser and TMT.

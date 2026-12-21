@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'fs';
 import path from 'path';
-import { getEnv } from './env';
+import { getBooleanEnv, getEnv } from './env';
 import { checkAndNormalizeLogAddress } from './logAddress';
 
 export const TMT_LOG_ADDRESS: string | null = (() => {
@@ -14,6 +14,18 @@ export const TMT_LOG_ADDRESS: string | null = (() => {
 		throw new Error('invalid environment variable: TMT_LOG_ADDRESS');
 	}
 	return addr;
+})();
+
+/** Whether matches can be created and public presets can be read without an access token. */
+export const TMT_ALLOW_ANONYMOUS: boolean = (() => {
+	const allowAnonymous = getBooleanEnv('TMT_ALLOW_ANONYMOUS') ?? false;
+	if (allowAnonymous) {
+		console.warn('Anonymous access is allowed (TMT_ALLOW_ANONYMOUS)');
+		console.warn(
+			'Everybody who can reach TMT can create matches, also on managed game servers'
+		);
+	}
+	return allowAnonymous;
 })();
 
 export const APP_DIR = (() => {

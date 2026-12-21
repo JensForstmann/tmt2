@@ -41,7 +41,7 @@ import { AddElectionStep, getElectionStepString } from './ElectionStep';
 import { ErrorComponent } from './ErrorComponent';
 import { SelectInput, TextArea, TextInput, CheckboxInput } from './Inputs';
 import { Modal } from './Modal';
-import { isLoggedIn } from '../utils/auth';
+import { isAnonymousAllowed, isLoggedIn } from '../utils/auth';
 import { setGlobalErrorMessage } from '../App';
 
 /**
@@ -78,7 +78,8 @@ const Presets: Component<{
 		}
 		const presetCreateDto: IPresetCreateDto = {
 			name: presetName(),
-			isPublic: presetIsPublic(),
+			// not public if the user cannot see (and change) it
+			isPublic: isAnonymousAllowed && presetIsPublic(),
 			data: minifyDto(copyObject(props.matchCreateDto)),
 		};
 		fetcher<IPreset>('POST', `/api/presets`, presetCreateDto)
@@ -186,17 +187,19 @@ const Presets: Component<{
 							onInput={(e) => setPresetName(e.currentTarget.value)}
 						/>
 					</div>
-					<SelectInput
-						label={t('Can be used by')}
-						onInput={(e) => setPresetIsPublic(e.currentTarget.value === 'true')}
-					>
-						<option value="true" selected={presetIsPublic()}>
-							{t('Everybody')}
-						</option>
-						<option value="false" selected={!presetIsPublic()}>
-							{t('Only logged in users')}
-						</option>
-					</SelectInput>
+					<Show when={isAnonymousAllowed}>
+						<SelectInput
+							label={t('Can be used by')}
+							onInput={(e) => setPresetIsPublic(e.currentTarget.value === 'true')}
+						>
+							<option value="true" selected={presetIsPublic()}>
+								{t('Everybody')}
+							</option>
+							<option value="false" selected={!presetIsPublic()}>
+								{t('Only logged in users')}
+							</option>
+						</SelectInput>
+					</Show>
 					<button
 						class="btn"
 						onClick={() => addPreset()}

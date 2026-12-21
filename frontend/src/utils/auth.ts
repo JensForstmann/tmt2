@@ -1,5 +1,6 @@
 import { useNavigate } from '@solidjs/router';
 import { createSignal } from 'solid-js';
+import { IConfig } from '../../../common';
 import { API_HOST } from './fetcher';
 
 export const [isLoggedIn, setIsLoggedIn] = createSignal<boolean>();
@@ -19,7 +20,26 @@ const isTokenOk = async (token: string | null): Promise<boolean> => {
 	return res.status >= 200 && res.status <= 299;
 };
 
-setIsLoggedIn(await isTokenOk(localStorage.getItem('token')));
+const fetchAllowAnonymous = async (): Promise<boolean> => {
+	try {
+		const res = await fetch(`${API_HOST}/api/config`);
+		return res.ok && ((await res.json()) as IConfig).allowAnonymous;
+	} catch (err) {
+		console.error(`Cannot get config: ${String(err)}`);
+		return false;
+	}
+};
+
+const [tokenOk, allowAnonymous] = await Promise.all([
+	isTokenOk(localStorage.getItem('token')),
+	fetchAllowAnonymous(),
+]);
+setIsLoggedIn(tokenOk);
+
+/** Whether matches can be created without a login, does not change while the backend is running. */
+export const isAnonymousAllowed = allowAnonymous;
+
+export const canCreateMatches = () => isLoggedIn() === true || isAnonymousAllowed;
 
 export const login = async (token: string): Promise<boolean> => {
 	if (await isTokenOk(token)) {

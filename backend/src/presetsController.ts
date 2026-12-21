@@ -19,6 +19,7 @@ import * as Presets from './presets';
 export class PresetsController extends Controller {
 	/**
 	 * Get all configured presets.
+	 * If anonymous access is allowed (TMT_ALLOW_ANONYMOUS), the access token can be omitted to get only the public ones.
 	 */
 	@Get()
 	@Security('bearer_token_optional')

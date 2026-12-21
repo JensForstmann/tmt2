@@ -47,8 +47,14 @@ export class TestBackend {
 		readonly storageFolder: string
 	) {}
 
-	/** @param storageFolder of a previous backend to simulate a restart, by default a new one */
-	static async start(storageFolder = TestBackend.createStorageFolder()) {
+	/**
+	 * @param storageFolder of a previous backend to simulate a restart, by default a new one
+	 * @param env additional environment variables
+	 */
+	static async start(
+		storageFolder = TestBackend.createStorageFolder(),
+		env: Record<string, string> = {}
+	) {
 		const port = await getFreePort();
 		const url = `http://127.0.0.1:${port}`;
 		const child = spawn(
@@ -62,6 +68,7 @@ export class TestBackend {
 					TMT_STORAGE_FOLDER: storageFolder,
 					TMT_PORT: port.toString(),
 					TMT_LOG_ADDRESS: url,
+					...env,
 				},
 			}
 		);

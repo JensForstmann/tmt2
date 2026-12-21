@@ -76,6 +76,7 @@ Table of Contents:
   - [Security / Authentication](#security--authentication)
     - [global access tokens](#global-access-tokens)
     - [match specific access tokens](#match-specific-access-tokens)
+    - [Anonymous Access](#anonymous-access)
 - [Development](#development)
   - [Docker](#docker)
   - [Install dependencies and run application in development mode](#install-dependencies-and-run-application-in-development-mode)
@@ -143,6 +144,11 @@ so that TMT is not updated unexpectedly. See the [changelog](CHANGELOG.md) befor
 After running the container you can open the web frontend: http://192.168.1.10:8080
 (replace `192.168.1.10` with the address of the machine TMT is running on)
 
+Log in with your admin token (settings menu in the upper right corner) to create a match.
+A random admin token is generated at the first startup, you can find it in the `access_tokens.json` file in the storage folder.
+It is also printed in the first lines of the log output (`docker logs tmt2`),
+but only at the startup which generated it.
+
 Check the "TMT Log Address" when creating a match: if `TMT_LOG_ADDRESS` is not set,
 the address from your browser is prefilled.
 It might not be reachable from the game server, especially if you have opened the web frontend via `localhost`.
@@ -154,11 +160,7 @@ _Example screenshot: Create a new match from the web frontend (both dark and lig
 
 
 
-Even without an admin token you can create and manage matches (but only your own ones).
-If you want to know your admin token (a random one is generated at the first startup)
-take a look at the `access_tokens.json` file in the storage folder.
-It is also printed in the first lines of the log output (`docker logs tmt2`),
-but only at the startup which generated it.
+To let others create matches without an admin token see [Anonymous Access](#anonymous-access).
 
 
 
@@ -203,6 +205,7 @@ TMT is configured with environment variables
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
 | `TMT_LOG_ADDRESS` | no, but recommended | | Address the game server must send the logs to, from the point of view of the game server (e.g. `http://192.168.1.10:8080`). If it's not set, `tmtLogAddress` must be set for every match. |
+| `TMT_ALLOW_ANONYMOUS` | no | `false` | `true`: matches can be created without an access token, see [Anonymous Access](#anonymous-access). |
 | `TMT_PORT` | no | `8080` | HTTP port that TMT listens on. |
 | `TMT_STORAGE_FOLDER` | no | `storage` | Folder where TMT stores its data. A relative path starts at the working directory (docker: `/app/backend`). |
 | `TMT_SAY_PREFIX` | no | `[TMT] ` (with a space at the end) | Ingame prefix of every chat message sent by TMT. |
@@ -499,7 +502,7 @@ Keep the token secret: requests should be sent by the backend of your system, no
 
 The easiest way to get the JSON payload is the web frontend:
 
-1. Open the page to create a match and fill in the form.
+1. Log in, open the page to create a match and fill in the form.
 2. Copy the content of the "JSON Payload" field at the end of the advanced settings.
    It always contains the current values of the form, the match doesn't have to be created.
 3. Use it as a template in your system and replace the values which are different for every match
@@ -741,6 +744,22 @@ If the file does not exist at startup a new one with a single auto generated glo
 ### match specific access tokens
 
 Every match will have a `tmtSecret` property. This can be used in the same way as a global access token.
+
+
+
+### Anonymous Access
+
+By default an access token is required to create a match.
+Set the environment variable `TMT_ALLOW_ANONYMOUS` to `true` to allow everybody who can reach TMT to:
+
+- create matches, also on your managed game servers
+- manage their own matches (with the `tmtSecret`), including executing rcon commands on the game server
+- use the presets which are public ("Can be used by: Everybody")
+
+Everything else still requires a global access token. Requests with a wrong token are always rejected.
+
+> [!WARNING]
+> Only allow anonymous access if you trust everybody who can reach TMT, e.g. in a local network.
 
 
 

@@ -25,9 +25,10 @@ export const createFetcher = (token?: () => string | undefined) => {
 		});
 
 		if (response.status === 401) {
-			setIsLoggedIn(false);
+			// must be read first: pages which need a login leave as soon as the user is logged out
 			const { pathname, search, hash } = window.location;
 			const encodedPath = encodeURIComponent(pathname + search + hash);
+			setIsLoggedIn(false);
 			window.location.assign(`/login?path=${encodedPath}`);
 			return undefined;
 		} else if (

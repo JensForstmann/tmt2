@@ -12,6 +12,7 @@ import {
 	MatchTableColumns,
 	TColumnsToShow,
 } from '../components/MatchList';
+import { canCreateMatches } from '../utils/auth';
 import { t } from '../utils/locale';
 
 const defaultColumns: TColumnsToShow = {
@@ -201,10 +202,15 @@ export const MatchesPage: Component = () => {
 						</div>
 					</div>
 					<div class="w-4" />
-					<A href="/matches/create" class="btn btn-primary align-right w-1/2 lg:w-auto">
-						<SvgAdd />
-						{t('Create new Match')}
-					</A>
+					<Show when={canCreateMatches()}>
+						<A
+							href="/matches/create"
+							class="btn btn-primary align-right w-1/2 lg:w-auto"
+						>
+							<SvgAdd />
+							{t('Create new Match')}
+						</A>
+					</Show>
 				</div>
 			</div>
 			<ErrorComponent errorMessage={errorMessage()} />

@@ -1,8 +1,9 @@
-import { useNavigate } from '@solidjs/router';
-import { Component } from 'solid-js';
+import { Navigate, useNavigate } from '@solidjs/router';
+import { Component, Show } from 'solid-js';
 import { IMatch, IMatchUpdateDto } from '../../../common';
 import { Card } from '../components/Card';
 import { CreateUpdateMatch, getSimpleElectionSteps } from '../components/CreateUpdateMatch';
+import { canCreateMatches } from '../utils/auth';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
 
@@ -33,7 +34,7 @@ const DEFAULT_RCON_MATCH = [
 ];
 const DEFAULT_RCON_END = ['say > MATCH END RCON LOADED <'];
 
-export const CreatePage: Component = () => {
+const CreateMatch: Component = () => {
 	const navigate = useNavigate();
 	const fetcher = createFetcher();
 
@@ -76,5 +77,17 @@ export const CreatePage: Component = () => {
 				callback={submit}
 			/>
 		</Card>
+	);
+};
+
+/** Leads to the login right away if it is needed, otherwise the input would be lost when submitting it. */
+export const CreatePage: Component = () => {
+	return (
+		<Show
+			when={canCreateMatches()}
+			fallback={<Navigate href={`/login?path=${encodeURIComponent('/matches/create')}`} />}
+		>
+			<CreateMatch />
+		</Show>
 	);
 };

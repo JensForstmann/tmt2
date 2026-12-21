@@ -1,5 +1,6 @@
 import { Request } from 'express';
 import { generate as shortUuid } from 'short-uuid';
+import { TMT_ALLOW_ANONYMOUS } from './config';
 import { HttpError } from './httpError';
 import * as MatchService from './matchService';
 import * as Storage from './storage';
@@ -84,12 +85,17 @@ export const isValidMatchToken = (token?: string, matchId?: string) => {
 	return false;
 };
 
+/**
+ * - `bearer_token`: a valid token is required.
+ * - `bearer_token_optional`: the token can be omitted if anonymous access is allowed (TMT_ALLOW_ANONYMOUS).
+ *   A wrong token is always rejected.
+ */
 export const expressAuthentication = async (
 	req: Request,
 	securityName: string
 ): Promise<IAuthResponse | IAuthResponseOptional> => {
+	const bearerToken = req.get('Authorization');
 	if (securityName === 'bearer_token' || securityName === 'bearer_token_optional') {
-		const bearerToken = req.get('Authorization');
 		const matchId = req.params['id'];
 		const result = isAuthorized(bearerToken, typeof matchId === 'string' ? matchId : undefined);
 		if (result) {
@@ -97,7 +103,7 @@ export const expressAuthentication = async (
 		}
 	}
 
-	if (securityName === 'bearer_token_optional') {
+	if (securityName === 'bearer_token_optional' && TMT_ALLOW_ANONYMOUS && !bearerToken) {
 		return Promise.resolve({
 			type: 'UNAUTHORIZED',
 		});
