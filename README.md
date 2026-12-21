@@ -15,7 +15,7 @@ websites or others via a REST API and webhooks to send real time notifications.
 
 - Fully configure the tournament match beforehand (and edit it after it's created)
 - Play as many maps as you want in a series (BO1, BO2, BO3, BO*...)
-- Configure how to ban and pick maps & sides, even knife-for-side is supported
+- Configure how to ban and pick maps & sides, even knife-for-side is supported (see section [Election Steps](#election-steps))
 - Support for workshop maps
 - Automatic map changes & side switches
 - Ingame chat commands for the players (see section [Ingame Chat Commands](#ingame-chat-commands))
@@ -55,6 +55,16 @@ Table of Contents:
     - [Create your first Match](#create-your-first-match)
     - [Ingame Chat Commands](#ingame-chat-commands)
   - [Configuration](#configuration)
+  - [Match Configuration](#match-configuration)
+    - [Match Properties](#match-properties)
+    - [Maps](#maps)
+    - [Election Steps](#election-steps)
+      - [Map Modes](#map-modes)
+      - [Side Modes](#side-modes)
+      - [Teams (`who`)](#teams-who)
+      - [Rules](#rules)
+      - [Common Election Steps](#common-election-steps)
+    - [RCON Commands](#rcon-commands)
   - [Integrate TMT into another System](#integrate-tmt-into-another-system)
     - [1. Get an Access Token](#1-get-an-access-token)
     - [2. Create a Match](#2-create-a-match)
@@ -210,6 +220,268 @@ TMT_SAY_PREFIX="[TMT] "
 
 
 
+## Match Configuration
+
+This section describes all properties you can set when creating a match, either in the web frontend or with the API.
+See [Create a Match](#2-create-a-match) for a small example payload and how to send it.
+
+
+
+### Match Properties
+
+| Property | Required | Default | Description |
+| --- | --- | --- | --- |
+| `mapPool` | yes | | List of maps the teams can pick or ban, see [Maps](#maps). Can be empty (`[]`) if only fixed maps are played. |
+| `electionSteps` | yes | | How the maps and starting sides are chosen, see [Election Steps](#election-steps). |
+| `teamA`, `teamB` | yes | | The two teams, see the next table. |
+| `gameServer` | yes | | Game server with `ip`, `port` and `rconPassword`. Use `null` to let TMT choose a free one from its pool of managed game servers. |
+| `passthrough` | no | `null` | Id of the match in your own system. It is part of all responses and webhooks. |
+| `rconCommands` | no | no commands | Commands TMT executes on the game server, see [RCON Commands](#rcon-commands). |
+| `canClinch` | no | `true` | `true`: the match ends as soon as a team cannot be overtaken (e.g. after 2:0 in a BO3). `false`: all maps are played. |
+| `matchEndAction` | no | `NONE` | What happens some time (at least 60 seconds) after the match end: `NONE`, `KICK_ALL` (kick all players) or `QUIT_SERVER` (shut down the game server). |
+| `mode` | no | `SINGLE` | `SINGLE`: TMT stops the match after its end. `LOOP`: the match starts again with the election. |
+| `tmtLogAddress` | no | `TMT_LOG_ADDRESS` | Address the game server sends its logs to. Required if `TMT_LOG_ADDRESS` is not set (see [Configuration](#configuration)). |
+| `webhookUrl` | no | `null` | Address TMT sends events to, see [Webhooks](#webhooks). |
+| `webhookHeaders` | no | no headers | Additional headers for each webhook request, e.g. for authentication. |
+
+`teamA` and `teamB` have these properties:
+
+| Property | Required | Default | Description |
+| --- | --- | --- | --- |
+| `name` | yes | | Name of the team. |
+| `passthrough` | no | `null` | Id of the team in your own system. It is part of all responses and webhooks. |
+| `advantage` | no | `0` | Number of maps the team has already won when the match starts, e.g. `1` for the winner of the upper bracket in a final. |
+| `playerSteamIds64` | no | `[]` | Steam IDs (Steam ID 64) of the players. They are assigned to the team automatically and cannot change it. All other players choose their team with `.team`. |
+
+
+
+### Maps
+
+The names in `mapPool` and of fixed maps can have these formats:
+
+| Format | Example | Description |
+| --- | --- | --- |
+| `<map>` | `de_ancient` | Map which is installed on the game server. |
+| `<workshop id>` | `3070923343` | Workshop map, the name consists of digits only. |
+| `<map or workshop id>/<friendly name>` | `3070923343/fy_pool_day` | The players see and type the friendly name (e.g. `.ban fy_pool_day`). Recommended for workshop maps. It should not contain spaces, otherwise the players cannot pick or ban the map. |
+
+
+
+### Election Steps
+
+The election decides which maps are played and which team starts on which side.
+It takes place in the ingame chat (see [Ingame Chat Commands](#ingame-chat-commands)) before the first map.
+
+`electionSteps` is a list of steps which are executed from top to bottom. There are two kinds of steps:
+
+- **Remove a map:** a map is banned from the map pool. The step only has a `map` property.
+- **Add a map:** a map is chosen and will be played. The step also needs a `side` property for the starting sides.
+
+The maps are played in the same order in which they were added.
+So the number of steps which add a map is the number of maps in the series (e.g. three for a BO3).
+
+Example with the map pool `de_ancient`, `de_inferno` and `de_nuke` (BO1):
+
+| Step | What happens | Remaining map pool |
+| --- | --- | --- |
+| `{ "map": { "mode": "BAN", "who": "TEAM_A" } }` | Team A writes `.ban de_nuke` | `de_ancient`, `de_inferno` |
+| `{ "map": { "mode": "BAN", "who": "TEAM_B" } }` | Team B writes `.ban de_ancient` | `de_inferno` |
+| `{ "map": { "mode": "RANDOM_PICK" }, "side": { "mode": "KNIFE" } }` | Only `de_inferno` is left, so it will be played. The winner of a knife round chooses the starting side. | |
+
+A `RANDOM_PICK` with only one map left is the usual way to play the last remaining map (decider).
+
+
+
+#### Map Modes
+
+| `map.mode` | Who decides | Map is played | Map is removed from the map pool | Additional properties |
+| --- | --- | --- | --- | --- |
+| `BAN` | one team | no | yes | `map.who` |
+| `RANDOM_BAN` | TMT (random) | no | yes | |
+| `PICK` | one team | yes | yes | `map.who`, `side` |
+| `AGREE` | both teams must agree on the same map | yes | yes | `side` |
+| `RANDOM_PICK` | TMT (random) | yes | yes | `side` |
+| `FIXED` | you, with `map.fixed` (e.g. `de_ancient`) | yes | no, the map pool is ignored | `map.fixed`, `side` |
+
+
+
+#### Side Modes
+
+| `side.mode` | Who decides | Additional properties |
+| --- | --- | --- |
+| `KNIFE` | the winner of a knife round, which is played directly before the map | |
+| `PICK` | one team during the election | `side.who` |
+| `RANDOM` | TMT (random) | |
+| `FIXED` | you, with `side.fixed` (e.g. `TEAM_A_CT`) | `side.fixed` |
+
+`side.fixed` consists of a team and its starting side:
+`TEAM_A_CT`, `TEAM_A_T`, `TEAM_B_CT`, `TEAM_B_T`, `TEAM_X_CT`, `TEAM_X_T`, `TEAM_Y_CT` or `TEAM_Y_T`.
+The other team starts on the other side, so `TEAM_A_CT` and `TEAM_B_T` have the same meaning.
+
+
+
+#### Teams (`who`)
+
+| `who` | Description |
+| --- | --- |
+| `TEAM_A`, `TEAM_B` | The teams `teamA` and `teamB` of the match. Use them if it is already known which team begins. |
+| `TEAM_X`, `TEAM_Y` | Not known beforehand: the first team which acts in a step of `TEAM_X` becomes `TEAM_X` for the rest of the election, the other team becomes `TEAM_Y` (and vice versa if the first step is for `TEAM_Y`). |
+
+With `TEAM_X` and `TEAM_Y` the teams can decide on their own who begins (e.g. with a coin toss).
+Both kinds can be combined in the same election.
+
+
+
+#### Rules
+
+TMT rejects the match with status `400` if one of these rules is violated:
+
+- At least one step must add a map.
+- The map pool must contain at least as many maps as there are steps, not counting steps with a `FIXED` map.
+- A side can only be fixed to `TEAM_X` or `TEAM_Y` if there is a previous pick or ban by one of them.
+
+
+
+#### Common Election Steps
+
+The examples expect a map pool with seven maps, unless stated otherwise.
+
+**BO1:** the teams ban alternately, the last remaining map is played.
+
+```json
+{
+    "electionSteps": [
+        { "map": { "mode": "BAN", "who": "TEAM_A" } },
+        { "map": { "mode": "BAN", "who": "TEAM_B" } },
+        { "map": { "mode": "BAN", "who": "TEAM_A" } },
+        { "map": { "mode": "BAN", "who": "TEAM_B" } },
+        { "map": { "mode": "BAN", "who": "TEAM_A" } },
+        { "map": { "mode": "BAN", "who": "TEAM_B" } },
+        { "map": { "mode": "RANDOM_PICK" }, "side": { "mode": "KNIFE" } }
+    ]
+}
+```
+
+**BO3:** ban, ban, pick, pick, ban, ban and the last remaining map as decider.
+If a team picks a map, the other team chooses its starting side.
+
+```json
+{
+    "electionSteps": [
+        { "map": { "mode": "BAN", "who": "TEAM_A" } },
+        { "map": { "mode": "BAN", "who": "TEAM_B" } },
+        { "map": { "mode": "PICK", "who": "TEAM_A" }, "side": { "mode": "PICK", "who": "TEAM_B" } },
+        { "map": { "mode": "PICK", "who": "TEAM_B" }, "side": { "mode": "PICK", "who": "TEAM_A" } },
+        { "map": { "mode": "BAN", "who": "TEAM_A" } },
+        { "map": { "mode": "BAN", "who": "TEAM_B" } },
+        { "map": { "mode": "RANDOM_PICK" }, "side": { "mode": "KNIFE" } }
+    ]
+}
+```
+
+**Like the Premier mode of Counter-Strike 2 (BO1):** the team which begins bans two maps, the other team bans three maps,
+then the first team bans one more map. The other team chooses its starting side on the last remaining map.
+The teams decide on their own who begins (`TEAM_X`).
+
+```json
+{
+    "electionSteps": [
+        { "map": { "mode": "BAN", "who": "TEAM_X" } },
+        { "map": { "mode": "BAN", "who": "TEAM_X" } },
+        { "map": { "mode": "BAN", "who": "TEAM_Y" } },
+        { "map": { "mode": "BAN", "who": "TEAM_Y" } },
+        { "map": { "mode": "BAN", "who": "TEAM_Y" } },
+        { "map": { "mode": "BAN", "who": "TEAM_X" } },
+        { "map": { "mode": "RANDOM_PICK" }, "side": { "mode": "PICK", "who": "TEAM_Y" } }
+    ]
+}
+```
+
+**Double elimination final:** a BO3 in which one team starts with a 1:0 lead because of its `advantage`.
+So only two maps are elected: team A needs to win one of them, team B needs to win both.
+
+```json
+{
+    "teamA": { "name": "Alpha", "advantage": 1 },
+    "teamB": { "name": "Bravo" },
+    "electionSteps": [
+        { "map": { "mode": "BAN", "who": "TEAM_A" } },
+        { "map": { "mode": "BAN", "who": "TEAM_B" } },
+        { "map": { "mode": "PICK", "who": "TEAM_A" }, "side": { "mode": "PICK", "who": "TEAM_B" } },
+        { "map": { "mode": "PICK", "who": "TEAM_B" }, "side": { "mode": "PICK", "who": "TEAM_A" } }
+    ]
+}
+```
+
+**No election:** the maps and sides are already known, e.g. because they were elected in your own system.
+The map pool is not needed.
+
+```json
+{
+    "mapPool": [],
+    "electionSteps": [
+        { "map": { "mode": "FIXED", "fixed": "de_ancient" }, "side": { "mode": "FIXED", "fixed": "TEAM_A_CT" } },
+        { "map": { "mode": "FIXED", "fixed": "de_nuke" }, "side": { "mode": "FIXED", "fixed": "TEAM_B_CT" } },
+        { "map": { "mode": "FIXED", "fixed": "de_inferno" }, "side": { "mode": "KNIFE" } }
+    ]
+}
+```
+
+
+
+### RCON Commands
+
+`rconCommands` contains up to four lists of commands which TMT executes on the game server:
+
+| Property | Executed |
+| --- | --- |
+| `init` | When the match is created, and again if the game server was restarted or changed in the meantime. |
+| `knife` | Before every knife round. |
+| `match` | Before every map goes live (after the warmup or the knife round). Must also revert the settings made in `knife`. |
+| `end` | When TMT stops the match: some time after the match end (not in loop mode) or if it is stopped manually. |
+
+These placeholders are replaced before the commands are executed:
+
+| Placeholder | Description |
+| --- | --- |
+| `%TMT_TEAM_A_NAME%`, `%TMT_TEAM_B_NAME%` | Names of the teams. |
+| `%TMT_MAP_NAME%` | Name of the current map (the friendly name if there is one). Empty in `init` when the match is created. |
+| `%TMT_MAP_NUMBER%` | Number of the current map, starting with 1. Empty in `init` when the match is created. |
+
+Example:
+
+```json
+{
+    "rconCommands": {
+        "init": [
+            "game_type 0; game_mode 1; sv_game_mode_flags 0; sv_skirmish_id 0",
+            "hostname Match: %TMT_TEAM_A_NAME% - %TMT_TEAM_B_NAME%"
+        ],
+        "knife": [
+            "mp_give_player_c4 0; mp_startmoney 0; mp_ct_default_secondary \"\"; mp_t_default_secondary \"\""
+        ],
+        "match": [
+            "mp_give_player_c4 1; mp_startmoney 800; mp_ct_default_secondary \"weapon_hkp2000\"; mp_t_default_secondary \"weapon_glock\"",
+            "mp_overtime_enable 1",
+            "say > HF & GL - %TMT_MAP_NUMBER%. map: %TMT_MAP_NAME% <"
+        ],
+        "end": ["say > MATCH END <"]
+    }
+}
+```
+
+The game mode should be set in `init`. It becomes active when the next map is loaded, which TMT does after the election:
+
+| Game mode | Commands |
+| --- | --- |
+| Competitive | `game_type 0; game_mode 1; sv_game_mode_flags 0; sv_skirmish_id 0` |
+| Short competitive | `game_type 0; game_mode 1; sv_game_mode_flags 32; sv_skirmish_id 0` |
+| Wingman (2on2) | `game_type 0; game_mode 2; sv_game_mode_flags 0; sv_skirmish_id 0` |
+
+See also [Game Modes](https://developer.valvesoftware.com/wiki/Counter-Strike:_Global_Offensive/Game_Modes) on Valve's wiki.
+
+
+
 ## Integrate TMT into another System
 
 This guide shows how a 3rd party system (e.g. a tournament system) can control TMT with the HTTP API.
@@ -266,9 +538,8 @@ A small example (`match.json`):
 }
 ```
 
-- `passthrough`: ids of your own system for the match and the teams, they are part of the responses and webhooks.
-- `gameServer`: use `null` to let TMT choose a free game server from its pool of managed game servers.
-- See the [`examples`](examples) folder for more templates and an explanation of the election steps.
+All properties are described in [Match Configuration](#match-configuration),
+including templates for the [election steps](#common-election-steps).
 
 ```sh
 curl -X POST http://192.168.1.10:8080/api/matches \
@@ -365,8 +636,6 @@ curl -X PATCH http://192.168.1.10:8080/api/matches/<id>/revive -H "Authorization
 See [`backend/swagger.json`](backend/swagger.json).
 You might want to copy its content and paste it into https://editor.swagger.io/.
 A running TMT instance provides the same file at `/api` (e.g. http://192.168.1.10:8080/api).
-
-See also the [`examples`](examples) folder.
 
 
 
