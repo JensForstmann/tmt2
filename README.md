@@ -54,9 +54,13 @@ Table of Contents:
 
 - [TMT2 - Tournament Match Tracker 2](#tmt2---tournament-match-tracker-2)
   - [Getting Started](#getting-started)
-    - [Docker Tags](#docker-tags)
-    - [Create your first Match](#create-your-first-match)
+    - [Prerequisites](#prerequisites)
+    - [1. Start TMT](#1-start-tmt)
+    - [2. Log in with the Admin Token](#2-log-in-with-the-admin-token)
+    - [3. Create your first Match](#3-create-your-first-match)
     - [Ingame Chat Commands](#ingame-chat-commands)
+    - [Docker Tags](#docker-tags)
+    - [Run without Docker Compose](#run-without-docker-compose)
   - [Configuration](#configuration)
   - [Match Configuration](#match-configuration)
     - [Match Properties](#match-properties)
@@ -92,72 +96,97 @@ Table of Contents:
 
 TMT2 is available on docker hub: https://hub.docker.com/r/jensforstmann/tmt2
 
-TMT and the game server must be able to reach each other:
+The examples use `192.168.1.10` as the address of the machine TMT runs on
+and `192.168.1.20` as the address of the game server, replace them with your own.
 
-- TMT connects to the game server via RCON (TCP, same port as the game server), so `rcon_password` must be set there.
-- The game server sends its logs to TMT via HTTP. The address for this is the log address (`TMT_LOG_ADDRESS`).
-  It must be reachable **from the game server**, so `localhost` or `127.0.0.1` usually only work
-  if both run directly on the same machine (and not in separate docker containers).
 
-You can either use a [docker compose file (compose.yaml)](compose.yaml) or run it directly with `docker run`
-(replace `192.168.1.10` with the address of the machine TMT is running on):
 
-```sh
-docker run --name tmt2 -d -p 8080:8080 -e TMT_LOG_ADDRESS=http://192.168.1.10:8080 jensforstmann/tmt2
-```
+### Prerequisites
 
-With docker compose add the log address to the `tmt2` service:
+- Docker with docker compose (also possible without, see [Run without Docker Compose](#run-without-docker-compose)).
+- A CS2 game server with an RCON password (`rcon_password`). No plugin or mod is needed.
+- TMT and the game server must be able to reach each other:
+  - TMT connects to the game server via RCON (TCP, same port as the game server, e.g. `27015`).
+  - The game server sends its logs to TMT via HTTP (port `8080`). The address for this is the log address (`TMT_LOG_ADDRESS`).
+    It must be reachable **from the game server**, so `localhost` or `127.0.0.1` usually only work
+    if both run directly on the same machine (and not in separate docker containers).
+
+
+
+### 1. Start TMT
+
+Create a folder for TMT with a file `compose.yaml` (same as [compose.yaml](compose.yaml) in this repository):
 
 ```yaml
-environment:
-  - TMT_LOG_ADDRESS=http://192.168.1.10:8080
+services:
+  tmt2:
+    image: jensforstmann/tmt2:latest
+    # environment variables with their default values, see "Configuration" in the README
+    # environment:
+    #   # address of TMT from the point of view of the game server (no default, example)
+    #   - TMT_LOG_ADDRESS=http://192.168.1.10:8080
+    #   - TMT_ALLOW_ANONYMOUS=false
+    #   - TMT_PORT=8080 # change the container port in "ports" too
+    #   - TMT_STORAGE_FOLDER=storage # relative to /app/backend, change "volumes" too
+    #   - "TMT_SAY_PREFIX=[TMT] " # quoted, because of the space at the end
+    volumes:
+      - ./storage:/app/backend/storage
+    restart: unless-stopped
+    ports:
+      - 8080:8080/tcp
 ```
 
-Data will be written within the container to `/app/backend/storage`.
-To keep the files with different containers
-you can either specify a docker volume or a path on the local system:
+Set the log address: remove the `#` in front of `environment:` and `TMT_LOG_ADDRESS`
+and replace `192.168.1.10` with the address of the machine TMT runs on, as the game server reaches it.
+Without `TMT_LOG_ADDRESS` the log address must be entered for every match
+(see [3. Create your first Match](#3-create-your-first-match)).
+
+Start TMT in this folder:
 
 ```sh
-# docker volume
-docker run --name tmt2 -d -p 8080:8080 -e TMT_LOG_ADDRESS=http://192.168.1.10:8080 -v dockerVolumeName:/app/backend/storage jensforstmann/tmt2
-
-# local host directory
-docker run --name tmt2 -d -p 8080:8080 -e TMT_LOG_ADDRESS=http://192.168.1.10:8080 -v /home/tmt2/storage:/app/backend/storage jensforstmann/tmt2
+docker compose up -d
 ```
 
-The matches which are neither finished nor stopped will be loaded on application start.
+TMT keeps its data (e.g. matches, access tokens and game servers) in the `storage` folder next to the `compose.yaml`.
+The matches which are neither finished nor stopped will be loaded again when TMT starts.
+
+For tournaments use a specific version instead of `latest`, see [Docker Tags](#docker-tags).
+To update TMT run `docker compose pull` and `docker compose up -d`.
+
+More settings are described in [Configuration](#configuration).
 
 
 
-### Docker Tags
+### 2. Log in with the Admin Token
 
-| Tag | Description |
-| --- | --- |
-| `latest` | latest release (used if no tag is specified) |
-| `2`, `2.9`, `2.9.1` | specific release, `2` and `2.9` are updated with each new matching release (e.g. `2.9.2`) |
-| `dev` | latest commit on the `main` branch, contains unreleased changes and might be unstable |
-| `<commit hash>` | specific push to the `main` branch (full hash of its last commit) |
+At the first start TMT generates a random admin token. You can find it
 
-For tournaments it's recommended to use a specific version (e.g. `jensforstmann/tmt2:2.9.1`),
-so that TMT is not updated unexpectedly. See the [changelog](CHANGELOG.md) before updating to a new major version.
+- in the log output, but only of the start which generated it:
+  `docker compose logs tmt2` shows a line like `First auto generated access token: 2Mgog6ATqAs495NtUQUsph`
+- in the file `storage/access_tokens.json` (the key of the JSON object, see [global access tokens](#global-access-tokens))
 
+Open the web frontend (http://192.168.1.10:8080),
+choose "Login" in the settings menu in the upper right corner and enter the token.
 
 
-### Create your first Match
 
-After running the container you can open the web frontend: http://192.168.1.10:8080
-(replace `192.168.1.10` with the address of the machine TMT is running on)
+### 3. Create your first Match
 
-Log in with your admin token (settings menu in the upper right corner) to create a match.
-A random admin token is generated at the first startup, you can find it in the `access_tokens.json` file in the storage folder.
-It is also printed in the first lines of the log output (`docker logs tmt2`),
-but only at the startup which generated it.
+Click "Create new Match" on the matches page and enter:
 
-Check the "TMT Log Address" when creating a match: if `TMT_LOG_ADDRESS` is not set,
-the address from your browser is prefilled.
+- the names of both teams
+- the IP address, port and RCON password of the game server (e.g. `192.168.1.20` and `27015`)
+
+The map pool and the election steps are prefilled for a best of 1 ("Quick Load" switches to a best of 3),
+see [Match Configuration](#match-configuration) to change them.
+
+The "TMT Log Address" (in the advanced settings) is prefilled with `TMT_LOG_ADDRESS`.
+If `TMT_LOG_ADDRESS` is not set, the address from your browser is prefilled.
 It might not be reachable from the game server, especially if you have opened the web frontend via `localhost`.
 
-
+About 2 seconds after the match was created TMT writes `TMT IS ONLINE` in the ingame chat.
+From then on the players can use the [Ingame Chat Commands](#ingame-chat-commands), e.g. `.help`.
+If TMT doesn't react to them see [Troubleshooting](#troubleshooting).
 
 The match page shows everything about the match, e.g. the scores, the election, the players and the connection info.
 Below that you can read and write in the ingame chat, see the logs and send RCON commands to the game server.
@@ -211,10 +240,40 @@ also check the scoreboard (team names are visible there) if you're on the right 
 
 
 
+### Docker Tags
+
+| Tag | Description |
+| --- | --- |
+| `latest` | latest release (used if no tag is specified) |
+| `2`, `2.9`, `2.9.1` | specific release, `2` and `2.9` are updated with each new matching release (e.g. `2.9.2`) |
+| `dev` | latest commit on the `main` branch, contains unreleased changes and might be unstable |
+| `<commit hash>` | specific push to the `main` branch (full hash of its last commit) |
+
+For tournaments it's recommended to use a specific version (e.g. `jensforstmann/tmt2:2.9.1`),
+so that TMT is not updated unexpectedly. See the [changelog](CHANGELOG.md) before updating to a new major version.
+
+
+
+### Run without Docker Compose
+
+TMT can also be started directly with `docker run`:
+
+```sh
+docker run --name tmt2 -d -p 8080:8080 -e TMT_LOG_ADDRESS=http://192.168.1.10:8080 -v /home/tmt2/storage:/app/backend/storage jensforstmann/tmt2
+```
+
+The data is written within the container to `/app/backend/storage`.
+To keep it when the container is replaced, use a path on the local system (as above) or a docker volume
+(e.g. `-v tmt2-storage:/app/backend/storage`).
+
+The log output with the first admin token is shown with `docker logs tmt2`.
+
+
+
 ## Configuration
 
 TMT is configured with environment variables
-(`-e` for `docker run` or `environment` in the docker compose file, see [Getting Started](#getting-started)):
+(`environment` in the `compose.yaml` or `-e` for `docker run`, see [1. Start TMT](#1-start-tmt)):
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
@@ -784,7 +843,7 @@ Everything else still requires a global access token. Requests with a wrong toke
 
 **TMT doesn't react to chat commands**
 
-The game server cannot send its logs to TMT, check the log address (see [Getting Started](#getting-started)):
+The game server cannot send its logs to TMT, check the log address (see [Prerequisites](#prerequisites)):
 
 - About 2 seconds after the match was created, TMT writes `TMT IS ONLINE` in the chat via RCON.
   If you see this message but TMT doesn't answer `.help`, the RCON connection works, but the logs don't arrive.

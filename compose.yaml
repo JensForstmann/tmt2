@@ -1,6 +1,14 @@
 services:
   tmt2:
     image: jensforstmann/tmt2:latest
+    # environment variables with their default values, see "Configuration" in the README
+    # environment:
+    #   # address of TMT from the point of view of the game server (no default, example)
+    #   - TMT_LOG_ADDRESS=http://192.168.1.10:8080
+    #   - TMT_ALLOW_ANONYMOUS=false
+    #   - TMT_PORT=8080 # change the container port in "ports" too
+    #   - TMT_STORAGE_FOLDER=storage # relative to /app/backend, change "volumes" too
+    #   - "TMT_SAY_PREFIX=[TMT] " # quoted, because of the space at the end
     volumes:
       - ./storage:/app/backend/storage
     restart: unless-stopped
