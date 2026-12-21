@@ -623,6 +623,44 @@ describe('match flow', () => {
 			const event = match.events.find((event) => event.type === 'MATCH_END');
 			assert.deepEqual([event?.wonMapsTeamA, event?.wonMapsTeamB], [2, 1]);
 		});
+
+		it('ends the match if it is already decided when clinching is switched on', async () => {
+			await startLive({
+				electionSteps: fixedMaps('de_dust2', 'de_nuke', 'de_mirage'),
+				canClinch: false,
+			});
+			await winMap('TEAM_A');
+			await match.tick(25_000);
+			await winMap('TEAM_A');
+			await match.tick(25_000);
+			assert.equal(match.data.state, 'MATCH_MAP');
+			await match.update({ canClinch: true });
+			assert.equal(match.data.state, 'FINISHED');
+			const event = match.events.find((event) => event.type === 'MATCH_END');
+			assert.deepEqual([event?.wonMapsTeamA, event?.wonMapsTeamB], [2, 0]);
+		});
+
+		it('continues if it is not decided yet when clinching is switched on', async () => {
+			await startLive({
+				electionSteps: fixedMaps(
+					'de_dust2',
+					'de_nuke',
+					'de_mirage',
+					'de_inferno',
+					'de_anubis'
+				),
+				canClinch: false,
+			});
+			await winMap('TEAM_A');
+			await match.tick(25_000);
+			await winMap('TEAM_A');
+			await match.tick(25_000);
+			// 2:0 in a best of five: three wins are needed
+			await match.update({ canClinch: true });
+			assert.equal(match.data.state, 'MATCH_MAP');
+			assert.equal(match.matchMap.name, 'de_mirage');
+			assert.ok(!getEventTypes().includes('MATCH_END'));
+		});
 	});
 
 	describe('match end', () => {

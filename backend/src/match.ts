@@ -1306,6 +1306,11 @@ const onMapEnd = async (match: Match) => {
 };
 
 const isMatchEnd = (match: Match) => {
+	if (match.data.matchMaps.length === 0) {
+		// no map is elected yet
+		return false;
+	}
+
 	if (match.data.canClinch) {
 		const wonMapsTeamA = getTeamWins(match, 'TEAM_A');
 		const wonMapsTeamB = getTeamWins(match, 'TEAM_B');
@@ -1314,7 +1319,7 @@ const isMatchEnd = (match: Match) => {
 		}
 	}
 
-	return match.data.matchMaps.reduce((pv, cv) => pv && cv.state === 'FINISHED', true);
+	return match.data.matchMaps.every((matchMap) => matchMap.state === 'FINISHED');
 };
 
 const getTeamWins = (match: Match, teamAB: TTeamAB) => {
@@ -1619,7 +1624,8 @@ export const update = async (match: Match, dto: IMatchUpdateDto) => {
 
 	if (typeof dto.canClinch === 'boolean') {
 		match.data.canClinch = dto.canClinch;
-		if (isMatchEnd(match)) {
+		// only while maps are played: during the election not all maps are known yet
+		if (match.data.state === 'MATCH_MAP' && isMatchEnd(match)) {
 			onMatchEnd(match).catch((err: unknown) => {
 				match.log(`Error in onMatchEnd: ${String(err)}`);
 			});

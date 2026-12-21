@@ -502,6 +502,52 @@ describe('election', () => {
 		});
 	});
 
+	describe('changing canClinch during the election', () => {
+		const steps: TSteps = [
+			{ map: { mode: 'PICK', who: 'TEAM_A' }, side: KNIFE },
+			{ map: { mode: 'PICK', who: 'TEAM_B' }, side: KNIFE },
+			{ map: { mode: 'PICK', who: 'TEAM_A' }, side: KNIFE },
+		];
+
+		/** An advantage which would decide the match if it was counted during the election. */
+		const startWithAdvantage = async (advantage: number) => {
+			match = await TestMatch.create({
+				mapPool: MAP_POOL,
+				electionSteps: steps,
+				teamA: { name: 'Alpha', advantage: advantage },
+			});
+		};
+
+		const toggleCanClinch = async () => {
+			await match.update({ canClinch: false });
+			await match.update({ canClinch: true });
+		};
+
+		const assertElectionContinues = async () => {
+			assert.equal(match.data.state, 'ELECTION');
+			assert.ok(!match.events.some((event) => event.type === 'MATCH_END'));
+			await match.command(alice, 'PICK', 'de_mirage');
+			assert.equal(match.data.election.state, 'FINISHED');
+			assert.equal(match.data.state, 'MATCH_MAP');
+		};
+
+		it('does not end the match before a map is elected', async () => {
+			await startWithAdvantage(1);
+			await toggleCanClinch();
+			await match.command(alice, 'PICK', 'de_nuke');
+			await match.command(bob, 'PICK', 'de_dust2');
+			await assertElectionContinues();
+		});
+
+		it('does not end the match after some maps are elected', async () => {
+			await startWithAdvantage(2);
+			await match.command(alice, 'PICK', 'de_nuke');
+			await match.command(bob, 'PICK', 'de_dust2');
+			await toggleCanClinch();
+			await assertElectionContinues();
+		});
+	});
+
 	describe('invalid election steps', () => {
 		const steps: TSteps = [{ map: { mode: 'AGREE' }, side: KNIFE }];
 		const invalidSteps: TSteps = [
