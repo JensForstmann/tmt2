@@ -62,8 +62,53 @@ export const MatchHeader: Component<{
 					entries={
 						props.match.isLive
 							? [
-									[t('Stop Match'), mustConfirm(stop)],
-									[t('Restart Match'), mustConfirm(restartElection)],
+									[
+										t('Stop Match'),
+										mustConfirm(stop, {
+											title: t('Stop supervising this match?'),
+											description: (
+												<>
+													<p>
+														{t(
+															'TMT executes the "end" RCON commands, says "TMT IS OFFLINE" on the game server and then no longer reacts to it: no chat commands, no scores, no map changes.'
+														)}
+													</p>
+													<p>
+														{t(
+															'A managed game server becomes free for other matches.'
+														)}
+													</p>
+													<p>
+														{t(
+															'The match can be supervised again later with "Start Supervising".'
+														)}
+													</p>
+												</>
+											),
+											confirmLabel: t('Stop Match'),
+										}),
+									],
+									[
+										t('Restart Match'),
+										mustConfirm(restartElection, {
+											title: t('Restart the whole match?'),
+											description: (
+												<>
+													<p>
+														{t(
+															'All maps, their scores and player statistics are deleted, and the election (map picks, bans and sides) starts again from the first step.'
+														)}
+													</p>
+													<p>
+														{t(
+															'This is needed after the election steps were changed. It cannot be undone.'
+														)}
+													</p>
+												</>
+											),
+											confirmLabel: t('Restart Match'),
+										}),
+									],
 									[
 										t('Execute RCON Init Commands'),
 										() => patchMatch({ _execRconCommandsInit: true }),

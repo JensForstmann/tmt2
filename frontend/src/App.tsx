@@ -13,6 +13,7 @@ import {
 	LogEvent,
 	getErrorMessage,
 } from '../../common';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { ConnectionBanner } from './components/ConnectionBanner';
 import { ErrorComponent } from './components/ErrorComponent';
 import { NavBar } from './components/NavBar';
@@ -260,6 +261,7 @@ export const App: Component<RouteSectionProps> = (props) => {
 				<ErrorComponent errorMessage={errorMessage()} />
 				{props.children}
 			</main>
+			<ConfirmDialog />
 			<footer class="pt-8" />
 		</>
 	);

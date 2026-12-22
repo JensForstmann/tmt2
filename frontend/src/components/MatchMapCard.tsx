@@ -102,9 +102,49 @@ export const MatchMapCard: Component<{
 						[t('Edit Map'), goToEditPage],
 						isCurrentMap() && canLoadMap() && [t('load round backup'), openRoundBackup],
 						isCurrentMap() &&
-							canLoadMap() && [t('restart this map'), mustConfirm(restartThisMap)],
+							canLoadMap() && [
+								t('restart this map'),
+								mustConfirm(restartThisMap, () => ({
+									title: t('Restart this map?'),
+									subject: props.map.name,
+									description: (
+										<>
+											<p>
+												{t(
+													'The map is loaded again on the game server and starts with the warmup. Its score is reset to 0:0.'
+												)}
+											</p>
+											<p>
+												{t(
+													'Everything played on this map so far is lost. This cannot be undone.'
+												)}
+											</p>
+										</>
+									),
+									confirmLabel: t('Restart Map'),
+								})),
+							],
 						!isCurrentMap() &&
-							canLoadMap() && [t('switch to this map'), mustConfirm(loadThisMap)],
+							canLoadMap() && [
+								t('switch to this map'),
+								mustConfirm(loadThisMap, () => ({
+									title: t('Switch to this map?'),
+									subject: props.map.name,
+									description: (
+										<>
+											<p>
+												{t(
+													'The game server changes to this map right away. The game currently running on the server is interrupted.'
+												)}
+											</p>
+											<p>
+												{t('The score of the current map stays as it is.')}
+											</p>
+										</>
+									),
+									confirmLabel: t('Switch Map'),
+								})),
+							],
 						[t('switch team internals'), switchTeamInternals],
 					]}
 				/>

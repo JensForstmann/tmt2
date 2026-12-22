@@ -43,11 +43,37 @@ export const RoundBackups: Component<{
 					onClick={() => {
 						const file = selectedFile();
 						if (file) {
-							mustConfirm(() => {
-								loadBackup(file).catch((err: unknown) =>
-									setGlobalErrorMessage(getErrorMessage(err))
-								);
-							})();
+							mustConfirm(
+								() => {
+									loadBackup(file).catch((err: unknown) =>
+										setGlobalErrorMessage(getErrorMessage(err))
+									);
+								},
+								{
+									title: t('Load this round backup?'),
+									subject: file.replace(`round_backup_${props.match.id}_`, ''),
+									description: (
+										<>
+											<p>
+												{t(
+													'The game running on the server is interrupted and the current round is lost.'
+												)}
+											</p>
+											<p>
+												{t(
+													'The game goes back to the start of the round in the backup.'
+												)}
+											</p>
+											<p>
+												{t(
+													'The match is paused afterwards, until both teams are ready.'
+												)}
+											</p>
+										</>
+									),
+									confirmLabel: t('Load Round Backup'),
+								}
+							)();
 						}
 					}}
 				>

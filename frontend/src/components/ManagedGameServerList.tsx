@@ -105,7 +105,25 @@ export const ManagedGameServerList: Component<{
 								<button
 									class="btn btn-ghost btn-sm btn-square text-error"
 									title={t('Delete')}
-									onClick={mustConfirm(() => props.delete(managedGameServer))}
+									onClick={mustConfirm(() => props.delete(managedGameServer), {
+										title: t('Delete this game server?'),
+										subject: `${managedGameServer.ip}:${managedGameServer.port}`,
+										description: (
+											<>
+												<p>
+													{t(
+														'TMT will no longer use it for new matches.'
+													)}
+												</p>
+												<p>
+													{t(
+														'Matches already running on it are not affected.'
+													)}
+												</p>
+											</>
+										),
+										confirmLabel: t('Delete'),
+									})}
 								>
 									<SvgDelete />
 								</button>
