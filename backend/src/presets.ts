@@ -159,12 +159,12 @@ const DEFAULT_PRESETS: IPreset[] = [
 ];
 const presets = new Map<string, IPreset>();
 
-const write = async () => {
-	await Storage.write(FILE_NAME, Array.from(presets.values()));
+const write = () => {
+	Storage.write(FILE_NAME, Array.from(presets.values()));
 };
 
-export const setup = async () => {
-	const data = await Storage.read(FILE_NAME, DEFAULT_PRESETS);
+export const setup = () => {
+	const data = Storage.read(FILE_NAME, DEFAULT_PRESETS);
 	data.forEach((preset) => presets.set(preset.id, preset));
 };
 
@@ -172,7 +172,7 @@ export const getAll = () => {
 	return Array.from(presets.values());
 };
 
-export const add = async (dto: IPresetCreateDto) => {
+export const add = (dto: IPresetCreateDto) => {
 	let id: string;
 	do {
 		id = shortUuid();
@@ -184,24 +184,24 @@ export const add = async (dto: IPresetCreateDto) => {
 		data: dto.data,
 	};
 	presets.set(id, preset);
-	await write();
+	write();
 	return preset;
 };
 
-export const update = async (dto: TPresetUpdateDto) => {
+export const update = (dto: TPresetUpdateDto) => {
 	const preset = presets.get(dto.id);
 	if (!preset) {
 		return false;
 	}
 	presets.set(dto.id, dto);
-	await write();
+	write();
 	return true;
 };
 
-export const remove = async (id: string) => {
+export const remove = (id: string) => {
 	const removed = presets.delete(id);
 	if (removed) {
-		await write();
+		write();
 	}
 	return removed;
 };

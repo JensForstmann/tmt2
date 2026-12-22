@@ -877,7 +877,7 @@ describe('HTTP API', () => {
 			await login;
 			assert.notEqual((await getGameServers())[0]?.usedBy, null);
 
-			await backend.stop();
+			await backend.kill();
 			assert.equal(await creation, 'killed');
 			backend = await TestBackend.start(backend.storageFolder);
 

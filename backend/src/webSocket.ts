@@ -33,8 +33,10 @@ class FatalError extends Error {}
 
 class ResponseError extends Error {}
 
+let wsServer: WebSocket.Server | undefined;
+
 export const setup = (httpServer: http.Server) => {
-	const wsServer = new WebSocket.Server({
+	wsServer = new WebSocket.Server({
 		server: httpServer,
 		path: '/ws',
 	});
@@ -56,6 +58,12 @@ export const setup = (httpServer: http.Server) => {
 
 		webSocket.on('close', () => CLIENTS.delete(webSocket));
 	});
+};
+
+/** Closes all connections (the frontend reconnects automatically) and accepts no new ones. */
+export const closeAll = () => {
+	wsServer?.close();
+	CLIENTS.forEach((client) => client.ws.close(1001, 'TMT is shutting down'));
 };
 
 /** Only the useful information, the WebSocket object itself is huge and contains internals. */

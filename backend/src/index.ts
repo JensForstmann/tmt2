@@ -5,6 +5,7 @@ import path from 'path';
 import { getErrorMessage } from '../../common';
 import * as Auth from './auth';
 import { APP_DIR, COMMIT_SHA, FRONTEND_DIR, IMAGE_BUILD_TIMESTAMP, PORT, VERSION } from './config';
+import { db } from './database';
 import * as Election from './election';
 import { improveElectionStepErrors } from './electionStepErrors';
 import * as ManagedGameServers from './managedGameServers';
@@ -94,16 +95,16 @@ app.get('{*any}', (req, res) => {
 	res.sendFile(path.join(FRONTEND_DIR, 'index.html'));
 });
 
-const main = async () => {
+const main = () => {
 	console.info(
 		`Start TMT (version ${VERSION ?? 'unknown'}, commit ${COMMIT_SHA ?? 'unknown'}, build timestamp ${IMAGE_BUILD_TIMESTAMP ?? 'unknown'})`
 	);
 	console.info(`App dir: ${APP_DIR}, frontend dir: ${FRONTEND_DIR}`);
-	await Storage.setup();
-	await Auth.setup();
+	Storage.setup();
+	Auth.setup();
 	WebSocket.setup(httpServer);
 	ManagedGameServers.setup();
-	await Presets.setup();
+	Presets.setup();
 	Match.registerCommandHandlers();
 	MatchMap.registerCommandHandlers();
 	Election.registerCommandHandlers();
@@ -119,9 +120,48 @@ const main = async () => {
 	});
 };
 
-main().catch((err: unknown) => {
+let isShuttingDown = false;
+
+/**
+ * Saves everything before TMT exits, e.g. on `docker stop`.
+ * If it takes too long Docker kills TMT (after 10 seconds by default).
+ */
+const shutdown = async (signal: NodeJS.Signals) => {
+	if (isShuttingDown) {
+		// e.g. Ctrl+C pressed twice
+		console.info(`Exit immediately (${signal})`);
+		process.exit(1);
+	}
+	isShuttingDown = true;
+	console.info(`Shut down (${signal})`);
+
+	// no new requests, also no new log lines from the game servers
+	httpServer.close();
+	httpServer.closeIdleConnections();
+	WebSocket.closeAll();
+
+	await MatchService.shutdown();
+	db.close();
+
+	console.info('Shutdown complete');
+	process.exit(0);
+};
+
+(['SIGTERM', 'SIGINT'] as const).forEach((signal) => {
+	process.on(signal, () => {
+		shutdown(signal).catch((err: unknown) => {
+			console.error(err);
+			console.error(`Error in shutdown(): ${String(err)}`);
+			process.exit(1);
+		});
+	});
+});
+
+try {
+	main();
+} catch (err: unknown) {
 	console.error(err);
 	console.error(`Error in main(): ${String(err)}`);
 	// exit code 1: a startup error must not look like a regular shutdown (e.g. to Docker)
 	process.exit(1);
-});
+}

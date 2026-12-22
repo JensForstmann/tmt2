@@ -34,7 +34,7 @@ export class PresetsController extends Controller {
 	 */
 	@Post()
 	@SuccessResponse(201)
-	async createPreset(@Body() requestBody: IPresetCreateDto): Promise<IPreset> {
+	createPreset(@Body() requestBody: IPresetCreateDto): IPreset {
 		const preset = Presets.add(requestBody);
 		this.setStatus(201);
 		return preset;
@@ -44,8 +44,8 @@ export class PresetsController extends Controller {
 	 * Update an existing preset.
 	 */
 	@Put()
-	async updatePreset(@Body() requestBody: IPreset) {
-		if (!(await Presets.update(requestBody))) {
+	updatePreset(@Body() requestBody: IPreset): void {
+		if (!Presets.update(requestBody)) {
 			this.setStatus(404);
 		}
 	}
@@ -54,8 +54,8 @@ export class PresetsController extends Controller {
 	 * Delete an existing preset.
 	 */
 	@Delete('{id}')
-	async deletePreset(id: string): Promise<void> {
-		if (!(await Presets.remove(id))) {
+	deletePreset(id: string): void {
+		if (!Presets.remove(id)) {
 			this.setStatus(404);
 		}
 	}

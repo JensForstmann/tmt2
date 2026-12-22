@@ -191,6 +191,47 @@ export const saveAll = () => {
 	}
 };
 
+/** Saves every live match, a failed save doesn't prevent the others. */
+const saveAllLive = () => {
+	matchesToSave.clear();
+	matches.forEach((match) => {
+		try {
+			save(match.data);
+		} catch (err) {
+			match.log(`Error saving match: ${String(err)}`);
+		}
+	});
+};
+
+/**
+ * Prepares TMT to exit: saves all matches and tells the players that TMT restarts.
+ * Unlike stopping a match, the matches stay as they are, so they are continued after the restart.
+ */
+export const shutdown = async () => {
+	if (timeout) {
+		clearTimeout(timeout);
+		timeout = undefined;
+	}
+	matches.forEach((match) => {
+		if (match.periodicJobTimer) {
+			clearTimeout(match.periodicJobTimer);
+		}
+	});
+
+	// first, because Docker kills TMT if it takes too long (e.g. a game server doesn't answer)
+	saveAllLive();
+
+	// at the same time, so that one game server which doesn't answer doesn't delay the others
+	await Promise.all(
+		Array.from(matches.values())
+			.filter((match) => !match.data.isStopped && match.data.state !== 'FINISHED')
+			.map((match) => Match.say(match, 'TMT IS RESTARTING, THE MATCH CONTINUES'))
+	);
+
+	// changes in the meantime, e.g. from log lines which were still processed
+	saveAllLive();
+};
+
 export const isStartingMatch = (id: string) => {
 	return startingMatches.has(id);
 };

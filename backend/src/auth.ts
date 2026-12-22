@@ -28,14 +28,14 @@ interface ITokenContent {
 
 type IAccessTokens = Record<string, ITokenContent>;
 
-export const setup = async () => {
+export const setup = () => {
 	const randomKey = shortUuid();
 	const firstToken: IAccessTokens = {
 		[randomKey]: {
 			comment: 'first auto generated access token',
 		},
 	};
-	const tokensFromStorage = await Storage.read('access_tokens.json', firstToken);
+	const tokensFromStorage = Storage.read('access_tokens.json', firstToken);
 	const tokenComments: string[] = [];
 	Object.entries(tokensFromStorage).forEach(([token, content]) => {
 		tokens.set(token, content);

@@ -111,9 +111,24 @@ export class TestBackend {
 		await done;
 	}
 
+	/**
+	 * Stops the backend like `docker stop` (SIGTERM), so it can save everything before.
+	 * @returns exit code
+	 */
 	async stop() {
 		const exit = once(this.process, 'exit');
-		this.process.kill();
+		this.process.kill('SIGTERM');
+		const [code] = (await exit) as [number | null];
+		return code;
+	}
+
+	/** Kills the backend without a chance to save anything (like a crash). */
+	async kill() {
+		if (this.process.exitCode !== null || this.process.signalCode !== null) {
+			return; // already exited
+		}
+		const exit = once(this.process, 'exit');
+		this.process.kill('SIGKILL');
 		await exit;
 	}
 
