@@ -9,6 +9,7 @@ import {
 	TTeamSides,
 } from '../../../common';
 import { SvgDelete, SvgNavigateNext } from '../assets/Icons';
+import { createServerClock, formatDuration } from '../utils/duration';
 import { t } from '../utils/locale';
 
 export const MatchTableColumns = [
@@ -45,12 +46,19 @@ export type TMatchTableColumns = (typeof MatchTableColumns)[number];
 
 export type TColumnsToShow = Partial<Record<TMatchTableColumns, boolean>>;
 
-const diffString = (createdAt: number | null) => {
-	if (createdAt) {
-		return `${Math.round((Date.now() - createdAt) / 1000 / 60)}min`;
-	}
-	return '';
-};
+/** Time since the given timestamp of the server, the exact date and time as tooltip. */
+const Since: Component<{ timestamp: number | null; now: number }> = (props) => (
+	<Show when={props.timestamp}>
+		{(timestamp) => (
+			<span
+				class="whitespace-nowrap tabular-nums"
+				title={new Date(timestamp()).toLocaleString()}
+			>
+				{formatDuration(props.now - timestamp())}
+			</span>
+		)}
+	</Show>
+);
 
 const needsAttention = (match: IMatch) => match.isLive && match.needsAttentionSince !== null;
 
@@ -143,6 +151,8 @@ export const MatchList: Component<{
 	onRemove?: (id: string) => void;
 }> = (props) => {
 	const cts = () => props.columnsToShow;
+	// the durations (age, needs attention) stay up to date
+	const now = createServerClock(10_000);
 	return (
 		<table class="table table-sm">
 			<thead>
@@ -184,9 +194,15 @@ export const MatchList: Component<{
 											).length}
 								</td>
 							)}
-							{cts().AGE && <td>{diffString(match.createdAt)}</td>}
+							{cts().AGE && (
+								<td>
+									<Since timestamp={match.createdAt} now={now()} />
+								</td>
+							)}
 							{cts().NEEDS_ATTENTION && (
-								<td>{diffString(match.needsAttentionSince)}</td>
+								<td>
+									<Since timestamp={match.needsAttentionSince} now={now()} />
+								</td>
 							)}
 							{cts().BEST_OF && <td>{getTotalNumberOfMaps(match.electionSteps)}</td>}
 							{cts().MATCH_STATE && (

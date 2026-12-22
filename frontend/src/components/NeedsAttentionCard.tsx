@@ -1,21 +1,10 @@
-import { Component, Show, createSignal, onCleanup } from 'solid-js';
+import { Component, Show, createSignal } from 'solid-js';
 import { IMatch, IMatchUpdateDto, getErrorMessage } from '../../../common';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
-import { getServerTime } from '../utils/serverTime';
+import { createServerClock, formatDuration } from '../utils/duration';
 import { SvgNotifications } from '../assets/Icons';
 import { ErrorComponent } from './ErrorComponent';
-
-const formatDuration = (ms: number) => {
-	const minutes = Math.floor(Math.max(0, ms) / 60_000);
-	if (minutes < 1) {
-		return '< 1 min';
-	}
-	if (minutes < 60) {
-		return `${minutes} min`;
-	}
-	return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
-};
 
 export const NeedsAttentionCard: Component<{
 	match: IMatch;
@@ -23,9 +12,7 @@ export const NeedsAttentionCard: Component<{
 	const fetcher = createFetcher(() => props.match.tmtSecret);
 
 	// the server's clock, the flag is set with the server's time
-	const [now, setNow] = createSignal(getServerTime());
-	const interval = setInterval(() => setNow(getServerTime()), 5_000);
-	onCleanup(() => clearInterval(interval));
+	const now = createServerClock(5_000);
 
 	const [errorMessage, setErrorMessage] = createSignal('');
 	const unsetNeedsAttention = () => {
