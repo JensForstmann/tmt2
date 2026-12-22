@@ -22,7 +22,7 @@ const closeDropdown = () => (document.activeElement as HTMLElement | null)?.blur
 
 const NavLink = (props: AnchorProps) => {
 	return (
-		<A {...props} class="btn btn-ghost" activeClass="btn-active">
+		<A {...props} class={'btn btn-ghost ' + (props.class ?? '')} activeClass="btn-active">
 			{props.children}
 		</A>
 	);
@@ -45,8 +45,14 @@ export const NavBar: Component = () => {
 					</span>
 				</A>
 			</div>
-			<div class="navbar-center">
+			<div class="navbar-center gap-1">
 				<NavLink href="/matches">{t('Matches')}</NavLink>
+				{/* too wide for phones: there it stays in the settings menu */}
+				<Show when={isLoggedIn() === true}>
+					<NavLink href="/gameservers" class="hidden sm:inline-flex">
+						{t('Game Servers')}
+					</NavLink>
+				</Show>
 			</div>
 			<div class="navbar-end gap-1">
 				<A
@@ -113,7 +119,7 @@ export const NavBar: Component = () => {
 							</details>
 						</li>
 						<Show when={isLoggedIn() === true}>
-							<li>
+							<li class="sm:hidden">
 								<A href="/gameservers" onClick={closeDropdown}>
 									<SvgServer />
 									{t('Game Servers')}
