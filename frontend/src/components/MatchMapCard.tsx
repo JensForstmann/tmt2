@@ -54,18 +54,10 @@ export const MatchMapCard: Component<{
 			_switchTeamInternals: true,
 		}).catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 	};
-	const [roundBackupFiles, setRoundBackupFiles] = createSignal<string[]>();
-	const loadRoundBackupFiles = async () => {
-		const resp = await fetcher<{ latestFiles: string[]; total: number }>(
-			'GET',
-			`/api/matches/${props.match.id}/server/round_backups?count=15`
-		);
-		if (resp) {
-			setRoundBackupFiles(resp.latestFiles);
-		}
-	};
+	/** the content is only rendered while the dialog is open, so it loads the current list every time */
+	const [isRoundBackupOpen, setIsRoundBackupOpen] = createSignal(false);
 	const openRoundBackup = () => {
-		loadRoundBackupFiles().catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
+		setIsRoundBackupOpen(true);
 		modalRef?.showModal();
 	};
 
@@ -182,14 +174,12 @@ export const MatchMapCard: Component<{
 					</div>
 				</Show>
 			</Show>
-			<Modal ref={modalRef} onClose={() => setRoundBackupFiles(undefined)}>
-				<h4>{t('Load Round Backup')}</h4>
-				<div class="text-left">
-					<RoundBackups
-						match={props.match}
-						onClose={() => modalRef?.close()}
-						roundBackupFiles={roundBackupFiles()}
-					/>
+			<Modal ref={modalRef} onClose={() => setIsRoundBackupOpen(false)}>
+				<div class="space-y-4 text-left">
+					<h3 class="pr-8 text-lg font-semibold">{t('Load Round Backup')}</h3>
+					<Show when={isRoundBackupOpen()}>
+						<RoundBackups match={props.match} onClose={() => modalRef?.close()} />
+					</Show>
 				</div>
 			</Modal>
 		</Card>

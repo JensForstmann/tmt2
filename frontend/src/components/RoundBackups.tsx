@@ -1,85 +1,144 @@
-import { Component, createSignal, For, Show } from 'solid-js';
+import { Component, createSignal, For, onMount, Show } from 'solid-js';
 import { IMatch, getErrorMessage } from '../../../common';
-import { setGlobalErrorMessage } from '../App';
+import { SvgInfo } from '../assets/Icons';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
-import { mustConfirm } from '../utils/mustConfirm';
-import { Loader } from './Loader';
+import { ErrorComponent } from './ErrorComponent';
 import { SelectInput } from './Inputs';
+import { Loader } from './Loader';
 
+/** How many of the latest round backups are listed. */
+const COUNT = 15;
+
+/**
+ * Lists the round backups of the match and loads one of them. Rendered while its dialog is open: the
+ * list is loaded every time it is opened. Errors are shown here, the error bar of the app would be
+ * hidden behind the dialog.
+ */
 export const RoundBackups: Component<{
 	match: IMatch;
-	roundBackupFiles?: string[];
 	onClose?: () => void;
 }> = (props) => {
 	const fetcher = createFetcher(() => props.match.tmtSecret);
-	const [selectedFile, setSelectedFile] = createSignal<string>();
+	const [files, setFiles] = createSignal<string[]>();
+	const [selectedFile, setSelectedFile] = createSignal('');
+	const [isLoading, setIsLoading] = createSignal(false);
+	const [errorMessage, setErrorMessage] = createSignal('');
 
-	const loadBackup = async (file: string) => {
-		const success = await fetcher<boolean>(
-			'POST',
-			`/api/matches/${props.match.id}/server/round_backups/${file}`
-		);
-		if (success) {
-			props.onClose?.();
+	const fileLabel = (file: string) => file.replace(`round_backup_${props.match.id}_`, '');
+
+	onMount(() => {
+		fetcher<{ latestFiles: string[]; total: number }>(
+			'GET',
+			`/api/matches/${props.match.id}/server/round_backups?count=${COUNT}`
+		)
+			.then((resp) => setFiles(resp?.latestFiles ?? []))
+			.catch((err: unknown) => {
+				setFiles([]);
+				setErrorMessage(getErrorMessage(err));
+			});
+	});
+
+	const loadBackup = () => {
+		const file = selectedFile();
+		if (!file || isLoading()) {
+			return;
 		}
+		setIsLoading(true);
+		setErrorMessage('');
+		fetcher<boolean>('POST', `/api/matches/${props.match.id}/server/round_backups/${file}`)
+			.then((success) => {
+				if (success) {
+					props.onClose?.();
+				} else {
+					setErrorMessage(t('The round backup could not be loaded.'));
+				}
+			})
+			.catch((err: unknown) => {
+				const message = getErrorMessage(err);
+				// the backend answers a failed rcon command with the body "false"
+				setErrorMessage(
+					message === 'false' ? t('The round backup could not be loaded.') : message
+				);
+			})
+			.finally(() => setIsLoading(false));
 	};
 
 	return (
-		<Show when={props.roundBackupFiles} fallback={<Loader />}>
-			<SelectInput onInput={(e) => setSelectedFile(e.currentTarget.value)}>
-				<option value="">{t('Select Round Backup File...')}</option>
-				<For each={props.roundBackupFiles}>
-					{(file) => (
-						<option value={file}>
-							{file.replace(`round_backup_${props.match.id}_`, '')}
-						</option>
-					)}
-				</For>
-			</SelectInput>
-			<div class="text-center">
-				<button
-					class="btn btn-primary"
-					onClick={() => {
-						const file = selectedFile();
-						if (file) {
-							mustConfirm(
-								() => {
-									loadBackup(file).catch((err: unknown) =>
-										setGlobalErrorMessage(getErrorMessage(err))
-									);
-								},
-								{
-									title: t('Load this round backup?'),
-									subject: file.replace(`round_backup_${props.match.id}_`, ''),
-									description: (
-										<>
-											<p>
-												{t(
-													'The game running on the server is interrupted and the current round is lost.'
-												)}
-											</p>
-											<p>
-												{t(
-													'The game goes back to the start of the round in the backup.'
-												)}
-											</p>
-											<p>
-												{t(
-													'The match is paused afterwards, until both teams are ready.'
-												)}
-											</p>
-										</>
-									),
-									confirmLabel: t('Load Round Backup'),
-								}
-							)();
+		<Show when={files()} fallback={<Loader />}>
+			{(files) => (
+				<div class="space-y-4">
+					<Show
+						when={files().length > 0}
+						fallback={
+							<Show when={!errorMessage()}>
+								<p class="text-base-content/70 py-4 text-center text-sm">
+									{t('There are no round backups of this match yet.')}
+								</p>
+							</Show>
 						}
-					}}
-				>
-					{t('Load Round Backup')}
-				</button>
-			</div>
+					>
+						<SelectInput
+							label={t('Round Backup')}
+							disabled={isLoading()}
+							onInput={(e) => setSelectedFile(e.currentTarget.value)}
+						>
+							<option value="" selected={!selectedFile()}>
+								{t('Select Round Backup File...')}
+							</option>
+							<For each={files()}>
+								{(file) => (
+									<option value={file} selected={selectedFile() === file}>
+										{fileLabel(file)}
+									</option>
+								)}
+							</For>
+						</SelectInput>
+						{/* why it must be confirmed: loading it is the confirmation */}
+						<div
+							role="alert"
+							class="alert alert-warning alert-soft items-start text-sm"
+						>
+							<SvgInfo class="h-5 shrink-0" />
+							<div class="space-y-1">
+								<p>
+									{t(
+										'The game running on the server is interrupted and the current round is lost.'
+									)}
+								</p>
+								<p>
+									{t(
+										'The game goes back to the start of the round in the backup.'
+									)}
+								</p>
+								<p>
+									{t(
+										'The match is paused afterwards, until both teams are ready.'
+									)}
+								</p>
+							</div>
+						</div>
+					</Show>
+					<ErrorComponent errorMessage={errorMessage()} />
+					<div class="modal-action mt-0">
+						<button class="btn" onClick={() => props.onClose?.()}>
+							{t('Cancel')}
+						</button>
+						<Show when={files().length > 0}>
+							<button
+								class="btn btn-error"
+								disabled={!selectedFile() || isLoading()}
+								onClick={loadBackup}
+							>
+								<Show when={isLoading()}>
+									<span class="loading loading-spinner loading-sm" />
+								</Show>
+								{t('Load Round Backup')}
+							</button>
+						</Show>
+					</div>
+				</div>
+			)}
 		</Show>
 	);
 };

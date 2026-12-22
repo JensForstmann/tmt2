@@ -261,11 +261,13 @@
 	"The game server changes to this map right away. The game currently running on the server is interrupted.": "Le serveur passe immédiatement à cette carte. La partie en cours sur le serveur est interrompue.",
 	"The score of the current map stays as it is.": "Le score de la carte actuelle reste tel quel.",
 	"Switch Map": "Changer Carte",
-	"Load this round backup?": "Charger cette sauvegarde de round ?",
 	"The match is paused afterwards, until both teams are ready.": "Le match est ensuite en pause, jusqu'à ce que les deux équipes soient prêtes.",
 	"Delete this game server?": "Supprimer ce serveur ?",
 	"TMT will no longer use it for new matches.": "TMT ne l'utilisera plus pour de nouveaux matchs.",
 	"Matches already running on it are not affected.": "Les matchs déjà en cours sur ce serveur ne sont pas affectés.",
 	"The game running on the server is interrupted and the current round is lost.": "La partie en cours sur le serveur est interrompue et le round actuel est perdu.",
-	"The game goes back to the start of the round in the backup.": "La partie revient au début du round de la sauvegarde."
+	"The game goes back to the start of the round in the backup.": "La partie revient au début du round de la sauvegarde.",
+	"The round backup could not be loaded.": "La sauvegarde de round n'a pas pu être chargée.",
+	"There are no round backups of this match yet.": "Il n'y a pas encore de sauvegarde de round pour ce match.",
+	"Round Backup": "Sauvegarde de Round"
 }
