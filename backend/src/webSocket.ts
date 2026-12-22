@@ -26,14 +26,34 @@ interface Client {
 	connectedAt: number;
 	matches: Set<string>;
 	isGlobalAdmin: boolean;
+	/** Answered the last WebSocket ping (see `pingClients`). */
+	isAlive: boolean;
 }
 const CLIENTS = new Map<WebSocket, Client>();
+
+/**
+ * How often clients are pinged. A client which has not answered the previous ping by then is
+ * disconnected: its connection is gone without having been closed (e.g. laptop asleep, network changed).
+ */
+const PING_INTERVAL_MS = 30_000;
 
 class FatalError extends Error {}
 
 class ResponseError extends Error {}
 
 let wsServer: WebSocket.Server | undefined;
+let pingInterval: NodeJS.Timeout | undefined;
+
+const pingClients = () => {
+	CLIENTS.forEach((c) => {
+		if (!c.isAlive) {
+			c.ws.terminate(); // triggers 'close', which removes the client
+			return;
+		}
+		c.isAlive = false;
+		c.ws.ping();
+	});
+};
 
 export const setup = (httpServer: http.Server) => {
 	wsServer = new WebSocket.Server({
@@ -50,6 +70,14 @@ export const setup = (httpServer: http.Server) => {
 			connectedAt: Date.now(),
 			matches: new Set(),
 			isGlobalAdmin: false,
+			isAlive: true,
+		});
+
+		webSocket.on('pong', () => {
+			const c = CLIENTS.get(webSocket);
+			if (c) {
+				c.isAlive = true;
+			}
 		});
 
 		webSocket.on('message', (data) => {
@@ -58,10 +86,12 @@ export const setup = (httpServer: http.Server) => {
 
 		webSocket.on('close', () => CLIENTS.delete(webSocket));
 	});
+	pingInterval = setInterval(pingClients, PING_INTERVAL_MS);
 };
 
 /** Closes all connections (the frontend reconnects automatically) and accepts no new ones. */
 export const closeAll = () => {
+	clearInterval(pingInterval);
 	wsServer?.close();
 	CLIENTS.forEach((client) => client.ws.close(1001, 'TMT is shutting down'));
 };
@@ -123,6 +153,9 @@ const onMessage = (webSocket: WebSocket, data: WebSocket.RawData) => {
 				break;
 			case 'GET_EVENTS':
 				getEvents(c, msg, msg.payload);
+				break;
+			case 'PING':
+				sendResponse(c, msg, { timestamp: new Date().toISOString() });
 				break;
 			default:
 				console.warn(`WebSocket request ${String(request)} not implemented`);

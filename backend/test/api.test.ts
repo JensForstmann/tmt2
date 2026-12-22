@@ -7,6 +7,9 @@ import {
 	IMatch,
 	IMatchCreateDto,
 	IPreset,
+	Message,
+	PingRequest,
+	PingResponse,
 } from '../../common';
 import { removeColors } from '../src/gameServer';
 import { getDefined } from '../src/getDefined';
@@ -237,6 +240,39 @@ describe('HTTP API', () => {
 				assert.equal(client.isGlobalAdmin, false);
 				assert.deepEqual(client.matchIds, []);
 				assert.equal(typeof client.port, 'number');
+			} finally {
+				ws.close();
+			}
+		});
+	});
+
+	describe('WebSocket', () => {
+		it('answers PING with the time of the server, also without a login', async () => {
+			const ws = new WebSocket(backend.url.replace('http', 'ws') + '/ws');
+			await new Promise((resolve, reject) => {
+				ws.onopen = resolve;
+				ws.onerror = reject;
+			});
+			try {
+				const response = new Promise<Message<PingResponse>>((resolve) => {
+					ws.onmessage = (msg) => {
+						resolve(JSON.parse(String(msg.data)) as Message<PingResponse>);
+					};
+				});
+				const before = Date.now();
+				ws.send(
+					JSON.stringify({
+						type: 'REQUEST',
+						msgId: 7,
+						payload: { request: 'PING' },
+					} satisfies Message<PingRequest>)
+				);
+				const msg = await response;
+				assert.equal(msg.type, 'RESPONSE');
+				assert.equal(msg.msgId, 7);
+				assert.equal(msg.error, undefined);
+				const timestamp = Date.parse(getDefined(msg.payload).timestamp);
+				assert.ok(timestamp >= before - 1000 && timestamp <= Date.now() + 1000);
 			} finally {
 				ws.close();
 			}

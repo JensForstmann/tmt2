@@ -18,6 +18,8 @@ export type Payload =
 	| GetMatchesResponse
 	| GetEventsRequest
 	| GetEventsResponse
+	| PingRequest
+	| PingResponse
 	| Event;
 
 export interface AuthRequest {
@@ -57,4 +59,17 @@ export interface GetEventsRequest {
 
 export interface GetEventsResponse {
 	events: Event[];
+}
+
+/**
+ * Answered right away. Lets a client notice a connection which is still open, but no longer delivers
+ * anything (e.g. after the network changed), and keeps proxies from closing idle connections.
+ */
+export interface PingRequest {
+	request: 'PING';
+}
+
+export interface PingResponse {
+	/** Current time of the server (ISO). */
+	timestamp: string;
 }
