@@ -24,6 +24,15 @@ export interface SectionProps {
 	changed: <T>(pre: T, post: T, className: string) => string;
 }
 
+/** Marks a changed text field or select (a frame in the accent color). */
+export const CHANGED_INPUT = 'input-accent border-2';
+
+/**
+ * Marks a changed checkbox: a ring around it. `CHANGED_INPUT` would fill a checked checkbox with the
+ * accent color, so it would look different than an unchanged one.
+ */
+export const CHANGED_CHECKBOX = 'outline-2 outline-offset-2 outline-accent';
+
 /**
  * Converts the value of a text area to one entry per line, but an empty text area to no entry at all
  * (instead of `[""]`). Other empty lines are kept: the value is joined again to show it, so the line

@@ -1,10 +1,10 @@
+import { useNavigate, useSearchParams } from '@solidjs/router';
 import { Component, createSignal, Show } from 'solid-js';
 import {
 	IMatch,
 	IMatchMap,
 	IMatchMapUpdateDto,
 	IMatchUpdateDto,
-	TMatchMapSate,
 	TTeamAB,
 	TTeamSides,
 	getCurrentTeamSideAndRoundSwitch,
@@ -41,21 +41,13 @@ export const MatchMapCard: Component<{
 			_restart: true,
 		}).catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 	};
-	const changeMapName = () => {
-		const response = prompt(t('enter map name'), 'de_anubis');
-		if (response) {
-			patchMatchMap({
-				name: response,
-			}).catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
-		}
-	};
-	const changeMapState = () => {
-		const response = prompt(t('enter map state'), 'PENDING');
-		if (response) {
-			patchMatchMap({
-				state: response as TMatchMapSate,
-			}).catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
-		}
+	const navigate = useNavigate();
+	const [searchParams] = useSearchParams();
+	const goToEditPage = () => {
+		navigate(
+			`/matches/${props.match.id}/maps/${props.mapIndex}/edit` +
+				(typeof searchParams.secret === 'string' ? `?secret=${searchParams.secret}` : '')
+		);
 	};
 	const switchTeamInternals = () => {
 		patchMatchMap({
@@ -107,8 +99,7 @@ export const MatchMapCard: Component<{
 				<CardMenu
 					show={props.match.isLive}
 					entries={[
-						[t('change map name'), changeMapName],
-						[t('change map state'), changeMapState],
+						[t('Edit Map'), goToEditPage],
 						isCurrentMap() && canLoadMap() && [t('load round backup'), openRoundBackup],
 						isCurrentMap() &&
 							canLoadMap() && [t('restart this map'), mustConfirm(restartThisMap)],

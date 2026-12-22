@@ -10,6 +10,7 @@ import { LoginPage } from './pages/login';
 import { LogoutPage } from './pages/logout';
 import { MatchPage } from './pages/match';
 import { MatchEditPage } from './pages/matchEdit';
+import { MatchMapEditPage } from './pages/matchMapEdit';
 import { MatchesPage } from './pages/matches';
 import { NotFoundPage } from './pages/notFound';
 
@@ -25,6 +26,7 @@ render(
 			<Route path="/matches/create" component={CreatePage} />
 			<Route path="/matches/:id" component={MatchPage} />
 			<Route path="/matches/:id/edit" component={MatchEditPage} />
+			<Route path="/matches/:id/maps/:mapNumber/edit" component={MatchMapEditPage} />
 			<Route path="/gameservers/:ipPort" component={GameServerPage} />
 			<Route path="/gameservers" component={GameServersPage} />
 			<Route path="/login" component={LoginPage} />

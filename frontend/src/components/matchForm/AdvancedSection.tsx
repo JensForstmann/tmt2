@@ -4,7 +4,7 @@ import { IMatchCreateDto, TMatchEndAction, TMatchMode, TMatchState } from '../..
 import { t } from '../../utils/locale';
 import { ErrorComponent } from '../ErrorComponent';
 import { CheckboxInput, SelectInput, TextArea, TextInput } from '../Inputs';
-import { SectionProps, splitLines } from './utils';
+import { SectionProps, splitLines, CHANGED_CHECKBOX } from './utils';
 
 /** Collapsed by default: general settings, team details and the JSON payload which is sent. */
 export const AdvancedSection: Component<
@@ -169,7 +169,7 @@ export const AdvancedSection: Component<
 							class={props.changed(
 								props.initial.canClinch,
 								props.dto.canClinch,
-								'input-accent border-2'
+								CHANGED_CHECKBOX
 							)}
 							onInput={(e) => props.setDto('canClinch', e.currentTarget.checked)}
 						/>
