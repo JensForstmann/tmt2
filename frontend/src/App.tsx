@@ -226,6 +226,11 @@ export const App: Component<RouteSectionProps> = (props) => {
 	createEffect(() => {
 		const state = WebSocket.state();
 		const token = getToken();
+		if (isLoggedIn() === undefined) {
+			// not known yet (backend was not reachable at startup): admins must not load as anonymous
+			setConnectionState('CLOSED');
+			return;
+		}
 		if (state === 'OPEN' && !token) {
 			setConnectionState('ANONYMOUS');
 			return;

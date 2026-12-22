@@ -38,7 +38,7 @@ export const Presets: Component<{
 		const presetCreateDto: IPresetCreateDto = {
 			name: presetName(),
 			// not public if the user cannot see (and change) it
-			isPublic: isAnonymousAllowed && presetIsPublic(),
+			isPublic: isAnonymousAllowed() && presetIsPublic(),
 			data: minifyDto(copyObject(props.matchCreateDto)),
 		};
 		fetcher<IPreset>('POST', `/api/presets`, presetCreateDto)
@@ -146,7 +146,7 @@ export const Presets: Component<{
 							onInput={(e) => setPresetName(e.currentTarget.value)}
 						/>
 					</div>
-					<Show when={isAnonymousAllowed}>
+					<Show when={isAnonymousAllowed()}>
 						<SelectInput
 							label={t('Can be used by')}
 							onInput={(e) => setPresetIsPublic(e.currentTarget.value === 'true')}
