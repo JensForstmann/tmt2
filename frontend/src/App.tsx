@@ -154,22 +154,33 @@ export const sendRequest = WebSocket.sendRequest;
  */
 let loadedFor: 'AUTHED' | 'ANONYMOUS' | undefined;
 
+/** Set when the matches have been received (not when they are requested). */
+const [matchesLoadedFor, setMatchesLoadedFor] = createSignal<'AUTHED' | 'ANONYMOUS'>();
+
+/** If the matches for the current connection (logged in or not) have been received. */
+export const areMatchesLoaded = () => matchesLoadedFor() === connectionState();
+
 const loadMatches = (state: 'AUTHED' | 'ANONYMOUS') => {
 	if (state === 'AUTHED') {
-		fetchMatches(undefined).catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
+		fetchMatches(undefined)
+			.then(() => setMatchesLoadedFor(state))
+			.catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
 		return;
 	}
 	const mine = untrack(myMatches);
-	if (mine.length > 0) {
-		fetchMatches(mine)
-			.then((matches) =>
-				forgetMatchesNotFound(
-					mine.map((m) => m.id),
-					matches.map((m) => m.id)
-				)
-			)
-			.catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
+	if (mine.length === 0) {
+		setMatchesLoadedFor(state);
+		return;
 	}
+	fetchMatches(mine)
+		.then((matches) => {
+			forgetMatchesNotFound(
+				mine.map((m) => m.id),
+				matches.map((m) => m.id)
+			);
+			setMatchesLoadedFor(state);
+		})
+		.catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
 };
 
 export const App: Component<RouteSectionProps> = (props) => {

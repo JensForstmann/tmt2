@@ -17,6 +17,9 @@ import { isLoggedIn } from '../utils/auth';
 import { t } from '../utils/locale';
 import { currentTheme, setTheme } from '../utils/theme';
 
+/** The dropdown stays open as long as it has the focus: close it when a page is opened. */
+const closeDropdown = () => (document.activeElement as HTMLElement | null)?.blur();
+
 const NavLink = (props: AnchorProps) => {
 	return (
 		<A {...props} class="btn btn-ghost" activeClass="btn-active">
@@ -109,14 +112,14 @@ export const NavBar: Component = () => {
 						</li>
 						<Show when={isLoggedIn() === true}>
 							<li>
-								<A href="/gameservers">
+								<A href="/gameservers" onClick={closeDropdown}>
 									<SvgServer />
 									{t('Game Servers')}
 								</A>
 							</li>
 						</Show>
 						<li>
-							<A href="/about">
+							<A href="/about" onClick={closeDropdown}>
 								<SvgInfo />
 								{t('About')}
 							</A>
@@ -127,12 +130,12 @@ export const NavBar: Component = () => {
 									<a>{t('Connecting ...')}</a>
 								</Match>
 								<Match when={isLoggedIn() === false}>
-									<a href="/login">
+									<a href="/login" onClick={closeDropdown}>
 										<SvgLogin /> {t('Login')}
 									</a>
 								</Match>
 								<Match when={isLoggedIn() === true}>
-									<a href="/logout">
+									<a href="/logout" onClick={closeDropdown}>
 										<SvgLogout /> {t('Logout')}
 									</a>
 								</Match>

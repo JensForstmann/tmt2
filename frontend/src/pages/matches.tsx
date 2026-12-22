@@ -1,8 +1,9 @@
 import { A, useSearchParams } from '@solidjs/router';
-import { Component, createEffect, createSignal, For, Show } from 'solid-js';
-import { getVisibleMatches } from '../App';
+import { Component, createEffect, createSignal, For, Match, Show, Switch } from 'solid-js';
+import { areMatchesLoaded, getVisibleMatches } from '../App';
 import { SvgAdd, SvgSettings } from '../assets/Icons';
 import { Card } from '../components/Card';
+import { Loader } from '../components/Loader';
 import {
 	MatchList,
 	MatchTableColumnLabels,
@@ -56,6 +57,41 @@ const filterOptions: FilterOption[] = [
 	MatchesNeedingAttention,
 ];
 const DEFAULT_FILTER = filterOptions[0];
+
+/** Shown instead of the list if there is no match to show, tells why. */
+const EmptyList: Component<{ hiddenByFilter: number; isAttentionFilter: boolean }> = (props) => (
+	<Switch>
+		<Match when={!areMatchesLoaded()}>
+			<Loader />
+		</Match>
+		<Match when={props.hiddenByFilter === 0}>
+			<div class="flex flex-col items-center gap-3 px-5 py-12 text-center">
+				<p class="font-semibold">
+					{isLoggedIn() === true
+						? t('No matches yet.')
+						: t('No matches were created or opened in this browser yet.')}
+				</p>
+				<A href="/matches/create" class="btn btn-primary btn-sm">
+					<SvgAdd />
+					{t('Create new Match')}
+				</A>
+			</div>
+		</Match>
+		<Match when={props.isAttentionFilter}>
+			<div class="px-5 py-12 text-center">
+				<p class="font-semibold">{t('No match needs attention.')}</p>
+			</div>
+		</Match>
+		<Match when={props.hiddenByFilter > 0}>
+			<div class="flex flex-col items-center gap-1 px-5 py-12 text-center">
+				<p class="font-semibold">{t('No matches for this filter.')}</p>
+				<p class="text-base-content/60 text-sm">
+					{t('Matches hidden by this filter:')} {props.hiddenByFilter}
+				</p>
+			</div>
+		</Match>
+	</Switch>
+);
 
 export const MatchesPage: Component = () => {
 	const [searchParams, setSearchParams] = useSearchParams<{
@@ -199,7 +235,20 @@ export const MatchesPage: Component = () => {
 			</Show>
 			<Card flush>
 				<div class="overflow-x-auto">
-					<Show when={matchesToShow()}>
+					<Show
+						when={matchesToShow()?.length ? matchesToShow() : undefined}
+						fallback={
+							<EmptyList
+								hiddenByFilter={
+									(getVisibleMatches()?.length ?? 0) -
+									(matchesToShow()?.length ?? 0)
+								}
+								isAttentionFilter={
+									getCurrentFilterOption() === MatchesNeedingAttention
+								}
+							/>
+						}
+					>
 						{(matches) => (
 							<MatchList
 								matches={matches().map((m) => m.data)}
