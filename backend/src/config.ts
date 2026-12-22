@@ -28,6 +28,9 @@ export const TMT_ALLOW_ANONYMOUS: boolean = (() => {
 	return allowAnonymous;
 })();
 
+/** Whether the logs of the game servers and the match messages are written into files (see debugLog.ts). */
+export const TMT_DEBUG_LOG: boolean = getBooleanEnv('TMT_DEBUG_LOG') ?? false;
+
 export const APP_DIR = (() => {
 	if (__dirname.endsWith(path.join('/backend/dist/backend/src'))) {
 		// in production: __dirname = /app/backend/dist/backend/src

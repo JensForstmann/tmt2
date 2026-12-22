@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add "restart this map" to the menu of the current map on the match detail page.
 - Add `_restart` to the HTTP endpoint which updates a match map: it loads the current map again and resets its score. Its player stats are replaced as soon as the first round starts.
 - Add `KNIFE_SIDE_CHOSEN` event (also sent as webhook): the winner of the knife round has chosen a starting side. It contains the winner, the chosen side and which team starts as CT and T. It is sent right before `MAP_START`.
+- Add environment variable `TMT_DEBUG_LOG`: writes the logs of the game servers and TMT's messages into one file per match, for troubleshooting.
 
 ### Changed
 

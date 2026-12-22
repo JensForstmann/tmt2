@@ -9,6 +9,7 @@ services:
     #   - TMT_PORT=8080 # change the container port in "ports" too
     #   - TMT_STORAGE_FOLDER=storage # relative to /app/backend, change "volumes" too
     #   - "TMT_SAY_PREFIX=[TMT] " # quoted, because of the space at the end
+    #   - TMT_DEBUG_LOG=false # true: one log file per match in storage/debug-logs
     volumes:
       - ./storage:/app/backend/storage
     restart: unless-stopped

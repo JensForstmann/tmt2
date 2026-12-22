@@ -1,6 +1,7 @@
 import { generate as shortUuid } from 'short-uuid';
 import { IGameServer, IMatch, IMatchCreateDto } from '../../common';
 import { db } from './database';
+import * as DebugLog from './debugLog';
 import * as Events from './events';
 import * as ManagedGameServers from './managedGameServers';
 import * as Match from './match';
@@ -65,6 +66,9 @@ const loadMatchFromStorage = async (matchData: IMatch, logMessageSuffix?: string
 		match.data.isLive = true;
 		matches.set(match.data.id, match);
 		save(match.data);
+	} catch (err) {
+		DebugLog.close(matchData.id);
+		throw err;
 	} finally {
 		startingMatches.delete(matchData.id);
 	}
@@ -83,6 +87,7 @@ export const create = async (dto: IMatchCreateDto) => {
 		return match;
 	} catch (err) {
 		console.error(`Error creating new match: ${String(err)}`);
+		DebugLog.close(id);
 		throw err;
 	} finally {
 		startingMatches.delete(id);
@@ -135,6 +140,7 @@ export const remove = async (id: string) => {
 		match.data.isLive = false;
 		matches.delete(id);
 		save(match.data);
+		DebugLog.close(id);
 		return true;
 	} else {
 		return false;

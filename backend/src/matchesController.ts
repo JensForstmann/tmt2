@@ -14,6 +14,7 @@ import {
 } from '@tsoa/runtime';
 import { Event, IMatch, IMatchCreateDto, IMatchMapUpdateDto, IMatchUpdateDto } from '../../common';
 import { ExpressRequest, IAuthResponse, IAuthResponseOptional } from './auth';
+import * as DebugLog from './debugLog';
 import { getLatestEventsFromDatabase } from './events';
 import { HttpError } from './httpError';
 import * as Match from './match';
@@ -287,13 +288,18 @@ export class MatchesController extends Controller {
 	@NoSecurity()
 	@Post('{id}/server/log/{secret}')
 	receiveLog(id: string, secret: string, @Body() requestBody: unknown): void {
+		// text/plain bodies are wrapped in an object, see index.ts
+		const raw = (requestBody as { raw?: unknown } | null | undefined)?.raw;
+		if (typeof raw === 'string') {
+			// before the checks below: also written while the match is starting (the debug log
+			// checks the secret itself)
+			DebugLog.writeGameLines(id, secret, raw);
+		}
 		const match = MatchService.get(id);
 		if (match?.data.logSecret === secret) {
 			this.setStatus(200);
-			// text/plain bodies are wrapped in an object, see index.ts
-			const { raw } = requestBody as { raw: string };
 			// async, so game server does not have to wait for processing (it will resend data if it takes too long)
-			Match.onLog(match, raw).catch((err: unknown) => {
+			Match.onLog(match, raw as string).catch((err: unknown) => {
 				// console.error(err);
 				match.log(`Error in Match.onLog(): ${String(err)}`);
 			});

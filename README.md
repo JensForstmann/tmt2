@@ -129,6 +129,7 @@ services:
     #   - TMT_PORT=8080 # change the container port in "ports" too
     #   - TMT_STORAGE_FOLDER=storage # relative to /app/backend, change "volumes" too
     #   - "TMT_SAY_PREFIX=[TMT] " # quoted, because of the space at the end
+    #   - TMT_DEBUG_LOG=false # true: one log file per match in storage/debug-logs
     volumes:
       - ./storage:/app/backend/storage
     restart: unless-stopped
@@ -282,6 +283,7 @@ TMT is configured with environment variables
 | `TMT_PORT` | no | `8080` | HTTP port that TMT listens on. |
 | `TMT_STORAGE_FOLDER` | no | `storage` | Folder where TMT stores its data. A relative path starts at the working directory (docker: `/app/backend`). |
 | `TMT_SAY_PREFIX` | no | `[TMT] ` (with a space at the end) | Ingame prefix of every chat message sent by TMT. |
+| `TMT_DEBUG_LOG` | no | `false` | `true`: writes everything the game servers send to TMT, and TMT's own messages for each match, into `<TMT_STORAGE_FOLDER>/debug-logs/<match id>.log`. For troubleshooting and development. The files are never deleted and can get large (several MB per match). They contain chat messages, Steam IDs and every RCON command, including passwords and the secret of the log address. |
 
 
 
@@ -868,6 +870,12 @@ or add the Steam IDs of the players to the teams (`playerSteamIds64`, see [Match
 
 E.g. because the game server was not reachable when TMT started.
 Click "Start Supervising" on the match page (or use the `revive` endpoint, see [5. Stop a Match](#5-stop-a-match)).
+
+**Reporting a bug**
+
+Set `TMT_DEBUG_LOG` to `true` (see [Configuration](#configuration)), restart TMT and reproduce the problem.
+Then attach the file of the match from `debug-logs` in the storage folder (named after the match id) to the bug report.
+Remove the passwords and secrets first: the file contains every RCON command TMT sent to the game server.
 
 
 

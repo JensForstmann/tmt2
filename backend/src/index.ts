@@ -4,8 +4,17 @@ import http from 'http';
 import path from 'path';
 import { getErrorMessage } from '../../common';
 import * as Auth from './auth';
-import { APP_DIR, COMMIT_SHA, FRONTEND_DIR, IMAGE_BUILD_TIMESTAMP, PORT, VERSION } from './config';
+import {
+	APP_DIR,
+	COMMIT_SHA,
+	FRONTEND_DIR,
+	IMAGE_BUILD_TIMESTAMP,
+	PORT,
+	TMT_DEBUG_LOG,
+	VERSION,
+} from './config';
 import { db } from './database';
+import * as DebugLog from './debugLog';
 import * as Election from './election';
 import { improveElectionStepErrors } from './electionStepErrors';
 import * as ManagedGameServers from './managedGameServers';
@@ -100,6 +109,9 @@ const main = () => {
 		`Start TMT (version ${VERSION ?? 'unknown'}, commit ${COMMIT_SHA ?? 'unknown'}, build timestamp ${IMAGE_BUILD_TIMESTAMP ?? 'unknown'})`
 	);
 	console.info(`App dir: ${APP_DIR}, frontend dir: ${FRONTEND_DIR}`);
+	if (TMT_DEBUG_LOG) {
+		console.info(`Debug log enabled (TMT_DEBUG_LOG): ${DebugLog.DEBUG_LOG_FOLDER}`);
+	}
 	Storage.setup();
 	Auth.setup();
 	WebSocket.setup(httpServer);
@@ -134,6 +146,7 @@ const shutdown = async (signal: NodeJS.Signals) => {
 	}
 	isShuttingDown = true;
 	console.info(`Shut down (${signal})`);
+	DebugLog.writeTmtEventToAll(`Shut down (${signal})`);
 
 	// no new requests, also no new log lines from the game servers
 	httpServer.close();
@@ -141,6 +154,8 @@ const shutdown = async (signal: NodeJS.Signals) => {
 	WebSocket.closeAll();
 
 	await MatchService.shutdown();
+	// after the matches: their last messages are written, too
+	await DebugLog.closeAll();
 	db.close();
 
 	console.info('Shutdown complete');

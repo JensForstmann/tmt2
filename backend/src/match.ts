@@ -28,6 +28,7 @@ import { addChangeListener } from './changeListener';
 import * as commands from './commands';
 import { COMMIT_SHA, IMAGE_BUILD_TIMESTAMP, TMT_LOG_ADDRESS, VERSION } from './config';
 import { db } from './database';
+import * as DebugLog from './debugLog';
 import * as Election from './election';
 import * as Events from './events';
 import * as GameServer from './gameServer';
@@ -140,6 +141,8 @@ const prepare = (data: IMatch, logMessage: string, isNew: boolean) => {
 		mapRevision: 0,
 	};
 	match.data = addChangeListener(data, createOnDataChangeHandler(match));
+	// before the first match.log()
+	DebugLog.open(data.id, data.logSecret);
 	match.log = createLogger(match);
 	match.log(logMessage);
 
@@ -257,6 +260,7 @@ const createLogger = (match: Match) => (msg: string) => {
 	const ds = new Date().toISOString();
 	msg = GameServer.removeColors(msg);
 	console.info(`${ds} [${match.data.id}] ${msg}`);
+	DebugLog.writeMatchMessage(match.data.id, msg);
 	Events.onLog(match, msg);
 };
 
@@ -730,7 +734,6 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 	try {
 		//09/14/2020 - 15:11:58.307 - "PlayerName<2><[U:1:12345678]><TERRORIST>" say "Hello World"
 		// console.debug('line:', line);
-		// (await import('node:fs')).appendFileSync('log.txt', '---\n' + line + '\n');
 		const dateTimePattern = /^\d\d\/\d\d\/\d\d\d\d - \d\d:\d\d:\d\d\.\d\d\d - /;
 
 		const consolePattern = /"Console<0>" (.*)$/;
