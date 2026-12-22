@@ -1,9 +1,33 @@
 import { A } from '@solidjs/router';
-import { Component, For } from 'solid-js';
+import { Component, For, Show, createSignal } from 'solid-js';
 import { IManagedGameServer, IManagedGameServerUpdateDto } from '../../../common';
-import { SvgCheck, SvgClear, SvgDelete, SvgTerminal } from '../assets/Icons';
+import { globalStore } from '../App';
+import { SvgClear, SvgDelete, SvgTerminal, SvgVisiblity, SvgVisiblityOff } from '../assets/Icons';
 import { t } from '../utils/locale';
-import { Card } from './Card';
+import { mustConfirm } from '../utils/mustConfirm';
+
+/** Hidden until the eye is clicked, so that the passwords are not on the screen all the time. */
+const Secret: Component<{ value: string }> = (props) => {
+	const [visible, setVisible] = createSignal(false);
+	return (
+		<span class="inline-flex items-center gap-1">
+			<span class="font-mono">{visible() ? props.value : '••••••••'}</span>
+			<button
+				class="btn btn-ghost btn-xs btn-square"
+				title={visible() ? t('Hide') : t('Show')}
+				onClick={() => setVisible((v) => !v)}
+			>
+				{visible() ? <SvgVisiblityOff class="h-4" /> : <SvgVisiblity class="h-4" />}
+			</button>
+		</span>
+	);
+};
+
+/** Team names of the match which uses the game server, its id if the match is not loaded. */
+const matchLabel = (matchId: string) => {
+	const match = globalStore.matches?.find((m) => m.data.id === matchId)?.data;
+	return match ? `${match.teamA.name} vs ${match.teamB.name}` : matchId;
+};
 
 export const ManagedGameServerList: Component<{
 	managedGameServers: IManagedGameServer[];
@@ -11,51 +35,58 @@ export const ManagedGameServerList: Component<{
 	update: (managedGameServer: IManagedGameServerUpdateDto) => void;
 }> = (props) => {
 	return (
-		<Card>
-			<table class="table-zebra table">
-				<thead>
-					<tr>
-						<th>{t('#')}</th>
-						<th>{t('IP')}</th>
-						<th>{t('Port')}</th>
-						<th>{t('RCON Password')}</th>
-						<th>{t('Can Be Used?')}</th>
-						<th>{t('Used By')}</th>
-						<th>{t('Actions')}</th>
-					</tr>
-				</thead>
-				<tbody>
-					<For each={props.managedGameServers}>
-						{(managedGameServer, i) => (
-							<tr>
-								<td>{i() + 1}</td>
-								<td>{managedGameServer.ip}</td>
-								<td>{managedGameServer.port}</td>
-								<td>{managedGameServer.rconPassword}</td>
-								<td>
-									<button
-										class="btn btn-circle btn-outline"
-										onClick={() =>
-											props.update({
-												...managedGameServer,
-												canBeUsed: !managedGameServer.canBeUsed,
-											})
-										}
-									>
-										{managedGameServer.canBeUsed ? <SvgCheck /> : <SvgClear />}
-									</button>
-								</td>
-								<td>
-									{managedGameServer.usedBy && (
-										<>
+		<table class="table table-sm">
+			<thead>
+				<tr>
+					<th>{t('#')}</th>
+					<th>{t('Game Server')}</th>
+					<th>{t('RCON Password')}</th>
+					<th>{t('Can Be Used?')}</th>
+					<th>{t('Used By')}</th>
+					<th class="text-right">{t('Actions')}</th>
+				</tr>
+			</thead>
+			<tbody>
+				<For each={props.managedGameServers}>
+					{(managedGameServer, i) => (
+						<tr class="hover:bg-base-200">
+							<td class="text-base-content/60 tabular-nums">{i() + 1}</td>
+							<td class="font-medium whitespace-nowrap tabular-nums">
+								{managedGameServer.ip}:{managedGameServer.port}
+							</td>
+							<td>
+								<Secret value={managedGameServer.rconPassword} />
+							</td>
+							<td>
+								<input
+									type="checkbox"
+									class="toggle toggle-sm toggle-success"
+									checked={managedGameServer.canBeUsed}
+									title={t('Can be used for new matches?')}
+									onChange={(e) =>
+										props.update({
+											...managedGameServer,
+											canBeUsed: e.currentTarget.checked,
+										})
+									}
+								/>
+							</td>
+							<td>
+								<Show
+									when={managedGameServer.usedBy}
+									fallback={<span class="text-base-content/40">–</span>}
+								>
+									{(usedBy) => (
+										<span class="inline-flex items-center gap-1">
 											<A
-												href={`/matches/${managedGameServer.usedBy}`}
+												href={`/matches/${usedBy()}`}
 												class="link link-hover text-link"
 											>
-												{managedGameServer.usedBy}
-											</A>{' '}
+												{matchLabel(usedBy())}
+											</A>
 											<button
-												class="btn btn-circle btn-outline"
+												class="btn btn-ghost btn-xs btn-square"
+												title={t('Release game server')}
 												onClick={() =>
 													props.update({
 														...managedGameServer,
@@ -63,32 +94,32 @@ export const ManagedGameServerList: Component<{
 													})
 												}
 											>
-												<SvgClear />
+												<SvgClear class="h-4" />
 											</button>
-										</>
+										</span>
 									)}
-								</td>
-								<td class="space-x-2">
-									<div class="tooltip" data-tip={t('RCON')}>
-										<A
-											href={`/gameservers/${managedGameServer.ip}:${managedGameServer.port}`}
-											class="btn btn-circle btn-outline"
-										>
-											<SvgTerminal />
-										</A>
-									</div>
-									<button
-										class="btn btn-circle btn-outline"
-										onClick={() => props.delete(managedGameServer)}
-									>
-										<SvgDelete />
-									</button>
-								</td>
-							</tr>
-						)}
-					</For>
-				</tbody>
-			</table>
-		</Card>
+								</Show>
+							</td>
+							<td class="text-right whitespace-nowrap">
+								<A
+									href={`/gameservers/${managedGameServer.ip}:${managedGameServer.port}`}
+									class="btn btn-ghost btn-sm btn-square"
+									title={t('RCON')}
+								>
+									<SvgTerminal />
+								</A>
+								<button
+									class="btn btn-ghost btn-sm btn-square text-error"
+									title={t('Delete')}
+									onClick={mustConfirm(() => props.delete(managedGameServer))}
+								>
+									<SvgDelete />
+								</button>
+							</td>
+						</tr>
+					)}
+				</For>
+			</tbody>
+		</table>
 	);
 };

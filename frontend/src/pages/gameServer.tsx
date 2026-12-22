@@ -1,4 +1,4 @@
-import { useParams } from '@solidjs/router';
+import { A, useParams } from '@solidjs/router';
 import { Component, createMemo, createSignal, onMount, Show } from 'solid-js';
 import {
 	configVarToBoolean,
@@ -6,6 +6,7 @@ import {
 	parseConfigVar,
 	getErrorMessage,
 } from '../../../common';
+import { SvgNavigateBefore } from '../assets/Icons';
 import { ErrorComponent } from '../components/ErrorComponent';
 import { GameServerCard, ITvServer } from '../components/GameServerCard';
 import { RconServer } from '../components/Rcon';
@@ -62,13 +63,29 @@ const GameServer: Component<{ ip: string; port: string }> = (props) => {
 
 	return (
 		<div class="space-y-5">
-			<GameServerCard
-				ip={props.ip}
-				port={props.port}
-				serverPassword={serverPassword()}
-				tvServers={tvServers()}
-			/>
-			<RconServer ip={props.ip} port={props.port} />
+			<div class="flex items-center gap-3">
+				<A href="/gameservers" class="btn btn-ghost btn-sm">
+					<SvgNavigateBefore />
+					{t('Game Servers')}
+				</A>
+				<h1 class="text-xl font-semibold tabular-nums">
+					{props.ip}:{props.port}
+				</h1>
+			</div>
+			{/* connect info first on small screens, but at the right (like all narrow columns) on large ones */}
+			<div class="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(min-content,1fr)] xl:items-start">
+				<div class="xl:order-2">
+					<GameServerCard
+						ip={props.ip}
+						port={props.port}
+						serverPassword={serverPassword()}
+						tvServers={tvServers()}
+					/>
+				</div>
+				<div class="xl:order-1">
+					<RconServer ip={props.ip} port={props.port} />
+				</div>
+			</div>
 		</div>
 	);
 };

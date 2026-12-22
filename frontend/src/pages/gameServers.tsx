@@ -9,7 +9,9 @@ import {
 import { ManagedGameServerList } from '../components/ManagedGameServerList';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
+import { SvgAdd } from '../assets/Icons';
 import { Card } from '../components/Card';
+import { Loader } from '../components/Loader';
 import { TextInput, CheckboxInput } from '../components/Inputs';
 import { setGlobalErrorMessage } from '../App';
 
@@ -70,78 +72,80 @@ export const GameServersPage: Component = () => {
 		);
 	};
 
+	const addGameServer = () => {
+		createGameServer().catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
+	};
+
 	return (
-		<Show when={data.managedGameServers}>
-			{(managedGameServers) => (
-				<>
-					<ManagedGameServerList
-						managedGameServers={managedGameServers()}
-						update={(dto) => {
-							update(dto).catch((err: unknown) =>
-								setGlobalErrorMessage(getErrorMessage(err))
-							);
-						}}
-						delete={(managedGameServer) => {
-							remove(managedGameServer).catch((err: unknown) =>
-								setGlobalErrorMessage(getErrorMessage(err))
-							);
-						}}
-					/>
-
-					<div class="h-8" />
-
-					<Card>
-						<fieldset class="fieldset gap-4">
-							<legend class="fieldset-legend">{t('Add Game Server')}</legend>
-							<p>
-								{t(
-									'Game servers managed by TMT can be used to automatically assign them to new matches.'
-								)}{' '}
-								{t(
-									'Anonymous (not logged in) users can then also use them for their games.'
-								)}
-							</p>
-							<TextInput
-								label={t('Game Server IP')}
-								value={ip()}
-								onInput={(e) => setIp(e.currentTarget.value)}
-							/>
-
-							<TextInput
-								label={t('Game Server Port')}
-								type="number"
-								value={port()}
-								onInput={(e) => setPort(parseInt(e.currentTarget.value))}
-							/>
-
-							<TextInput
-								label={t('Game Server RCON Password')}
-								value={rconPassword()}
-								onInput={(e) => setRconPassword(e.currentTarget.value)}
-							/>
-
-							<CheckboxInput
-								label={t('Can be used for new matches?')}
-								checked={canBeUsed()}
-								onchange={(e) => setCanBeUsed(e.currentTarget.checked)}
-							/>
-
-							<div class="pt-4 text-center">
-								<button
-									class="btn btn-primary"
-									onClick={() => {
-										createGameServer().catch((err: unknown) =>
+		<div class="grid gap-5 lg:grid-cols-[minmax(min-content,2fr)_minmax(18rem,1fr)] lg:items-start">
+			<Card flush>
+				<Show when={data.managedGameServers} fallback={<Loader />}>
+					{(managedGameServers) => (
+						<Show
+							when={managedGameServers().length > 0}
+							fallback={
+								<div class="px-5 py-12 text-center">
+									<p class="font-semibold">{t('No game servers yet.')}</p>
+								</div>
+							}
+						>
+							<div class="overflow-x-auto">
+								<ManagedGameServerList
+									managedGameServers={managedGameServers()}
+									update={(dto) => {
+										update(dto).catch((err: unknown) =>
 											setGlobalErrorMessage(getErrorMessage(err))
 										);
 									}}
-								>
-									{t('Add Game Server')}
-								</button>
+									delete={(managedGameServer) => {
+										remove(managedGameServer).catch((err: unknown) =>
+											setGlobalErrorMessage(getErrorMessage(err))
+										);
+									}}
+								/>
 							</div>
-						</fieldset>
-					</Card>
-				</>
-			)}
-		</Show>
+						</Show>
+					)}
+				</Show>
+			</Card>
+
+			<Card title={t('Add Game Server')} class="grid gap-4">
+				<p class="text-base-content/70 text-sm">
+					{t(
+						'Game servers managed by TMT can be used to automatically assign them to new matches.'
+					)}{' '}
+					{t('Anonymous (not logged in) users can then also use them for their games.')}
+				</p>
+				<div class="grid grid-cols-[1fr_7rem] gap-4">
+					<TextInput
+						label={t('IP')}
+						value={ip()}
+						onInput={(e) => setIp(e.currentTarget.value)}
+					/>
+					<TextInput
+						label={t('Port')}
+						type="number"
+						value={port()}
+						onInput={(e) => setPort(parseInt(e.currentTarget.value))}
+					/>
+				</div>
+				<TextInput
+					label={t('RCON Password')}
+					value={rconPassword()}
+					onInput={(e) => setRconPassword(e.currentTarget.value)}
+				/>
+				<CheckboxInput
+					label={t('Can be used for new matches?')}
+					checked={canBeUsed()}
+					onchange={(e) => setCanBeUsed(e.currentTarget.checked)}
+				/>
+				<div class="flex justify-end">
+					<button class="btn btn-primary" onClick={addGameServer}>
+						<SvgAdd />
+						{t('Add Game Server')}
+					</button>
+				</div>
+			</Card>
+		</div>
 	);
 };

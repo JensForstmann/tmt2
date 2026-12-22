@@ -23,7 +23,7 @@ export const GameServerSection: Component<SectionProps> = (props) => (
 		</Show>
 		<div class="grid grid-cols-[1fr_8rem] gap-4">
 			<TextInput
-				label={t('Game Server IP')}
+				label={t('IP')}
 				value={props.dto.gameServer?.ip ?? ''}
 				disabled={props.dto.gameServer === null}
 				class={props.changed(
@@ -34,7 +34,7 @@ export const GameServerSection: Component<SectionProps> = (props) => (
 				onInput={(e) => props.setDto('gameServer', 'ip', e.currentTarget.value)}
 			/>
 			<TextInput
-				label={t('Game Server Port')}
+				label={t('Port')}
 				type="number"
 				value={props.dto.gameServer?.port ?? 27015}
 				disabled={props.dto.gameServer === null}
@@ -47,7 +47,7 @@ export const GameServerSection: Component<SectionProps> = (props) => (
 			/>
 		</div>
 		<TextInput
-			label={t('Game Server RCON Password')}
+			label={t('RCON Password')}
 			value={props.dto.gameServer?.rconPassword ?? ''}
 			disabled={props.dto.gameServer === null}
 			class={props.changed(
