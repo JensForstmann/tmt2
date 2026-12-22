@@ -1,6 +1,13 @@
 import { A } from '@solidjs/router';
 import { Component, For, Show } from 'solid-js';
-import { getTotalNumberOfMaps, IMatch } from '../../../common';
+import {
+	getCurrentTeamSideAndRoundSwitch,
+	getTotalNumberOfMaps,
+	IMatch,
+	IMatchMap,
+	TTeamAB,
+	TTeamSides,
+} from '../../../common';
 import { SvgDelete, SvgNavigateNext } from '../assets/Icons';
 import { t } from '../utils/locale';
 
@@ -45,6 +52,88 @@ const diffString = (createdAt: number | null) => {
 	return '';
 };
 
+const needsAttention = (match: IMatch) => match.isLive && match.needsAttentionSince !== null;
+
+/** Live dot, match state and a badge if an admin was called. */
+const MatchStatus: Component<{ match: IMatch }> = (props) => (
+	<div class="flex flex-wrap items-center gap-1">
+		<span
+			class="badge badge-ghost gap-1.5 whitespace-nowrap"
+			title={props.match.isLive ? t('Live') : t('Not Live')}
+		>
+			<span class={'status ' + (props.match.isLive ? 'status-success' : '')} />
+			{t(props.match.state)}
+		</span>
+		<Show when={needsAttention(props.match)}>
+			<span class="badge badge-error whitespace-nowrap">{t('Needs Attention')}</span>
+		</Show>
+	</div>
+);
+
+const currentMap = (match: IMatch) => match.matchMaps[match.currentMap] as IMatchMap | undefined;
+
+/** Color of the dot: green while played, orange while paused, blue while getting ready, otherwise grey. */
+const mapStatusClass = (match: IMatch, map: IMatchMap) => {
+	if (!match.isLive) {
+		// the state is not updated while the match is not supervised
+		return '';
+	}
+	switch (map.state) {
+		case 'IN_PROGRESS':
+			return 'status-success';
+		case 'PAUSED':
+			return 'status-warning';
+		case 'MAP_CHANGE':
+		case 'WARMUP':
+		case 'KNIFE':
+		case 'AFTER_KNIFE':
+			return 'status-info';
+		case 'PENDING':
+		case 'FINISHED':
+			return '';
+	}
+};
+
+/** State of the current map, in the same style as the match status. */
+const MapStatus: Component<{ match: IMatch; map: IMatchMap }> = (props) => (
+	<span class="badge badge-ghost gap-1.5 whitespace-nowrap">
+		<span class={'status ' + mapStatusClass(props.match, props.map)} />
+		{t(props.map.state)}
+	</span>
+);
+
+/** Score of the current map, while it is played each team's score has the color of its side. */
+const MapScore: Component<{ match: IMatch }> = (props) => {
+	const side = (team: TTeamAB): TTeamSides | null => {
+		const map = currentMap(props.match);
+		if (
+			!map ||
+			props.match.state !== 'MATCH_MAP' ||
+			(map.state !== 'IN_PROGRESS' && map.state !== 'PAUSED')
+		) {
+			return null;
+		}
+		return getCurrentTeamSideAndRoundSwitch(map).currentCtTeamAB === team ? 'CT' : 'T';
+	};
+	const Score: Component<{ team: TTeamAB; score: number }> = (p) => (
+		<span
+			class="rounded-sm px-1.5"
+			classList={{
+				'bg-ct text-black': side(p.team) === 'CT',
+				'bg-t text-black': side(p.team) === 'T',
+			}}
+		>
+			{p.score}
+		</span>
+	);
+	return (
+		<span class="inline-flex items-center gap-0.5 font-semibold whitespace-nowrap tabular-nums">
+			<Score team="TEAM_A" score={currentMap(props.match)?.score.teamA ?? 0} />:
+			<Score team="TEAM_B" score={currentMap(props.match)?.score.teamB ?? 0} />
+		</span>
+	);
+};
+
 export const MatchList: Component<{
 	matches: IMatch[];
 	columnsToShow: TColumnsToShow;
@@ -55,7 +144,7 @@ export const MatchList: Component<{
 }> = (props) => {
 	const cts = () => props.columnsToShow;
 	return (
-		<table class="table-zebra table">
+		<table class="table table-sm">
 			<thead>
 				<tr>
 					<th>{t('#')}</th>
@@ -79,15 +168,20 @@ export const MatchList: Component<{
 			<tbody>
 				<For each={[...props.matches].sort((a, b) => b.createdAt - a.createdAt)}>
 					{(match, i) => (
-						<tr>
-							<td>{i() + 1}</td>
-							{cts().TEAM_A && <td>{match.teamA.name}</td>}
-							{cts().TEAM_B && <td>{match.teamB.name}</td>}
+						<tr
+							class="hover:bg-base-200"
+							classList={{ 'bg-error/10': needsAttention(match) }}
+						>
+							<td class="text-base-content/60 tabular-nums">{i() + 1}</td>
+							{cts().TEAM_A && <td class="font-medium">{match.teamA.name}</td>}
+							{cts().TEAM_B && <td class="font-medium">{match.teamB.name}</td>}
 							{cts().ONLINE_PLAYER_COUNT && (
 								<td>
 									{match.isStopped || match.state === 'FINISHED'
 										? ''
-										: match.players.filter((player) => player.online).length}
+										: match.players.filter(
+												(player) => player.online && !player.isBot
+											).length}
 								</td>
 							)}
 							{cts().AGE && <td>{diffString(match.createdAt)}</td>}
@@ -95,7 +189,11 @@ export const MatchList: Component<{
 								<td>{diffString(match.needsAttentionSince)}</td>
 							)}
 							{cts().BEST_OF && <td>{getTotalNumberOfMaps(match.electionSteps)}</td>}
-							{cts().MATCH_STATE && <td>{match.state}</td>}
+							{cts().MATCH_STATE && (
+								<td>
+									<MatchStatus match={match} />
+								</td>
+							)}
 							{cts().CURRENT_MAP && (
 								<td>
 									<Show when={match.state === 'MATCH_MAP'}>
@@ -108,16 +206,20 @@ export const MatchList: Component<{
 									</Show>
 								</td>
 							)}
-							{cts().MAP_STATE && <td>{match.matchMaps[match.currentMap]?.state}</td>}
+							{cts().MAP_STATE && (
+								<td>
+									<Show when={currentMap(match)}>
+										{(map) => <MapStatus match={match} map={map()} />}
+									</Show>
+								</td>
+							)}
 							{cts().MAP_SCORE && (
 								<td>
-									{match.matchMaps[match.currentMap]?.score.teamA ?? 0}
-									{' : '}
-									{match.matchMaps[match.currentMap]?.score.teamB ?? 0}
+									<MapScore match={match} />
 								</td>
 							)}
 							{cts().GAME_SERVER && (
-								<td>
+								<td class="whitespace-nowrap">
 									{match.gameServer.ip}:{match.gameServer.port}
 								</td>
 							)}
@@ -130,7 +232,8 @@ export const MatchList: Component<{
 												? `?secret=${match.tmtSecret}`
 												: '')
 										}
-										class="btn btn-circle btn-outline"
+										class="btn btn-ghost btn-sm btn-square"
+										title={MatchTableColumnLabels.DETAILS}
 									>
 										<SvgNavigateNext class="inline-block" />
 									</A>
@@ -139,7 +242,7 @@ export const MatchList: Component<{
 							{props.onRemove && (
 								<td>
 									<button
-										class="btn btn-circle btn-ghost"
+										class="btn btn-ghost btn-sm btn-square"
 										title={t('Remove from this list')}
 										onClick={() => props.onRemove?.(match.id)}
 									>

@@ -9,6 +9,8 @@ export const Card: Component<{
 	menu?: JSX.Element;
 	/** draws the border in the primary color, e.g. for the current map */
 	highlight?: boolean;
+	/** no padding around the body, e.g. for a table which goes from edge to edge */
+	flush?: boolean;
 }> = (props) => {
 	return (
 		<section
@@ -24,7 +26,7 @@ export const Card: Component<{
 					{props.menu}
 				</header>
 			</Show>
-			<div class={'p-5 ' + (props.class ?? '')}>{props.children}</div>
+			<div class={(props.flush ? '' : 'p-5 ') + (props.class ?? '')}>{props.children}</div>
 		</section>
 	);
 };

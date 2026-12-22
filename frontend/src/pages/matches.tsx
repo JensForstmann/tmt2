@@ -5,7 +5,6 @@ import { connectionState, fetchMatches, getVisibleMatches } from '../App';
 import { SvgAdd, SvgSettings } from '../assets/Icons';
 import { Card } from '../components/Card';
 import { ErrorComponent } from '../components/ErrorComponent';
-import { SelectInput } from '../components/Inputs';
 import {
 	MatchList,
 	MatchTableColumnLabels,
@@ -158,13 +157,14 @@ export const MatchesPage: Component = () => {
 	});
 
 	return (
-		<Card>
-			<div class="flex w-full flex-col lg:flex-row lg:place-items-end">
-				<SelectInput
+		<div class="space-y-4">
+			<div class="flex flex-wrap items-center gap-3">
+				<select
+					class="select w-full sm:w-auto"
+					aria-label={t('Filter')}
 					onInput={(e) =>
 						setSearchParams({ filter: e.currentTarget.value }, { replace: true })
 					}
-					labelBottomLeft={filterLabel()}
 				>
 					<Show when={getCurrentFilterOption() === undefined}>
 						<option selected={getCurrentFilterOption() === undefined}>
@@ -181,64 +181,64 @@ export const MatchesPage: Component = () => {
 							</option>
 						)}
 					</For>
-				</SelectInput>
-
-				<div class="flex-grow" />
-
-				<div class="flex flex-row place-items-center">
-					<div class="dropdown dropdown-end w-1/2 lg:w-auto">
-						<label tabindex="0" class="btn m-1 w-full">
-							<SvgSettings />
-							{t('Column Settings')}
-						</label>
-						<div
-							tabindex="0"
-							class="dropdown-content menu bg-base-100 rounded-box z-[1] w-52 p-2 shadow"
-						>
-							<For each={MatchTableColumns}>
-								{(column) => (
-									<div>
-										<label class="label justify-normal cursor-pointer space-x-2">
-											<input
-												type="checkbox"
-												checked={columnsToShow()[column]}
-												onInput={(e) => {
-													const cts = columnsToShow();
-													cts[column] = e.currentTarget.checked;
-													updateColumnsSearchParam(cts);
-												}}
-												class="checkbox"
-											/>
-											<span class="label-text">
-												{MatchTableColumnLabels[column]}
-											</span>
-										</label>
-									</div>
-								)}
-							</For>
-						</div>
+				</select>
+				<span class="text-base-content/60 text-sm">{filterLabel()}</span>
+				<div class="grow" />
+				<div class="dropdown dropdown-end">
+					<div tabindex="0" role="button" class="btn">
+						<SvgSettings />
+						{t('Column Settings')}
 					</div>
-					<div class="w-4" />
-					<A href="/matches/create" class="btn btn-primary align-right w-1/2 lg:w-auto">
-						<SvgAdd />
-						{t('Create new Match')}
-					</A>
+					<ul
+						tabindex="-1"
+						class="dropdown-content menu bg-base-100 rounded-box border-base-content/10 z-10 mt-1 w-56 border p-2 shadow-lg"
+					>
+						<For each={MatchTableColumns}>
+							{(column) => (
+								<li>
+									<label class="flex cursor-pointer items-center gap-2">
+										<input
+											type="checkbox"
+											checked={columnsToShow()[column]}
+											onInput={(e) => {
+												const cts = columnsToShow();
+												cts[column] = e.currentTarget.checked;
+												updateColumnsSearchParam(cts);
+											}}
+											class="checkbox checkbox-sm"
+										/>
+										{MatchTableColumnLabels[column]}
+									</label>
+								</li>
+							)}
+						</For>
+					</ul>
 				</div>
+				<A href="/matches/create" class="btn btn-primary">
+					<SvgAdd />
+					{t('Create new Match')}
+				</A>
 			</div>
 			<ErrorComponent errorMessage={errorMessage()} />
 			<Show when={isLoggedIn() !== true}>
-				<p class="pt-4">{t('Only matches created or opened in this browser are shown.')}</p>
+				<p class="text-base-content/60 text-sm">
+					{t('Only matches created or opened in this browser are shown.')}
+				</p>
 			</Show>
-			<Show when={matchesToShow()}>
-				{(matches) => (
-					<MatchList
-						matches={matches().map((m) => m.data)}
-						columnsToShow={columnsToShow()}
-						linkWithSecret={isLoggedIn() !== true}
-						onRemove={isLoggedIn() !== true ? forgetMatch : undefined}
-					/>
-				)}
-			</Show>
-		</Card>
+			<Card flush>
+				<div class="overflow-x-auto">
+					<Show when={matchesToShow()}>
+						{(matches) => (
+							<MatchList
+								matches={matches().map((m) => m.data)}
+								columnsToShow={columnsToShow()}
+								linkWithSecret={isLoggedIn() !== true}
+								onRemove={isLoggedIn() !== true ? forgetMatch : undefined}
+							/>
+						)}
+					</Show>
+				</div>
+			</Card>
+		</div>
 	);
 };
