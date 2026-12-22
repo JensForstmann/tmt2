@@ -44,7 +44,8 @@ export const ScrollArea: Component<{
 	};
 	return (
 		<div class="relative">
-			<div class="h-80 overflow-y-auto text-left" ref={ref} onScroll={onScroll}>
+			{/* long lines without spaces (e.g. URLs, JSON) wrap: otherwise they widen the card beyond its column */}
+			<div class="h-80 overflow-y-auto text-left wrap-anywhere" ref={ref} onScroll={onScroll}>
 				<Index each={props.children}>
 					{(line) => <Line onMount={onNewLine}>{line()}</Line>}
 				</Index>
