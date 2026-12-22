@@ -63,12 +63,13 @@ export const MatchEditPage: Component = () => {
 		match?: IMatch;
 	}>({});
 
+	const loadMatch = () =>
+		fetcher<IMatch>('GET', `/api/matches/${params.id}`).then((match) => {
+			setData('match', match);
+		});
+
 	onMount(() => {
-		fetcher<IMatch>('GET', `/api/matches/${params.id}`)
-			.then((match) => {
-				setData('match', match);
-			})
-			.catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
+		loadMatch().catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 	});
 
 	const matchLink = () =>
@@ -91,7 +92,7 @@ export const MatchEditPage: Component = () => {
 				{(match) => (
 					<div class="space-y-5">
 						<Show when={!match().isLive}>
-							<NotLiveCard match={match()} />
+							<NotLiveCard match={match()} refetch={loadMatch} />
 						</Show>
 						<CreateUpdateMatch
 							mode="UPDATE"

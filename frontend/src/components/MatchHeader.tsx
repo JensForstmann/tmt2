@@ -17,7 +17,7 @@ import { CardMenu } from './CardMenu';
 import { TextInput } from './Inputs';
 import { Modal } from './Modal';
 import { PhaseTimer, getVisiblePhaseTimer } from './PhaseTimer';
-import { setGlobalErrorMessage } from '../App';
+import { fetchMatch, setGlobalErrorMessage } from '../App';
 
 /** Teams, map wins, state and the current map of a match. */
 export const MatchHeader: Component<{
@@ -30,7 +30,8 @@ export const MatchHeader: Component<{
 		fetcher('PATCH', `/api/matches/${props.match.id}`, dto);
 	const stop = () => {
 		fetcher('DELETE', `/api/matches/${props.match.id}`)
-			.then(() => location.reload())
+			// stopping a live match changes isStopped and isLive, which arrive as events anyway
+			.then(() => fetchMatch(props.match.id, props.match.tmtSecret))
 			.catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 	};
 	const restartElection = () => {

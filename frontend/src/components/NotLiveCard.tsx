@@ -4,14 +4,18 @@ import { t } from '../utils/locale';
 import { SvgInfo } from '../assets/Icons';
 import { ErrorComponent } from './ErrorComponent';
 import { IMatch, getErrorMessage } from '../../../common';
+import { fetchMatch } from '../App';
 
 export const NotLiveCard: Component<{
 	match: IMatch;
+	/**
+	 * Loads the match again after it was revived or stopped: not every change arrives as an event.
+	 * Default: the match in the global store.
+	 */
+	refetch?: () => Promise<unknown>;
 }> = (props) => {
 	const fetcher = createFetcher(() => props.match.tmtSecret);
-	const reload = () => {
-		location.reload();
-	};
+	const refetch = () => props.refetch?.() ?? fetchMatch(props.match.id, props.match.tmtSecret);
 
 	const [reviveErrorMessage, setReviveErrorMessage] = createSignal('');
 	const [isReviving, setIsReviving] = createSignal(false);
@@ -22,17 +26,15 @@ export const NotLiveCard: Component<{
 		setIsReviving(true);
 		setReviveErrorMessage('');
 		fetcher('PATCH', `/api/matches/${props.match.id}/revive`)
-			.then(reload)
-			.catch((err: unknown) => {
-				setReviveErrorMessage(getErrorMessage(err));
-				setIsReviving(false);
-			});
+			.then(refetch)
+			.catch((err: unknown) => setReviveErrorMessage(getErrorMessage(err)))
+			.finally(() => setIsReviving(false));
 	};
 
 	const [stopErrorMessage, setStopErrorMessage] = createSignal('');
 	const stop = () => {
 		fetcher('DELETE', `/api/matches/${props.match.id}`)
-			.then(reload)
+			.then(refetch)
 			.catch((err: unknown) => setStopErrorMessage(getErrorMessage(err)));
 	};
 
