@@ -177,6 +177,7 @@
 	"Only show matches that are currently being supervised": "Afficher seulement les matchs actuellement supervisés",
 	"Not Live": "Pas en Cours",
 	"Live": "En Cours",
+	"Waiting for": "En attente depuis",
 	"Only show offline matches (not supervised)": "Afficher seulement les matchs hors-ligne (non supervisés)",
 	"Dangling Matches": "Matchs Suspendus",
 	"Only show offline matches which have not been properly stopped": "Afficher seulement les matchs hors-ligne qui n'ont pas été arrêtés correctement",
