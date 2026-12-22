@@ -3,7 +3,6 @@ import { Component, Show, onMount } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { IMatchCreateDto, IMatch, IMatchUpdateDto, getErrorMessage } from '../../../common';
 import { SvgNavigateBefore } from '../assets/Icons';
-import { Card } from '../components/Card';
 import { CreateUpdateMatch } from '../components/CreateUpdateMatch';
 import { Loader } from '../components/Loader';
 import { NotLiveCard } from '../components/NotLiveCard';
@@ -40,6 +39,7 @@ const getUpdateDto = (match: IMatch, dto: IMatchCreateDto & IMatchUpdateDto): IM
 		matchEndAction: getUpdateDtoAttribute(match.matchEndAction, dto.matchEndAction),
 		tmtLogAddress: getUpdateDtoAttribute(match.tmtLogAddress, dto.tmtLogAddress),
 		mode: getUpdateDtoAttribute(match.mode, dto.mode),
+		state: getUpdateDtoAttribute(match.state, dto.state),
 	};
 	if (
 		newDto.rconCommands?.init === undefined &&
@@ -93,16 +93,14 @@ export const MatchEditPage: Component = () => {
 						<Show when={!match().isLive}>
 							<NotLiveCard match={match()} />
 						</Show>
-						<Card>
-							<CreateUpdateMatch
-								mode="UPDATE"
-								match={match()}
-								callback={submit}
-								getFinalDto={(dto) =>
-									JSON.stringify(getUpdateDto(match(), dto), undefined, 4)
-								}
-							/>
-						</Card>
+						<CreateUpdateMatch
+							mode="UPDATE"
+							match={match()}
+							callback={submit}
+							getFinalDto={(dto) =>
+								JSON.stringify(getUpdateDto(match(), dto), undefined, 4)
+							}
+						/>
 					</div>
 				)}
 			</Show>

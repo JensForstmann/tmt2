@@ -1,7 +1,6 @@
 import { Navigate, useNavigate } from '@solidjs/router';
 import { Component, Show } from 'solid-js';
 import { IMatch, IMatchUpdateDto } from '../../../common';
-import { Card } from '../components/Card';
 import { CreateUpdateMatch, getSimpleElectionSteps } from '../components/CreateUpdateMatch';
 import { canCreateMatches } from '../utils/auth';
 import { createFetcher } from '../utils/fetcher';
@@ -48,35 +47,33 @@ const CreateMatch: Component = () => {
 	};
 
 	return (
-		<Card>
-			<CreateUpdateMatch
-				mode="CREATE"
-				match={{
-					teamA: {
-						name: 'Team A',
-						advantage: 0,
-					},
-					teamB: {
-						name: 'Team B',
-						advantage: 0,
-					},
-					gameServer: null,
-					mapPool: DEFAULT_MAPS,
-					electionSteps: getSimpleElectionSteps('BO1', DEFAULT_MAPS),
-					rconCommands: {
-						init: DEFAULT_RCON_INIT,
-						knife: DEFAULT_RCON_KNIFE,
-						match: DEFAULT_RCON_MATCH,
-						end: DEFAULT_RCON_END,
-					},
-					matchEndAction: 'NONE',
-					mode: 'SINGLE',
-					tmtLogAddress: undefined, // will be updated int CreateUpdateMatch component
-					canClinch: true,
-				}}
-				callback={submit}
-			/>
-		</Card>
+		<CreateUpdateMatch
+			mode="CREATE"
+			match={{
+				teamA: {
+					name: 'Team A',
+					advantage: 0,
+				},
+				teamB: {
+					name: 'Team B',
+					advantage: 0,
+				},
+				gameServer: null,
+				mapPool: DEFAULT_MAPS,
+				electionSteps: getSimpleElectionSteps('BO1', DEFAULT_MAPS),
+				rconCommands: {
+					init: DEFAULT_RCON_INIT,
+					knife: DEFAULT_RCON_KNIFE,
+					match: DEFAULT_RCON_MATCH,
+					end: DEFAULT_RCON_END,
+				},
+				matchEndAction: 'NONE',
+				mode: 'SINGLE',
+				tmtLogAddress: undefined, // will be updated int CreateUpdateMatch component
+				canClinch: true,
+			}}
+			callback={submit}
+		/>
 	);
 };
 

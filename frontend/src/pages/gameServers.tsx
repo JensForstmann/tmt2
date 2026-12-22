@@ -91,7 +91,7 @@ export const GameServersPage: Component = () => {
 					<div class="h-8" />
 
 					<Card>
-						<fieldset class="fieldset">
+						<fieldset class="fieldset gap-4">
 							<legend class="fieldset-legend">{t('Add Game Server')}</legend>
 							<p>
 								{t(
