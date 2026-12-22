@@ -19,6 +19,14 @@ const Countdown: Component<{ endsAt: number }> = (props) => {
 	return <span class="tabular-nums">{formatTime(timeLeft())}</span>;
 };
 
+/** The phase timer of the current map, only while it is played (the timer of other maps is outdated). */
+export const getVisiblePhaseTimer = (match: IMatch): IPhaseTimer | null => {
+	const map = match.matchMaps[match.currentMap] as IMatchMap | undefined;
+	return match.isLive && (map?.state === 'IN_PROGRESS' || map?.state === 'PAUSED')
+		? map.phaseTimer
+		: null;
+};
+
 export const PhaseTimer: Component<{
 	match: IMatch;
 	map: IMatchMap;
@@ -46,11 +54,11 @@ export const PhaseTimer: Component<{
 	};
 
 	return (
-		<p classList={{ 'text-error': props.timer.phase === 'BOMB' }}>
+		<span classList={{ 'text-error': props.timer.phase === 'BOMB' }}>
 			{label()}{' '}
 			<Show when={!isPaused() && props.timer.endsAt}>
 				{(endsAt) => <Countdown endsAt={endsAt()} />}
 			</Show>
-		</p>
+		</span>
 	);
 };

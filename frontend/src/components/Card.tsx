@@ -7,9 +7,17 @@ export const Card: Component<{
 	title?: JSX.Element;
 	/** shown at the right of the header, usually a `CardMenu` */
 	menu?: JSX.Element;
+	/** draws the border in the primary color, e.g. for the current map */
+	highlight?: boolean;
 }> = (props) => {
 	return (
-		<section class="bg-base-100 border-base-content/10 rounded-box min-w-fit border shadow-sm">
+		<section
+			class="bg-base-100 rounded-box min-w-fit border shadow-sm"
+			classList={{
+				'border-base-content/10': !props.highlight,
+				'border-primary': props.highlight,
+			}}
+		>
 			<Show when={props.title ?? props.menu}>
 				<header class="border-base-content/10 flex min-h-12 items-center gap-2 border-b px-5 py-2">
 					<h2 class="grow font-semibold">{props.title}</h2>

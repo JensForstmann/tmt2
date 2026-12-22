@@ -1,7 +1,7 @@
 import { Component, createSignal, Show } from 'solid-js';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
-import { Card } from './Card';
+import { SvgInfo } from '../assets/Icons';
 import { ErrorComponent } from './ErrorComponent';
 import { IMatch, getErrorMessage } from '../../../common';
 
@@ -37,29 +37,33 @@ export const NotLiveCard: Component<{
 	};
 
 	return (
-		<Card title={t('Match is not live')} class="text-center">
-			<p>{t('This match is not being supervised.')}</p>
+		<div>
+			<div role="alert" class="alert alert-warning alert-vertical sm:alert-horizontal">
+				<SvgInfo />
+				<div>
+					<h2 class="font-semibold">{t('Match is not live')}</h2>
+					<p class="text-sm">{t('This match is not being supervised.')}</p>
+					<Show when={!props.match.isStopped}>
+						<p class="mt-2 text-sm">
+							{t('This match was not stopped properly.')}{' '}
+							{t('The next time TMT starts, it will try to supervise it again.')}{' '}
+							{t('Stop it to prevent supervising retries.')}
+						</p>
+					</Show>
+				</div>
+				<div class="flex flex-wrap gap-2">
+					<button class="btn btn-sm" onClick={revive} disabled={isReviving()}>
+						{t('Start Supervising')}
+					</button>
+					<Show when={!props.match.isStopped}>
+						<button class="btn btn-sm" onClick={stop}>
+							{t('Stop Supervising')}
+						</button>
+					</Show>
+				</div>
+			</div>
 			<ErrorComponent errorMessage={reviveErrorMessage()} />
-			<div class="h-4" />
-			<button class="btn" onClick={revive} disabled={isReviving()}>
-				{t('Start Supervising')}
-			</button>
-
-			<Show when={!props.match.isStopped}>
-				<div class="h-4" />
-				<p>
-					{t('This match was not stopped properly.')}
-					<br />
-					{t('The next time TMT starts, it will try to supervise it again.')}
-					<br />
-					{t('Stop it to prevent supervising retries.')}
-				</p>
-				<ErrorComponent errorMessage={stopErrorMessage()} />
-				<div class="h-4" />
-				<button class="btn" onClick={stop}>
-					{t('Stop Supervising')}
-				</button>
-			</Show>
-		</Card>
+			<ErrorComponent errorMessage={stopErrorMessage()} />
+		</div>
 	);
 };

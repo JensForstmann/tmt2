@@ -2,7 +2,7 @@ import { Component, createSignal } from 'solid-js';
 import { IMatch, IMatchUpdateDto, getErrorMessage } from '../../../common';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
-import { Card } from './Card';
+import { SvgNotifications } from '../assets/Icons';
 import { ErrorComponent } from './ErrorComponent';
 
 export const NeedsAttentionCard: Component<{
@@ -18,13 +18,18 @@ export const NeedsAttentionCard: Component<{
 	};
 
 	return (
-		<Card title={t('Match needs attention')} class="text-center">
-			<p>{t('An admin was called by a player.')}</p>
+		<div>
+			<div role="alert" class="alert alert-error alert-vertical sm:alert-horizontal">
+				<SvgNotifications />
+				<div>
+					<h2 class="font-semibold">{t('Match needs attention')}</h2>
+					<p class="text-sm">{t('An admin was called by a player.')}</p>
+				</div>
+				<button class="btn btn-sm" onClick={unsetNeedsAttention}>
+					{t('All is good. Reset attention flag.')}
+				</button>
+			</div>
 			<ErrorComponent errorMessage={errorMessage()} />
-			<div class="h-4" />
-			<button class="btn btn-primary" onClick={unsetNeedsAttention}>
-				{t('All is good. Reset attention flag.')}
-			</button>
-		</Card>
+		</div>
 	);
 };

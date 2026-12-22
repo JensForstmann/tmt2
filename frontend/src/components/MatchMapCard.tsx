@@ -16,7 +16,6 @@ import { mustConfirm } from '../utils/mustConfirm';
 import { Card } from './Card';
 import { CardMenu } from './CardMenu';
 import { Modal } from './Modal';
-import { PhaseTimer } from './PhaseTimer';
 import { RoundBackups } from './RoundBackups';
 import { Scoreboard } from './Scoreboard';
 import { SideBadge } from './SideBadge';
@@ -87,21 +86,23 @@ export const MatchMapCard: Component<{
 		return getCurrentTeamSideAndRoundSwitch(props.map).currentCtTeamAB === team ? 'CT' : 'T';
 	};
 	const isCurrentMap = () => props.match.currentMap === props.mapIndex;
+	/** the map which is played right now (not during the election or after the match) */
+	const isPlayedNow = () => isCurrentMap() && props.match.state === 'MATCH_MAP';
 	// loading a map or a round backup during the election would break the election
 	const canLoadMap = () => props.match.state !== 'ELECTION';
-	const visiblePhaseTimer = () =>
-		props.match.isLive &&
-		props.match.currentMap === props.mapIndex &&
-		(props.map.state === 'IN_PROGRESS' || props.map.state === 'PAUSED')
-			? props.map.phaseTimer
-			: null;
 	const teamASide = () => teamSide('TEAM_A');
 	const teamBSide = () => teamSide('TEAM_B');
 
 	return (
 		<Card
-			title={props.map.name}
+			title={
+				<span class="flex items-center gap-2">
+					{props.map.name}
+					<span class="badge badge-sm badge-ghost font-normal">{t(props.map.state)}</span>
+				</span>
+			}
 			class="text-center"
+			highlight={isPlayedNow()}
 			menu={
 				<CardMenu
 					show={props.match.isLive}
@@ -133,14 +134,23 @@ export const MatchMapCard: Component<{
 					<Show when={teamBSide()}>{(side) => <SideBadge side={side()} />}</Show>
 				</span>
 			</p>
-			<Show when={visiblePhaseTimer()}>
-				{(timer) => <PhaseTimer match={props.match} map={props.map} timer={timer()} />}
+			<Show when={props.map.playerStats.length > 0}>
+				<Show
+					when={isCurrentMap()}
+					fallback={
+						<details class="collapse-arrow border-base-content/10 collapse mt-4 border">
+							<summary class="collapse-title text-sm">{t('Scoreboard')}</summary>
+							<div class="collapse-content">
+								<Scoreboard match={props.match} map={props.map} />
+							</div>
+						</details>
+					}
+				>
+					<div class="mt-4">
+						<Scoreboard match={props.match} map={props.map} />
+					</div>
+				</Show>
 			</Show>
-			<p>
-				<span>{t(props.map.state)}</span>
-			</p>
-			<div class="h-4" />
-			<Scoreboard match={props.match} map={props.map} />
 			<Modal ref={modalRef} onClose={() => setRoundBackupFiles(undefined)}>
 				<h4>{t('Load Round Backup')}</h4>
 				<div class="text-left">

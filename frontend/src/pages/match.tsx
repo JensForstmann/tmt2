@@ -8,7 +8,7 @@ import { ErrorComponent } from '../components/ErrorComponent';
 import { MatchGameServerCard } from '../components/GameServerCard';
 import { Loader } from '../components/Loader';
 import { LogViewer } from '../components/LogViewer';
-import { MatchCard } from '../components/MatchCard';
+import { MatchHeader } from '../components/MatchHeader';
 import { MatchMapCard } from '../components/MatchMapCard';
 import { NeedsAttentionCard } from '../components/NeedsAttentionCard';
 import { NotLiveCard } from '../components/NotLiveCard';
@@ -109,32 +109,46 @@ export const MatchPage: Component = () => {
 			>
 				{(match) => (
 					<div class="space-y-5">
+						{/* the page background behind the header hides the content scrolling below the nav bar */}
+						<div class="bg-base-200 lg:sticky lg:top-16 lg:z-5 lg:pt-3 lg:pb-1">
+							<MatchHeader match={match()} />
+						</div>
 						<Show when={!match().isLive}>
 							<NotLiveCard match={match()} />
 						</Show>
 						<Show when={match().isLive && match().needsAttentionSince !== null}>
 							<NeedsAttentionCard match={match()} />
 						</Show>
-						<MatchCard match={match()} />
-						<Show when={match().election.history.length > 0}>
-							<ElectionSummaryCard match={match()} />
-						</Show>
-						<For each={match().matchMaps}>
-							{(map, i) => <MatchMapCard match={match()} map={map} mapIndex={i()} />}
-						</For>
-						<MatchGameServerCard match={match()} />
-						<PlayerListCard match={match()} />
-						<Show when={chatEvents()}>
-							{(messages) => (
-								<Chat
-									matchId={match().id}
-									messages={messages()}
-									secret={secret()}
-								/>
-							)}
-						</Show>
-						<Show when={logEvents()}>{(logs) => <LogViewer logs={logs()} />}</Show>
-						<Rcon match={match()} />
+						{/* main column grows to fit the scoreboard */}
+						<div class="grid gap-5 xl:grid-cols-[minmax(min-content,2fr)_minmax(20rem,1fr)] xl:items-start">
+							<div class="space-y-5">
+								<For each={match().matchMaps}>
+									{(map, i) => (
+										<MatchMapCard match={match()} map={map} mapIndex={i()} />
+									)}
+								</For>
+								<Show when={match().election.history.length > 0}>
+									<ElectionSummaryCard match={match()} />
+								</Show>
+							</div>
+							<div class="space-y-5">
+								<MatchGameServerCard match={match()} />
+								<PlayerListCard match={match()} />
+								<Show when={chatEvents()}>
+									{(messages) => (
+										<Chat
+											matchId={match().id}
+											messages={messages()}
+											secret={secret()}
+										/>
+									)}
+								</Show>
+							</div>
+						</div>
+						<div class="grid gap-5 xl:grid-cols-2 xl:items-start">
+							<Show when={logEvents()}>{(logs) => <LogViewer logs={logs()} />}</Show>
+							<Rcon match={match()} />
+						</div>
 					</div>
 				)}
 			</Show>

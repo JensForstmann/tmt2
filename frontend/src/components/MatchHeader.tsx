@@ -2,6 +2,7 @@ import { useNavigate, useSearchParams } from '@solidjs/router';
 import { Component, Show } from 'solid-js';
 import {
 	IMatch,
+	IMatchMap,
 	IMatchUpdateDto,
 	getMapDraws,
 	getMapScore,
@@ -12,13 +13,14 @@ import { copyToClipboard } from '../utils/copyToClipboard';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
 import { mustConfirm } from '../utils/mustConfirm';
-import { Card } from './Card';
 import { CardMenu } from './CardMenu';
 import { TextInput } from './Inputs';
 import { Modal } from './Modal';
+import { PhaseTimer, getVisiblePhaseTimer } from './PhaseTimer';
 import { setGlobalErrorMessage } from '../App';
 
-export const MatchCard: Component<{
+/** Teams, map wins, state and the current map of a match. */
+export const MatchHeader: Component<{
 	match: IMatch;
 }> = (props) => {
 	const navigate = useNavigate();
@@ -49,11 +51,11 @@ export const MatchCard: Component<{
 		);
 	};
 
+	const currentMap = () => props.match.matchMaps[props.match.currentMap] as IMatchMap | undefined;
+
 	return (
-		<Card
-			title={t('Map Wins')}
-			class="text-center"
-			menu={
+		<section class="bg-base-100 border-base-content/10 rounded-box relative border px-5 py-4 shadow-sm">
+			<div class="absolute top-3 right-3">
 				<CardMenu
 					show
 					entries={
@@ -86,24 +88,54 @@ export const MatchCard: Component<{
 								]
 					}
 				/>
-			}
-		>
-			<p class="flex basis-1/3 items-center justify-center space-x-5">
-				<span class="flex-1 text-right">{props.match.teamA.name}</span>
-				<span class="text-5xl font-semibold tabular-nums">
-					{getMapScore(props.match, 'TEAM_A')}
-					{' : '}
-					{getMapScore(props.match, 'TEAM_B')}
-				</span>
-				<span class="flex-1 text-left">{props.match.teamB.name}</span>
-			</p>
-			<Show when={getMapDraws(props.match) > 0}>
-				<span class="shrink-0 grow">
-					<br />
-					{` (${getMapDraws(props.match)} ${t('draws')})`}
-				</span>
-			</Show>
-			<p>{t(props.match.state)}</p>
+			</div>
+			<div class="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-10">
+				<h1 class="truncate text-right text-lg font-semibold lg:text-2xl">
+					{props.match.teamA.name}
+				</h1>
+				<div class="text-center">
+					<div class="text-4xl font-bold tabular-nums lg:text-5xl">
+						{getMapScore(props.match, 'TEAM_A')}
+						{' : '}
+						{getMapScore(props.match, 'TEAM_B')}
+					</div>
+					<div class="text-base-content/60 text-xs">
+						{t('Map Wins')}
+						<Show when={getMapDraws(props.match) > 0}>
+							{` (${getMapDraws(props.match)} ${t('draws')})`}
+						</Show>
+					</div>
+				</div>
+				<h1 class="truncate text-lg font-semibold lg:text-2xl">{props.match.teamB.name}</h1>
+			</div>
+			<div class="text-base-content/70 mt-2 flex flex-wrap items-center justify-center gap-x-2 text-sm">
+				<span>{t(props.match.state)}</span>
+				<Show when={props.match.state !== 'ELECTION' && currentMap()}>
+					{(map) => (
+						<>
+							<span>·</span>
+							<span>
+								{map().name}{' '}
+								<span class="tabular-nums">
+									{map().score.teamA}:{map().score.teamB}
+								</span>
+							</span>
+							<Show when={getVisiblePhaseTimer(props.match)}>
+								{(timer) => (
+									<>
+										<span>·</span>
+										<PhaseTimer
+											match={props.match}
+											map={map()}
+											timer={timer()}
+										/>
+									</>
+								)}
+							</Show>
+						</>
+					)}
+				</Show>
+			</div>
 			<Modal ref={modalRef}>
 				<div class="space-y-6">
 					<p>{t('Copy & share the link below.')}</p>
@@ -127,6 +159,6 @@ export const MatchCard: Component<{
 					<p>{t('Warning: The link gives full admin access to (only) this match.')}</p>
 				</div>
 			</Modal>
-		</Card>
+		</section>
 	);
 };
