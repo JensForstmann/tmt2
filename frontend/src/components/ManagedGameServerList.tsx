@@ -1,9 +1,9 @@
 import { A } from '@solidjs/router';
 import { Component, For, Show, createSignal } from 'solid-js';
 import { IManagedGameServer, IManagedGameServerUpdateDto } from '../../../common';
-import { globalStore } from '../App';
 import { SvgClear, SvgDelete, SvgTerminal, SvgVisiblity, SvgVisiblityOff } from '../assets/Icons';
 import { t } from '../utils/locale';
+import { getMatchLabel } from '../utils/matchLabel';
 import { mustConfirm } from '../utils/mustConfirm';
 
 /** Hidden until the eye is clicked, so that the passwords are not on the screen all the time. */
@@ -21,12 +21,6 @@ const Secret: Component<{ value: string }> = (props) => {
 			</button>
 		</span>
 	);
-};
-
-/** Team names of the match which uses the game server, its id if the match is not loaded. */
-const matchLabel = (matchId: string) => {
-	const match = globalStore.matches?.find((m) => m.data.id === matchId)?.data;
-	return match ? `${match.teamA.name} vs ${match.teamB.name}` : matchId;
 };
 
 export const ManagedGameServerList: Component<{
@@ -82,7 +76,7 @@ export const ManagedGameServerList: Component<{
 												href={`/matches/${usedBy()}`}
 												class="link link-hover text-link"
 											>
-												{matchLabel(usedBy())}
+												{getMatchLabel(usedBy())}
 											</A>
 											<button
 												class="btn btn-ghost btn-xs btn-square"

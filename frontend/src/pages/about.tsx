@@ -1,11 +1,14 @@
 import { Component, createEffect, createSignal, For, JSX, onMount, Show } from 'solid-js';
 import { getErrorMessage, IConfig, IDebugResponse } from '../../../common';
 import { setGlobalErrorMessage } from '../App';
-import { SvgOpenInNew } from '../assets/Icons';
+import { A } from '@solidjs/router';
+import { SvgCheck, SvgOpenInNew } from '../assets/Icons';
+import logo from '../assets/logo.svg';
 import { Card } from '../components/Card';
 import { isLoggedIn } from '../utils/auth';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
+import { getMatchLabel } from '../utils/matchLabel';
 
 const GITHUB_URL = 'https://github.com/JensForstmann/tmt2';
 
@@ -25,7 +28,7 @@ const formatDate = (date: string | number | null) =>
 
 const Row: Component<{ label: string; children: JSX.Element }> = (props) => (
 	<tr>
-		<th>{props.label}</th>
+		<th class="text-base-content/60 w-px font-normal whitespace-nowrap">{props.label}</th>
 		<td class="break-all">{props.children}</td>
 	</tr>
 );
@@ -54,49 +57,61 @@ export const AboutPage: Component = () => {
 
 	return (
 		<div class="space-y-5">
-			<Card class="py-6 text-center">
-				<h1 class="text-3xl font-bold">Tournament MatchTracker</h1>
-				<p class="py-4">
-					{t(
-						'Tracks Counter-Strike 2 matches: map election, ingame chat commands, live scoreboard, REST API and webhooks.'
-					)}
-				</p>
-				<ExternalLink href={GITHUB_URL}>GitHub</ExternalLink>
-			</Card>
+			<div
+				class="grid gap-5 lg:items-start"
+				classList={{ 'lg:grid-cols-3': !!debug(), 'lg:grid-cols-2': !debug() }}
+			>
+				<Card class="flex flex-col items-start gap-3">
+					<div class="flex items-center gap-3">
+						<img class="h-12 w-auto" src={logo} alt="Logo" />
+						<h1 class="text-xl font-semibold">Tournament MatchTracker</h1>
+					</div>
+					<p class="text-base-content/70 text-sm">
+						{t(
+							'Tracks Counter-Strike 2 matches: map election, ingame chat commands, live scoreboard, REST API and webhooks.'
+						)}
+					</p>
+					<ExternalLink href={GITHUB_URL}>GitHub</ExternalLink>
+				</Card>
 
-			<Card>
-				<table class="table">
-					<tbody>
-						<Row label={t('Version')}>
-							<Show when={config()?.tmtVersion} fallback={t('unknown')}>
-								{(version) => (
-									<ExternalLink href={`${GITHUB_URL}/releases/tag/v${version()}`}>
-										{version()}
-									</ExternalLink>
-								)}
-							</Show>
-						</Row>
-						<Row label={t('Commit')}>
-							<Show when={config()?.tmtCommitSha} fallback={t('unknown')}>
-								{(sha) => (
-									<ExternalLink href={`${GITHUB_URL}/commit/${sha()}`}>
-										{sha()}
-									</ExternalLink>
-								)}
-							</Show>
-						</Row>
-						<Row label={t('Image Build Time')}>
-							{formatDate(config()?.tmtImageBuildTimestamp ?? null)}
-						</Row>
-					</tbody>
-				</table>
-			</Card>
+				<Card title={t('Version')} flush>
+					<table class="table table-sm">
+						<tbody>
+							<Row label={t('Version')}>
+								<Show when={config()?.tmtVersion} fallback={t('unknown')}>
+									{(version) => (
+										<ExternalLink
+											href={`${GITHUB_URL}/releases/tag/v${version()}`}
+										>
+											{version()}
+										</ExternalLink>
+									)}
+								</Show>
+							</Row>
+							<Row label={t('Commit')}>
+								<Show when={config()?.tmtCommitSha} fallback={t('unknown')}>
+									{(sha) => (
+										<span title={sha()}>
+											<ExternalLink href={`${GITHUB_URL}/commit/${sha()}`}>
+												<span class="font-mono">
+													{sha().substring(0, 7)}
+												</span>
+											</ExternalLink>
+										</span>
+									)}
+								</Show>
+							</Row>
+							<Row label={t('Image Build Time')}>
+								{formatDate(config()?.tmtImageBuildTimestamp ?? null)}
+							</Row>
+						</tbody>
+					</table>
+				</Card>
 
-			<Show when={debug()}>
-				{(debug) => (
-					<>
-						<Card title={t('Configuration')}>
-							<table class="table">
+				<Show when={debug()}>
+					{(debug) => (
+						<Card title={t('Configuration')} flush>
+							<table class="table table-sm">
 								<tbody>
 									<Row label={t('Storage Folder')}>
 										{debug().tmtStorageFolder}
@@ -107,15 +122,23 @@ export const AboutPage: Component = () => {
 									</Row>
 									<Row label={t('Chat Prefix')}>
 										{/* quoted, so that spaces at the end are visible */}
-										{`"${debug().tmtSayPrefix}"`}
+										<span class="font-mono">{`"${debug().tmtSayPrefix}"`}</span>
 									</Row>
 								</tbody>
 							</table>
 						</Card>
-						<Card
-							title={`${t('WebSocket Connections')} (${debug().webSockets.length})`}
-						>
-							<table class="table-zebra table">
+					)}
+				</Show>
+			</div>
+
+			<Show when={debug()}>
+				{(debug) => (
+					<Card
+						title={`${t('WebSocket Connections')} (${debug().webSockets.length})`}
+						flush
+					>
+						<div class="overflow-x-auto">
+							<table class="table table-sm">
 								<thead>
 									<tr>
 										<th>{t('Address')}</th>
@@ -123,32 +146,56 @@ export const AboutPage: Component = () => {
 										<th>{t('Connected')}</th>
 										<th>{t('Admin')}</th>
 										<th>{t('Matches')}</th>
-										<th>{t('Buffered')}</th>
+										<th class="text-right">{t('Buffered')}</th>
 									</tr>
 								</thead>
 								<tbody>
 									<For each={debug().webSockets}>
 										{(ws) => (
-											<tr>
-												<td>
+											<tr class="hover:bg-base-200 align-top">
+												<td class="whitespace-nowrap tabular-nums">
 													{ws.ip}:{ws.port}
 													<Show when={ws.forwardedFor}>
-														<br />
-														X-Forwarded-For: {ws.forwardedFor}
+														<div class="text-base-content/60 text-xs">
+															X-Forwarded-For: {ws.forwardedFor}
+														</div>
 													</Show>
 												</td>
-												<td class="break-all">{ws.userAgent}</td>
-												<td>{formatDate(ws.connectedAt)}</td>
-												<td>{ws.isGlobalAdmin ? '✓' : ''}</td>
-												<td class="break-all">{ws.matchIds.join(', ')}</td>
-												<td>{ws.bufferedAmount}</td>
+												<td class="text-base-content/70 max-w-md text-xs break-words">
+													{ws.userAgent}
+												</td>
+												<td class="whitespace-nowrap">
+													{formatDate(ws.connectedAt)}
+												</td>
+												<td>
+													<Show when={ws.isGlobalAdmin}>
+														<SvgCheck class="text-success h-5" />
+													</Show>
+												</td>
+												<td>
+													<div class="flex flex-col gap-0.5">
+														<For each={ws.matchIds}>
+															{(matchId) => (
+																<A
+																	href={`/matches/${matchId}`}
+																	class="link link-hover text-link whitespace-nowrap"
+																>
+																	{getMatchLabel(matchId)}
+																</A>
+															)}
+														</For>
+													</div>
+												</td>
+												<td class="text-right tabular-nums">
+													{ws.bufferedAmount}
+												</td>
 											</tr>
 										)}
 									</For>
 								</tbody>
 							</table>
-						</Card>
-					</>
+						</div>
+					</Card>
 				)}
 			</Show>
 		</div>
