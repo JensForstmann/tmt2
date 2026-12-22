@@ -1,5 +1,5 @@
 import { RouteSectionProps } from '@solidjs/router';
-import { Component, createEffect, createSignal, onMount } from 'solid-js';
+import { Component, createEffect, createSignal, onMount, untrack } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import {
 	AuthRequest,
@@ -16,7 +16,7 @@ import {
 import { ErrorComponent } from './components/ErrorComponent';
 import { NavBar } from './components/NavBar';
 import { getToken, isLoggedIn } from './utils/auth';
-import { isMyMatch } from './utils/myMatches';
+import { forgetMatchesNotFound, isMyMatch, myMatches } from './utils/myMatches';
 import { syncServerTime } from './utils/serverTime';
 import { updateDarkClasses } from './utils/theme';
 import { createWebSocket } from './utils/webSocket';
@@ -148,8 +148,41 @@ const WebSocket = createWebSocket({
 });
 export const sendRequest = WebSocket.sendRequest;
 
+/**
+ * For whom the matches were loaded: all matches when logged in, otherwise only the ones of this browser.
+ * They are loaded once for the whole app, so that e.g. the notifications in the nav bar are correct on every page.
+ */
+let loadedFor: 'AUTHED' | 'ANONYMOUS' | undefined;
+
+const loadMatches = (state: 'AUTHED' | 'ANONYMOUS') => {
+	if (state === 'AUTHED') {
+		fetchMatches(undefined).catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
+		return;
+	}
+	const mine = untrack(myMatches);
+	if (mine.length > 0) {
+		fetchMatches(mine)
+			.then((matches) =>
+				forgetMatchesNotFound(
+					mine.map((m) => m.id),
+					matches.map((m) => m.id)
+				)
+			)
+			.catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
+	}
+};
+
 export const App: Component<RouteSectionProps> = (props) => {
 	onMount(updateDarkClasses);
+
+	createEffect(() => {
+		const state = connectionState();
+		if (state === 'CLOSED' || state === loadedFor) {
+			return;
+		}
+		loadedFor = state;
+		loadMatches(state);
+	});
 
 	createEffect(() => {
 		const state = WebSocket.state();

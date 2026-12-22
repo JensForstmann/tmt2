@@ -1,10 +1,8 @@
 import { A, useSearchParams } from '@solidjs/router';
-import { Component, createEffect, createSignal, For, Show, untrack } from 'solid-js';
-import { getErrorMessage } from '../../../common';
-import { connectionState, fetchMatches, getVisibleMatches } from '../App';
+import { Component, createEffect, createSignal, For, Show } from 'solid-js';
+import { getVisibleMatches } from '../App';
 import { SvgAdd, SvgSettings } from '../assets/Icons';
 import { Card } from '../components/Card';
-import { ErrorComponent } from '../components/ErrorComponent';
 import {
 	MatchList,
 	MatchTableColumnLabels,
@@ -13,13 +11,7 @@ import {
 } from '../components/MatchList';
 import { isLoggedIn } from '../utils/auth';
 import { t } from '../utils/locale';
-import { forgetMatch, keepOnlyMatches, myMatches } from '../utils/myMatches';
-
-/**
- * For whom the matches were loaded, the store keeps them while navigating:
- * all matches when logged in, otherwise only the ones of this browser.
- */
-let loadedFor: 'AUTHED' | 'ANONYMOUS' | undefined;
+import { forgetMatch } from '../utils/myMatches';
 
 const defaultColumns: TColumnsToShow = {
 	TEAM_A: true,
@@ -71,7 +63,6 @@ export const MatchesPage: Component = () => {
 		columns?: string;
 	}>();
 	const [filterLabel, setFilterLabel] = createSignal('');
-	const [errorMessage, setErrorMessage] = createSignal('');
 
 	const getCurrentFilterOption = () =>
 		!searchParams.filter
@@ -138,24 +129,6 @@ export const MatchesPage: Component = () => {
 		setSearchParams({ columns: str }, { replace: true });
 	};
 
-	createEffect(() => {
-		const state = connectionState();
-		if (state === 'CLOSED' || state === loadedFor) {
-			return;
-		}
-		loadedFor = state;
-		if (state === 'AUTHED') {
-			fetchMatches(undefined).catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
-			return;
-		}
-		const mine = untrack(myMatches);
-		if (mine.length > 0) {
-			fetchMatches(mine)
-				.then((matches) => keepOnlyMatches(matches.map((m) => m.id)))
-				.catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
-		}
-	});
-
 	return (
 		<div class="space-y-4">
 			<div class="flex flex-wrap items-center gap-3">
@@ -219,7 +192,6 @@ export const MatchesPage: Component = () => {
 					{t('Create new Match')}
 				</A>
 			</div>
-			<ErrorComponent errorMessage={errorMessage()} />
 			<Show when={isLoggedIn() !== true}>
 				<p class="text-base-content/60 text-sm">
 					{t('Only matches created or opened in this browser are shown.')}

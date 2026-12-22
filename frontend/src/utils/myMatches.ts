@@ -48,9 +48,16 @@ export const forgetMatch = (id: string) => {
 	write(myMatches().filter((entry) => entry.id !== id));
 };
 
-/** Removes all matches which are not in the given list, e.g. because they were deleted. */
-export const keepOnlyMatches = (ids: string[]) => {
-	write(myMatches().filter((entry) => ids.includes(entry.id)));
+/**
+ * Removes the requested matches which were not found, e.g. because they were deleted.
+ * Matches which were not requested are kept: they might have been added in the meantime.
+ */
+export const forgetMatchesNotFound = (requestedIds: string[], foundIds: string[]) => {
+	write(
+		myMatches().filter(
+			(entry) => !requestedIds.includes(entry.id) || foundIds.includes(entry.id)
+		)
+	);
 };
 
 export const isMyMatch = (id: string) => myMatches().some((entry) => entry.id === id);
