@@ -1,4 +1,4 @@
-# TMT2 - Tournament Match Tracker 2
+# TMT - Tournament Match Tracker
 
 [![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/JensForstmann/tmt2/docker.yml?label=docker%20build)](https://github.com/JensForstmann/tmt2/actions/workflows/docker.yml)
 [![Docker Pulls](https://img.shields.io/docker/pulls/jensforstmann/tmt2)](https://hub.docker.com/r/jensforstmann/tmt2)
@@ -52,7 +52,7 @@ _Example screenshot: Banning a map from the map pool in the ingame chat:_
 
 Table of Contents:
 
-- [TMT2 - Tournament Match Tracker 2](#tmt2---tournament-match-tracker-2)
+- [TMT - Tournament Match Tracker](#tmt---tournament-match-tracker)
   - [Getting Started](#getting-started)
     - [Prerequisites](#prerequisites)
     - [1. Start TMT](#1-start-tmt)

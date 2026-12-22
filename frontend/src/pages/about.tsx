@@ -64,7 +64,13 @@ export const AboutPage: Component = () => {
 				<Card class="flex flex-col items-start gap-3">
 					<div class="flex items-center gap-3">
 						<img class="h-12 w-auto" src={logo} alt="Logo" />
-						<h1 class="text-xl font-semibold">Tournament MatchTracker</h1>
+						{/* like the nav bar: the short name, the full name below */}
+						<h1 class="flex flex-col leading-tight">
+							<span class="text-2xl font-bold tracking-wide">TMT</span>
+							<span class="text-base-content/60 text-sm font-normal">
+								Tournament Match Tracker
+							</span>
+						</h1>
 					</div>
 					<p class="text-base-content/70 text-sm">
 						{t(

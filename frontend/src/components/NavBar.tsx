@@ -34,12 +34,14 @@ export const NavBar: Component = () => {
 	return (
 		<nav class="navbar bg-base-100/90 border-base-content/10 border-b px-4 backdrop-blur lg:px-8">
 			<div class="navbar-start">
-				<A href="/" class="flex items-center gap-2">
+				<A href="/" class="flex items-center gap-2.5">
 					<img class="h-9 w-auto" src={logo} alt="Logo" />
-					<span class="text-sm font-semibold lg:hidden">TMT</span>
-					<span class="hidden w-0 text-xs leading-tight font-semibold lg:inline-block">
-						{/* w-0 leads to a line break in the title. But copy & paste will produce a space. */}
-						Tournament MatchTracker
+					{/* the short name everybody uses, the full name only where there is space */}
+					<span class="flex flex-col leading-tight">
+						<span class="text-base font-bold tracking-wide">TMT</span>
+						<span class="text-base-content/60 hidden text-xs lg:block">
+							Tournament Match Tracker
+						</span>
 					</span>
 				</A>
 			</div>
