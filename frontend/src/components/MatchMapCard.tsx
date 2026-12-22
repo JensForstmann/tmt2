@@ -19,6 +19,7 @@ import { Modal } from './Modal';
 import { PhaseTimer } from './PhaseTimer';
 import { RoundBackups } from './RoundBackups';
 import { Scoreboard } from './Scoreboard';
+import { SideBadge } from './SideBadge';
 import { setGlobalErrorMessage } from '../App';
 
 export const MatchMapCard: Component<{
@@ -98,34 +99,38 @@ export const MatchMapCard: Component<{
 	const teamBSide = () => teamSide('TEAM_B');
 
 	return (
-		<Card class="text-center">
-			<CardMenu
-				show={props.match.isLive}
-				entries={[
-					[t('change map name'), changeMapName],
-					[t('change map state'), changeMapState],
-					isCurrentMap() && canLoadMap() && [t('load round backup'), openRoundBackup],
-					isCurrentMap() &&
-						canLoadMap() && [t('restart this map'), mustConfirm(restartThisMap)],
-					!isCurrentMap() &&
-						canLoadMap() && [t('switch to this map'), mustConfirm(loadThisMap)],
-					[t('switch team internals'), switchTeamInternals],
-				]}
-			/>
-			<h3 class="text-base font-light">{props.map.name}</h3>
+		<Card
+			title={props.map.name}
+			class="text-center"
+			menu={
+				<CardMenu
+					show={props.match.isLive}
+					entries={[
+						[t('change map name'), changeMapName],
+						[t('change map state'), changeMapState],
+						isCurrentMap() && canLoadMap() && [t('load round backup'), openRoundBackup],
+						isCurrentMap() &&
+							canLoadMap() && [t('restart this map'), mustConfirm(restartThisMap)],
+						!isCurrentMap() &&
+							canLoadMap() && [t('switch to this map'), mustConfirm(loadThisMap)],
+						[t('switch team internals'), switchTeamInternals],
+					]}
+				/>
+			}
+		>
 			<p class="flex basis-1/3 items-center justify-center space-x-5">
 				<span class="flex-1 text-right">
-					{teamASide() && <div class="badge badge-neutral">{teamASide()}</div>}{' '}
+					<Show when={teamASide()}>{(side) => <SideBadge side={side()} />}</Show>{' '}
 					{props.match.teamA.name}
 				</span>
-				<span class="text-center text-2xl">
+				<span class="text-center text-2xl font-semibold tabular-nums">
 					{props.map.score.teamA}
 					{' : '}
 					{props.map.score.teamB}
 				</span>
 				<span class="flex-1 text-left">
 					{props.match.teamB.name}{' '}
-					{teamBSide() && <div class="badge badge-neutral">{teamBSide()}</div>}
+					<Show when={teamBSide()}>{(side) => <SideBadge side={side()} />}</Show>
 				</span>
 			</p>
 			<Show when={visiblePhaseTimer()}>

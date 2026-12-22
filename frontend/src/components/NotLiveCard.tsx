@@ -37,8 +37,7 @@ export const NotLiveCard: Component<{
 	};
 
 	return (
-		<Card class="text-center">
-			<h2 class="text-lg font-bold">{t('Match is not live')}</h2>
+		<Card title={t('Match is not live')} class="text-center">
 			<p>{t('This match is not being supervised.')}</p>
 			<ErrorComponent errorMessage={reviveErrorMessage()} />
 			<div class="h-4" />

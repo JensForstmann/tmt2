@@ -175,10 +175,10 @@ export const App: Component<RouteSectionProps> = (props) => {
 
 	return (
 		<>
-			<header class="sticky top-0 z-10 pb-8">
+			<header class="sticky top-0 z-10">
 				<NavBar />
 			</header>
-			<main class="container mx-auto px-4">
+			<main class="container mx-auto px-4 pt-8">
 				<ErrorComponent errorMessage={errorMessage()} />
 				{props.children}
 			</main>

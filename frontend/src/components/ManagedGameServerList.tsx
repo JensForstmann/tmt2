@@ -48,7 +48,10 @@ export const ManagedGameServerList: Component<{
 								<td>
 									{managedGameServer.usedBy && (
 										<>
-											<A href={`/matches/${managedGameServer.usedBy}`}>
+											<A
+												href={`/matches/${managedGameServer.usedBy}`}
+												class="link link-hover text-link"
+											>
 												{managedGameServer.usedBy}
 											</A>{' '}
 											<button

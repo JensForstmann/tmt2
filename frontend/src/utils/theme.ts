@@ -2,9 +2,9 @@ import { createSignal } from 'solid-js';
 
 export const updateDarkClasses = () => {
 	if (currentMode() === 'dark') {
-		document.documentElement.dataset.theme = 'dark';
+		document.documentElement.dataset.theme = 'tmt-dark';
 	} else {
-		document.documentElement.dataset.theme = 'light';
+		document.documentElement.dataset.theme = 'tmt-light';
 	}
 };
 

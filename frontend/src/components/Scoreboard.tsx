@@ -37,7 +37,7 @@ export const Scoreboard: Component<{
 	return (
 		<div class="overflow-x-auto">
 			<table
-				class="table table-sm rounded-md p-4 max-w-256 mx-auto"
+				class="table table-sm rounded-md p-4 max-w-256 mx-auto tabular-nums"
 				style={{ 'background-color': '#202020' }}
 			>
 				<thead>

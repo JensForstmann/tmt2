@@ -10,7 +10,12 @@ import { t } from '../utils/locale';
 const GITHUB_URL = 'https://github.com/JensForstmann/tmt2';
 
 const ExternalLink: Component<{ href: string; children: JSX.Element }> = (props) => (
-	<a href={props.href} target="_blank" rel="noopener noreferrer">
+	<a
+		href={props.href}
+		target="_blank"
+		rel="noopener noreferrer"
+		class="link link-hover text-link"
+	>
 		{props.children} <SvgOpenInNew class="inline-block" />
 	</a>
 );
@@ -90,8 +95,7 @@ export const AboutPage: Component = () => {
 			<Show when={debug()}>
 				{(debug) => (
 					<>
-						<Card>
-							<h2 class="text-xl font-bold">{t('Configuration')}</h2>
+						<Card title={t('Configuration')}>
 							<table class="table">
 								<tbody>
 									<Row label={t('Storage Folder')}>
@@ -108,10 +112,9 @@ export const AboutPage: Component = () => {
 								</tbody>
 							</table>
 						</Card>
-						<Card>
-							<h2 class="text-xl font-bold">
-								{t('WebSocket Connections')} ({debug().webSockets.length})
-							</h2>
+						<Card
+							title={`${t('WebSocket Connections')} (${debug().webSockets.length})`}
+						>
 							<table class="table-zebra table">
 								<thead>
 									<tr>

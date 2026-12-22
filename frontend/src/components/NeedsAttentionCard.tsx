@@ -18,8 +18,7 @@ export const NeedsAttentionCard: Component<{
 	};
 
 	return (
-		<Card class="text-center">
-			<h2 class="text-lg font-bold">{t('Match needs attention')}</h2>
+		<Card title={t('Match needs attention')} class="text-center">
 			<p>{t('An admin was called by a player.')}</p>
 			<ErrorComponent errorMessage={errorMessage()} />
 			<div class="h-4" />

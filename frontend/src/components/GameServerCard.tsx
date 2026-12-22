@@ -22,7 +22,7 @@ const ConnectInfo: Component<{
 
 	return (
 		<p>
-			<a href={steamUrl()}>
+			<a href={steamUrl()} class="link link-hover text-link">
 				{steamUrl()} <SvgOpenInNew class="inline-block" />
 			</a>
 			<br />
@@ -53,8 +53,7 @@ export const GameServerCard: Component<{
 		` (${tvServer.delay} ${t('s delay')})`;
 
 	return (
-		<Card class="text-center">
-			<h2 class="text-lg font-bold">{t('Game Server')}</h2>
+		<Card title={t('Game Server')} class="text-center">
 			<ConnectInfo ipPort={`${props.ip}:${props.port}`} password={props.serverPassword} />
 			<For each={props.tvServers}>
 				{(tvServer, i) => (

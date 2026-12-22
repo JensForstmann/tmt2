@@ -2,13 +2,13 @@ import { Component, For, Show } from 'solid-js';
 import { IMatch, IPlayer } from '../../../common';
 import { t } from '../utils/locale';
 import { Card } from './Card';
+import { SideBadge } from './SideBadge';
 
 export const PlayerListCard: Component<{
 	match: IMatch;
 }> = (props) => {
 	return (
-		<Card>
-			<h2 class="text-lg font-bold text-center">{t('Players')}</h2>
+		<Card title={t('Players')}>
 			<div class="grid grid-cols-2 text-right gap-x-4">
 				<div class="text-right">
 					<div class="inline-grid grid-cols-[auto_auto_auto] items-baseline gap-x-2">
@@ -85,14 +85,20 @@ const Player: Component<{ player: IPlayer }> = (props) => {
 const Side: Component<{ player: IPlayer }> = (props) => {
 	return (
 		<Show when={props.player.side} fallback={<div />}>
-			<div class="badge badge-neutral w-full">{props.player.side}</div>
+			{(side) => <SideBadge side={side()} class="w-full" />}
 		</Show>
 	);
 };
 
 const Online: Component<{ player: IPlayer }> = (props) => {
 	return (
-		<div class="badge badge-neutral w-full">
+		<div
+			class={
+				'badge badge-ghost w-full gap-1.5 ' +
+				(props.player.online ? '' : 'text-base-content/60')
+			}
+		>
+			<span class={'status ' + (props.player.online ? 'status-success' : '')} />
 			{props.player.online ? t('Online') : t('Offline')}
 		</div>
 	);

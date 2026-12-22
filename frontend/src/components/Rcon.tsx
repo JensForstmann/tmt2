@@ -96,8 +96,7 @@ const RconCard: Component<{
 	const [errorMessage, setErrorMessage] = createSignal('');
 
 	return (
-		<Card class="text-center">
-			<h2 class="text-lg font-bold">{t('RCON')}</h2>
+		<Card title={t('RCON')} class="text-center">
 			<ScrollArea scroll>{output()}</ScrollArea>
 			<div class="h-4" />
 			<div class="flex">

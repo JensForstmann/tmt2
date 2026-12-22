@@ -78,8 +78,7 @@ export const ElectionSummaryCard: Component<{
 	};
 
 	return (
-		<Card class="text-center">
-			<h2 class="text-lg font-bold">{t('Election')}</h2>
+		<Card title={t('Election')} class="text-center">
 			<ol class="list-inside list-decimal">
 				<For each={props.match.election.history}>
 					{(entry) => (

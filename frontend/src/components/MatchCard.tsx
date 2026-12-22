@@ -50,43 +50,47 @@ export const MatchCard: Component<{
 	};
 
 	return (
-		<Card class="text-center">
-			<CardMenu
-				show
-				entries={
-					props.match.isLive
-						? [
-								[t('Stop Match'), mustConfirm(stop)],
-								[t('Restart Match'), mustConfirm(restartElection)],
-								[
-									t('Execute RCON Init Commands'),
-									() => patchMatch({ _execRconCommandsInit: true }),
-								],
-								[
-									t('Execute RCON Knife Commands'),
-									() => patchMatch({ _execRconCommandsKnife: true }),
-								],
-								[
-									t('Execute RCON Match Commands'),
-									() => patchMatch({ _execRconCommandsMatch: true }),
-								],
-								[
-									t('Execute RCON End Commands'),
-									() => patchMatch({ _execRconCommandsEnd: true }),
-								],
-								[t('Share Match With Token'), () => modalRef?.showModal()],
-								[t('Edit Match'), goToEditPage],
-							]
-						: [
-								[t('Share Match With Token'), () => modalRef?.showModal()],
-								[t('Edit Match'), goToEditPage],
-							]
-				}
-			/>
-			<h2 class="text-lg font-bold">{t('Map Wins')}</h2>
+		<Card
+			title={t('Map Wins')}
+			class="text-center"
+			menu={
+				<CardMenu
+					show
+					entries={
+						props.match.isLive
+							? [
+									[t('Stop Match'), mustConfirm(stop)],
+									[t('Restart Match'), mustConfirm(restartElection)],
+									[
+										t('Execute RCON Init Commands'),
+										() => patchMatch({ _execRconCommandsInit: true }),
+									],
+									[
+										t('Execute RCON Knife Commands'),
+										() => patchMatch({ _execRconCommandsKnife: true }),
+									],
+									[
+										t('Execute RCON Match Commands'),
+										() => patchMatch({ _execRconCommandsMatch: true }),
+									],
+									[
+										t('Execute RCON End Commands'),
+										() => patchMatch({ _execRconCommandsEnd: true }),
+									],
+									[t('Share Match With Token'), () => modalRef?.showModal()],
+									[t('Edit Match'), goToEditPage],
+								]
+							: [
+									[t('Share Match With Token'), () => modalRef?.showModal()],
+									[t('Edit Match'), goToEditPage],
+								]
+					}
+				/>
+			}
+		>
 			<p class="flex basis-1/3 items-center justify-center space-x-5">
 				<span class="flex-1 text-right">{props.match.teamA.name}</span>
-				<span class="text-5xl">
+				<span class="text-5xl font-semibold tabular-nums">
 					{getMapScore(props.match, 'TEAM_A')}
 					{' : '}
 					{getMapScore(props.match, 'TEAM_B')}

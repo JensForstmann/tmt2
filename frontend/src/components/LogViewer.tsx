@@ -8,8 +8,7 @@ export const LogViewer: Component<{
 	logs: LogEvent[];
 }> = (props) => {
 	return (
-		<Card class="text-center">
-			<h2 class="text-lg font-bold">{t('Logs')}</h2>
+		<Card title={t('Logs')} class="text-center">
 			<ScrollArea scroll>{props.logs.map(formatLogEvent)}</ScrollArea>
 		</Card>
 	);

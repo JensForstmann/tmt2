@@ -23,29 +23,31 @@ export const LoginPage: Component = () => {
 	};
 
 	return (
-		<Card>
-			<TextInput
-				label={t('Password/Token')}
-				type="password"
-				value={token()}
-				onInput={(e) => setToken(e.currentTarget.value)}
-				onKeyDown={(e) => {
-					if (e.key === 'Enter') {
-						submit().catch((err: unknown) => setMsg(getErrorMessage(err)));
-					}
-				}}
-			/>
-			<div class="pt-4 text-center">
-				<button
-					onClick={() => {
-						submit().catch((err: unknown) => setMsg(getErrorMessage(err)));
+		<div class="mx-auto max-w-md">
+			<Card title={t('Login')}>
+				<TextInput
+					label={t('Password/Token')}
+					type="password"
+					value={token()}
+					onInput={(e) => setToken(e.currentTarget.value)}
+					onKeyDown={(e) => {
+						if (e.key === 'Enter') {
+							submit().catch((err: unknown) => setMsg(getErrorMessage(err)));
+						}
 					}}
-					class="btn btn-primary"
-				>
-					{t('Login')}
-				</button>
-			</div>
-			<p class="text-error">{msg()}</p>
-		</Card>
+				/>
+				<div class="pt-4 text-center">
+					<button
+						onClick={() => {
+							submit().catch((err: unknown) => setMsg(getErrorMessage(err)));
+						}}
+						class="btn btn-primary"
+					>
+						{t('Login')}
+					</button>
+				</div>
+				<p class="text-error">{msg()}</p>
+			</Card>
+		</div>
 	);
 };

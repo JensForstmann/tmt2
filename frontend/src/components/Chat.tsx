@@ -5,6 +5,7 @@ import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
 import { onEnter } from '../utils/onEnter';
 import { Card } from './Card';
+import { SideBadge } from './SideBadge';
 import { ErrorComponent } from './ErrorComponent';
 import { TextInput } from './Inputs';
 import { ScrollArea } from './ScrollArea';
@@ -32,8 +33,7 @@ export const Chat: Component<{
 	};
 
 	return (
-		<Card class="text-center">
-			<h2 class="text-lg font-bold">{t('Chat')}</h2>
+		<Card title={t('Chat')} class="text-center">
 			<ScrollArea scroll>{props.messages.map(formatChatEvent)}</ScrollArea>
 			<div class="h-4" />
 			<div class="flex">
@@ -65,7 +65,7 @@ const formatChatEvent = (e: ChatEvent) => {
 		<>
 			<span title={d.toLocaleString()}>{d.toLocaleTimeString()}</span>
 			{`: ${teamChat}${teamName} `}
-			{teamSide && <div class="badge badge-neutral">{teamSide}</div>}
+			{teamSide && <SideBadge side={teamSide} />}
 			{` ${playerName}: ${e.message}`}
 		</>
 	);
