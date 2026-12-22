@@ -109,3 +109,8 @@
 [data-theme] {
 	--root-bg: var(--color-base-200);
 }
+
+:root {
+	/* height of the sticky header (nav bar + connection banner), updated by App */
+	--header-height: 4rem;
+}

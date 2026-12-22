@@ -110,7 +110,7 @@ export const MatchPage: Component = () => {
 				{(match) => (
 					<div class="space-y-5">
 						{/* the page background behind the header hides the content scrolling below the nav bar */}
-						<div class="bg-base-200 lg:sticky lg:top-16 lg:z-5 lg:pt-3 lg:pb-1">
+						<div class="bg-base-200 lg:sticky lg:top-(--header-height) lg:z-5 lg:pt-3 lg:pb-1">
 							<MatchHeader match={match()} />
 						</div>
 						<Show when={!match().isLive}>

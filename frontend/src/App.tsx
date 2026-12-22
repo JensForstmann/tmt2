@@ -1,5 +1,5 @@
 import { RouteSectionProps } from '@solidjs/router';
-import { Component, createEffect, createSignal, onMount, untrack } from 'solid-js';
+import { Component, createEffect, createSignal, onCleanup, onMount, untrack } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import {
 	AuthRequest,
@@ -13,6 +13,7 @@ import {
 	LogEvent,
 	getErrorMessage,
 } from '../../common';
+import { ConnectionBanner } from './components/ConnectionBanner';
 import { ErrorComponent } from './components/ErrorComponent';
 import { NavBar } from './components/NavBar';
 import { getToken, isLoggedIn } from './utils/auth';
@@ -126,27 +127,29 @@ const onEvent = (event: Event) => {
 	}
 };
 
-const [errorMessage, setErrorMessage] = createSignal('');
-export { setErrorMessage as setGlobalErrorMessage };
-
-const onConnect = () => {
-	if (!globalStore.matches || globalStore.matches.length === 0) {
-		return;
-	}
-
-	// refetch all matches from global store to receive events again
-	fetchMatches(
-		globalStore.matches.map((m) => ({ id: m.data.id, secret: m.data.tmtSecret }))
-	).catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
-};
-
 const WebSocket = createWebSocket({
 	onEvent: onEvent,
-	afterConnect: onConnect,
+	onPing: (response) => syncServerTime(response.timestamp),
 	connect: true,
 	autoReconnect: true,
 });
 export const sendRequest = WebSocket.sendRequest;
+export { WebSocket as webSocket };
+
+const [errorMessage, setErrorMessage] = createSignal('');
+
+/**
+ * Errors while there is no connection are not shown: the connection banner already explains them
+ * (e.g. "WebSocket connection closed" of requests which were still waiting for their response).
+ */
+const setGlobalErrorMessage = (message: string) => {
+	if (message && untrack(WebSocket.state) !== 'OPEN') {
+		console.warn(`Not shown while disconnected: ${message}`);
+		return;
+	}
+	setErrorMessage(message);
+};
+export { setGlobalErrorMessage };
 
 /**
  * For whom the matches were loaded: all matches when logged in, otherwise only the ones of this browser.
@@ -157,14 +160,20 @@ let loadedFor: 'AUTHED' | 'ANONYMOUS' | undefined;
 /** Set when the matches have been received (not when they are requested). */
 const [matchesLoadedFor, setMatchesLoadedFor] = createSignal<'AUTHED' | 'ANONYMOUS'>();
 
-/** If the matches for the current connection (logged in or not) have been received. */
-export const areMatchesLoaded = () => matchesLoadedFor() === connectionState();
+/**
+ * If the matches for the current connection (logged in or not) have been received.
+ * While disconnected the ones received before stay visible.
+ */
+export const areMatchesLoaded = () =>
+	connectionState() === 'CLOSED'
+		? matchesLoadedFor() !== undefined
+		: matchesLoadedFor() === connectionState();
 
 const loadMatches = (state: 'AUTHED' | 'ANONYMOUS') => {
 	if (state === 'AUTHED') {
 		fetchMatches(undefined)
 			.then(() => setMatchesLoadedFor(state))
-			.catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
+			.catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 		return;
 	}
 	const mine = untrack(myMatches);
@@ -180,15 +189,34 @@ const loadMatches = (state: 'AUTHED' | 'ANONYMOUS') => {
 			);
 			setMatchesLoadedFor(state);
 		})
-		.catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
+		.catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 };
 
 export const App: Component<RouteSectionProps> = (props) => {
 	onMount(updateDarkClasses);
 
+	// sticky elements below the header need its height, which changes with the connection banner
+	let header!: HTMLElement;
+	onMount(() => {
+		const observer = new ResizeObserver(() => {
+			document.documentElement.style.setProperty(
+				'--header-height',
+				`${header.offsetHeight}px`
+			);
+		});
+		observer.observe(header);
+		onCleanup(() => observer.disconnect());
+	});
+
 	createEffect(() => {
 		const state = connectionState();
-		if (state === 'CLOSED' || state === loadedFor) {
+		if (state === 'CLOSED') {
+			// after a reconnect everything is loaded again: things might have happened meanwhile
+			// (e.g. new matches), and only then the backend sends their events to this connection
+			loadedFor = undefined;
+			return;
+		}
+		if (state === loadedFor) {
 			return;
 		}
 		loadedFor = state;
@@ -208,7 +236,7 @@ export const App: Component<RouteSectionProps> = (props) => {
 				token: token,
 			} satisfies AuthRequest)
 				.then(() => setConnectionState('AUTHED'))
-				.catch((err: unknown) => setErrorMessage(getErrorMessage(err)));
+				.catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 			return;
 		}
 		if (state !== 'OPEN') {
@@ -219,8 +247,9 @@ export const App: Component<RouteSectionProps> = (props) => {
 
 	return (
 		<>
-			<header class="sticky top-0 z-10">
+			<header class="sticky top-0 z-10" ref={header}>
 				<NavBar />
+				<ConnectionBanner />
 			</header>
 			<main class="container mx-auto px-4 pt-8">
 				<ErrorComponent errorMessage={errorMessage()} />

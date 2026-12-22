@@ -230,5 +230,12 @@
 	"Browser": "Navigateur",
 	"Connected": "Connecté",
 	"Admin": "Admin",
-	"Buffered": "En attente"
+	"Buffered": "En attente",
+	"TMT is restarting …": "TMT redémarre …",
+	"Cannot connect to TMT.": "Impossible de se connecter à TMT.",
+	"Connection to TMT lost.": "Connexion à TMT perdue.",
+	"The data shown is not live.": "Les données affichées ne sont pas en direct.",
+	"Reconnecting …": "Reconnexion …",
+	"Reconnect now": "Se reconnecter",
+	"Connected again.": "Connecté à nouveau."
 }
