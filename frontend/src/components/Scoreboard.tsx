@@ -1,4 +1,14 @@
-import { Component, createSignal, For, JSXElement, Match, Show, Switch } from 'solid-js';
+import {
+	Component,
+	createEffect,
+	createSignal,
+	For,
+	JSXElement,
+	Match,
+	on,
+	Show,
+	Switch,
+} from 'solid-js';
 import {
 	getCurrentTeamSideAndRoundSwitch,
 	IMatch,
@@ -218,6 +228,80 @@ export const Scoreboard: Component<{
 	);
 };
 
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Live highlights of the rows of a team: a flash on the row of a player who lost HP (or died),
+ * and the rows slide to their new position if the order (by damage) changes.
+ * Rows are found by the steam id: on a recalculation the backend replaces all player stats,
+ * so the row elements are not always the same.
+ */
+const useRowAnimations = (tbody: () => HTMLTableSectionElement, rows: () => PlayerStats[]) => {
+	const rowElements = () => {
+		const map = new Map<string, HTMLElement>();
+		tbody()
+			.querySelectorAll<HTMLElement>('tr[data-steam-id]')
+			.forEach((tr) => map.set(tr.dataset.steamId ?? '', tr));
+		return map;
+	};
+
+	// effects run after the DOM is updated
+	let lastHealth = new Map<string, number>();
+	createEffect(() => {
+		const health = new Map(rows().map((ps) => [ps.steamId64, ps.health]));
+		const elements = rowElements();
+		// the error color of the theme, a little transparent
+		const color = `color-mix(in oklab, ${getComputedStyle(tbody()).getPropertyValue('--color-error')} 30%, transparent)`;
+		for (const [steamId64, hp] of health) {
+			const before = lastHealth.get(steamId64);
+			if (before !== undefined && hp < before) {
+				elements
+					.get(steamId64)
+					?.animate([{ backgroundColor: color }, { backgroundColor: 'transparent' }], {
+						duration: 1200,
+						easing: 'ease-out',
+					});
+			}
+		}
+		lastHealth = health;
+	});
+
+	// FLIP: compare the positions before and after the rows were moved, then slide from the old position
+	let lastTops = new Map<string, number>();
+	createEffect(
+		on(
+			() =>
+				rows()
+					.map((ps) => ps.steamId64)
+					.join(),
+			(order, previousOrder) => {
+				const elements = rowElements();
+				const tops = new Map([...elements].map(([id, tr]) => [id, tr.offsetTop]));
+				if (
+					previousOrder !== undefined &&
+					order !== previousOrder &&
+					!prefersReducedMotion()
+				) {
+					for (const [steamId64, tr] of elements) {
+						const before = lastTops.get(steamId64);
+						const now = tops.get(steamId64);
+						if (before !== undefined && now !== undefined && before !== now) {
+							tr.animate(
+								[
+									{ transform: `translateY(${before - now}px)` },
+									{ transform: 'none' },
+								],
+								{ duration: 400, easing: 'ease-in-out' }
+							);
+						}
+					}
+				}
+				lastTops = tops;
+			}
+		)
+	);
+};
+
 const TeamSection: Component<{
 	side: TTeamSides;
 	map: IMatchMap;
@@ -228,8 +312,13 @@ const TeamSection: Component<{
 	children: (ps: PlayerStats) => JSXElement;
 }> = (props) => {
 	const alive = () => props.rows.filter((ps) => ps.state === 'ALIVE').length;
+	let tbody!: HTMLTableSectionElement;
+	useRowAnimations(
+		() => tbody,
+		() => props.rows
+	);
 	return (
-		<tbody class={props.side === 'CT' ? 'text-ct-fg' : 'text-t-fg'}>
+		<tbody ref={tbody} class={props.side === 'CT' ? 'text-ct-fg' : 'text-t-fg'}>
 			<tr class="border-0">
 				{/* +1: the rows of the players follow this one */}
 				<td rowspan={Math.max(1, props.rows.length) + 1} class="w-28 align-middle">
@@ -283,7 +372,7 @@ const PlayerRow: Component<{
 	// after the map, everybody counts as alive again
 	const isDimmed = () => props.map.state !== 'FINISHED' && ps().state !== 'ALIVE';
 	return (
-		<tr classList={{ 'opacity-50': isDimmed() }}>
+		<tr data-steam-id={ps().steamId64} classList={{ 'opacity-50': isDimmed() }}>
 			<td class="w-0">
 				<StatusIcon map={props.map} playerStats={ps()} isBot={props.isBot} />
 			</td>
