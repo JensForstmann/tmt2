@@ -386,7 +386,9 @@ const PlayerRow: Component<{
 			</td>
 			<Show when={isRoundRunning(props.map)}>
 				<td>
-					<Equipment items={ps().items} />
+					<Show when={ps().state === 'ALIVE'}>
+						<Equipment items={ps().items} />
+					</Show>
 				</td>
 				<td class="text-right whitespace-nowrap">
 					<Show when={ps().state === 'ALIVE' && ps().health > 0}>
