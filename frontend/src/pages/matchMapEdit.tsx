@@ -18,6 +18,7 @@ import { NotLiveCard } from '../components/NotLiveCard';
 import { CHANGED_CHECKBOX, CHANGED_INPUT } from '../components/matchForm/utils';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
+import { mapStateLabel } from '../utils/stateLabels';
 import { setGlobalErrorMessage } from '../App';
 
 const MAP_STATES: TMatchMapSate[] = [
@@ -188,7 +189,7 @@ export const MatchMapEditPage: Component = () => {
 													value={state}
 													selected={dto.state === state}
 												>
-													{t(state)}
+													{mapStateLabel(state)}
 												</option>
 											)}
 										</For>

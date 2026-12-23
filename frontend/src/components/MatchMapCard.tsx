@@ -12,6 +12,7 @@ import {
 } from '../../../common';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
+import { mapStateLabel } from '../utils/stateLabels';
 import { mustConfirm } from '../utils/mustConfirm';
 import { Card } from './Card';
 import { CardMenu } from './CardMenu';
@@ -82,7 +83,9 @@ export const MatchMapCard: Component<{
 			title={
 				<span class="flex items-center gap-2">
 					{props.map.name}
-					<span class="badge badge-sm badge-ghost font-normal">{t(props.map.state)}</span>
+					<span class="badge badge-sm badge-ghost font-normal">
+						{mapStateLabel(props.map.state)}
+					</span>
 				</span>
 			}
 			class="text-center"

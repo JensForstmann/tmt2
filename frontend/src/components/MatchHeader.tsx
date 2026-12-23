@@ -12,6 +12,7 @@ import { SvgCopyAll } from '../assets/Icons';
 import { copyToClipboard } from '../utils/copyToClipboard';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
+import { matchStateLabel } from '../utils/stateLabels';
 import { mustConfirm } from '../utils/mustConfirm';
 import { CardMenu } from './CardMenu';
 import { TextInput } from './Inputs';
@@ -158,7 +159,7 @@ export const MatchHeader: Component<{
 				</h1>
 			</div>
 			<div class="text-base-content/70 mt-2 flex flex-wrap items-center justify-center gap-x-2 text-sm">
-				<span>{t(props.match.state)}</span>
+				<span>{matchStateLabel(props.match.state)}</span>
 				<Show when={props.match.state !== 'ELECTION' && currentMap()}>
 					{(map) => (
 						<>

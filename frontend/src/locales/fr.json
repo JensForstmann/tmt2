@@ -70,7 +70,6 @@
 	"Match State": "État du Match",
 	"Overrides the match state (does not execute anything)": "Remplace l'état du match (n'exécute rien)",
 	"Election": "Sélection",
-	"Match Map": "Carte Match",
 	"Finished": "Terminé",
 	"JSON Payload": "Instructions JSON",
 	"This will be used to create the match": "Ceci sera utilisé pour créer le match",
@@ -126,9 +125,6 @@
 	"Map Wins": "Victoires Carte",
 	"Scoreboard": "Tableau des scores",
 	"draws": "égalités",
-	"ELECTION": "SÉLECTION",
-	"MATCH_MAP": "CARTE_MATCH",
-	"FINISHED": "TERMINÉ",
 	"Copy & share the link below.": "Copiez & partagez le lien ci-dessous.",
 	"Warning: The link gives full admin access to (only) this match.": "Attention : Le lien donne un accès administrateur complet à (seulement) ce match.",
 	"Online Players": "Joueurs En Ligne",
@@ -278,5 +274,12 @@
 	"The responses to your commands appear here. Use ↑ and ↓ to go through earlier commands.": "Les réponses à vos commandes s'affichent ici. Utilisez ↑ et ↓ pour parcourir les commandes précédentes.",
 	"Page not found": "Page introuvable",
 	"There is no page at this address.": "Il n'y a aucune page à cette adresse.",
-	"Go to matches": "Aller aux matchs"
+	"Go to matches": "Aller aux matchs",
+	"Playing Maps": "Cartes en cours",
+	"Pending": "En attente",
+	"Map Change": "Changement de carte",
+	"Warmup": "Échauffement",
+	"Knife Round": "Round au couteau",
+	"Choosing Side": "Choix du côté",
+	"In Progress": "En jeu"
 }

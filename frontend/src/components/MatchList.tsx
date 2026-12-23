@@ -11,6 +11,7 @@ import {
 import { SvgDelete, SvgNavigateNext } from '../assets/Icons';
 import { createServerClock, formatDuration } from '../utils/duration';
 import { t } from '../utils/locale';
+import { mapStateLabel, matchStateLabel } from '../utils/stateLabels';
 
 export const MatchTableColumns = [
 	'TEAM_A',
@@ -70,7 +71,7 @@ const MatchStatus: Component<{ match: IMatch }> = (props) => (
 			title={props.match.isLive ? t('Live') : t('Not Live')}
 		>
 			<span class={'status ' + (props.match.isLive ? 'status-success' : '')} />
-			{t(props.match.state)}
+			{matchStateLabel(props.match.state)}
 		</span>
 		<Show when={needsAttention(props.match)}>
 			<span class="badge badge-error whitespace-nowrap">{t('Needs Attention')}</span>
@@ -106,7 +107,7 @@ const mapStatusClass = (match: IMatch, map: IMatchMap) => {
 const MapStatus: Component<{ match: IMatch; map: IMatchMap }> = (props) => (
 	<span class="badge badge-ghost gap-1.5 whitespace-nowrap">
 		<span class={'status ' + mapStatusClass(props.match, props.map)} />
-		{t(props.map.state)}
+		{mapStateLabel(props.map.state)}
 	</span>
 );
 

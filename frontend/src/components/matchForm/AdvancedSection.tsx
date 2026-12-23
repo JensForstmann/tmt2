@@ -2,6 +2,7 @@ import { Component, Show, createSignal } from 'solid-js';
 import { reconcile } from 'solid-js/store';
 import { IMatchCreateDto, TMatchEndAction, TMatchMode, TMatchState } from '../../../../common';
 import { t } from '../../utils/locale';
+import { matchStateLabel } from '../../utils/stateLabels';
 import { ErrorComponent } from '../ErrorComponent';
 import { CheckboxInput, SelectInput, TextArea, TextInput } from '../Inputs';
 import { SectionProps, splitLines, CHANGED_CHECKBOX } from './utils';
@@ -189,16 +190,16 @@ export const AdvancedSection: Component<
 								}
 							>
 								<option value="ELECTION" selected={props.dto.state === 'ELECTION'}>
-									{t('Election')}
+									{matchStateLabel('ELECTION')}
 								</option>
 								<option
 									value="MATCH_MAP"
 									selected={props.dto.state === 'MATCH_MAP'}
 								>
-									{t('Match Map')}
+									{matchStateLabel('MATCH_MAP')}
 								</option>
 								<option value="FINISHED" selected={props.dto.state === 'FINISHED'}>
-									{t('Finished')}
+									{matchStateLabel('FINISHED')}
 								</option>
 							</SelectInput>
 						</Show>
