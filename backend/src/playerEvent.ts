@@ -900,18 +900,36 @@ export const onPlayerLogLine = async (
 		return;
 	}
 
+	// threw hegrenade [-178 -2133 -407]
+	// threw flashbang [-2131 -1023 -393] flashbang entindex 256)
+	// threw smokegrenade [-1870 -1218 -414]
+	// threw molotov [-1795 -1035 -414] (incendiary grenades are logged as molotov, too)
+	// threw decoy [-1795 -1035 -414]
+	// (The game server logs no line for dropped weapons, so only thrown grenades are removed.)
+	const threwPattern = new RegExp(/^threw (\w+) /);
+	const threwMatch = threwPattern.exec(remainingLine);
+	if (threwMatch) {
+		const thrown = getDefined(threwMatch[1]).toUpperCase();
+		const names = thrown === 'MOLOTOV' ? ['MOLOTOV', 'INCGRENADE'] : [thrown];
+		// "left buyzone with" lists "weapon_hegrenade", "picked up" just "hegrenade"
+		const index = playerStats.items.findIndex((item) =>
+			names.includes(item.replace(/^WEAPON_/, ''))
+		);
+		if (index !== -1) {
+			playerStats.items.splice(index, 1);
+			MatchService.scheduleSave(match);
+		}
+		return;
+	}
+
 	// Other log lines:
 
 	// purchased "hegrenade"
 
 	// sv_throw_hegrenade 215.265 -2201.865 -349.693 0.000 0.000 0.000 -494.014 449.845 95.992 600.000 -791.000 0.000 44 3.000
-	// threw hegrenade [-178 -2133 -407]
 	// sv_throw_flashgrenade -1281.259 -1255.228 -296.628 0.000 0.000 0.000 -648.757 177.601 56.548 600.000 449.000 0.000 43
-	// threw flashbang [-2131 -1023 -393] flashbang entindex 256)
 	// sv_throw_smokegrenade -1281.543 -1258.424 -301.078 0.000 0.000 0.000 -660.748 42.787 -131.172 600.000 -614.000 0.000 45 2
-	// threw smokegrenade [-1870 -1218 -414]
 	// sv_throw_molotov -1280.607 -1253.184 -298.146 0.000 0.000 0.000 -621.258 263.834 -7.461 600.000 675.000 0.000 46
-	// threw molotov [-1795 -1035 -414]
 };
 
 export const getAverageDamagePerRound = (damage: number, roundsPlayed: number) => {

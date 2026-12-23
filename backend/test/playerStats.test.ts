@@ -225,6 +225,20 @@ describe('player stats', () => {
 		assertStats(ALICE, { armor: 0, items: [] });
 	});
 
+	it('removes thrown grenades from the equipment', async () => {
+		await match.log(
+			`${ALICE} left buyzone with [ weapon_knife weapon_m4a1 weapon_flashbang weapon_incgrenade weapon_hegrenade ]`,
+			`${ALICE} picked up "smokegrenade"`,
+			`${ALICE} threw hegrenade ${POSITION}`,
+			`${ALICE} threw flashbang ${POSITION} flashbang entindex 256)`,
+			`${ALICE} threw molotov ${POSITION}`,
+			`${ALICE} threw smokegrenade ${POSITION}`,
+			// nothing left to remove
+			`${ALICE} threw decoy ${POSITION}`
+		);
+		assertStats(ALICE, { items: ['WEAPON_KNIFE', 'WEAPON_M4A1'] });
+	});
+
 	it('knows the helmet as soon as it was bought', async () => {
 		await match.log(`${ALICE} picked up "vesthelm"`);
 		assertStats(ALICE, { armor: 100, items: ['HELMET'] });
