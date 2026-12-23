@@ -1,12 +1,12 @@
 import { A, useSearchParams } from '@solidjs/router';
-import { Component, createEffect, createSignal, For, Match, Show, Switch } from 'solid-js';
+import { Component, For, Match, Show, Switch } from 'solid-js';
 import { areMatchesLoaded, getVisibleMatches } from '../App';
 import { SvgAdd, SvgSettings } from '../assets/Icons';
 import { Card } from '../components/Card';
 import { Loader } from '../components/Loader';
 import {
 	MatchList,
-	MatchTableColumnLabels,
+	matchTableColumnLabel,
 	MatchTableColumns,
 	TColumnsToShow,
 } from '../components/MatchList';
@@ -28,31 +28,32 @@ const defaultColumns: TColumnsToShow = {
 	GAME_SERVER: true,
 };
 
+/** title and label are English texts, translated when shown (so a language switch applies) */
 interface FilterOption {
 	title: string;
 	filter: string;
 	label: string;
 }
 export const MatchesNeedingAttention: FilterOption = {
-	title: t('Matches needing Attention'),
+	title: 'Matches needing Attention',
 	filter: 'isLive=true&needsAttention=true',
-	label: t('Show matches which needs attention'),
+	label: 'Show matches which needs attention',
 };
 const filterOptions: FilterOption[] = [
 	{
-		title: t('Live Matches'),
+		title: 'Live Matches',
 		filter: 'isLive=true',
-		label: t('Only show matches that are currently being supervised'),
+		label: 'Only show matches that are currently being supervised',
 	},
 	{
-		title: t('Not Live'),
+		title: 'Not Live',
 		filter: 'isLive=false',
-		label: t('Only show offline matches (not supervised)'),
+		label: 'Only show offline matches (not supervised)',
 	},
 	{
-		title: t('Dangling Matches'),
+		title: 'Dangling Matches',
 		filter: 'isLive=false&isStopped=false&states=ELECTION,MATCH_MAP',
-		label: t('Only show offline matches which have not been properly stopped'),
+		label: 'Only show offline matches which have not been properly stopped',
 	},
 	MatchesNeedingAttention,
 ];
@@ -98,21 +99,16 @@ export const MatchesPage: Component = () => {
 		filter?: string;
 		columns?: string;
 	}>();
-	const [filterLabel, setFilterLabel] = createSignal('');
 
 	const getCurrentFilterOption = () =>
 		!searchParams.filter
 			? DEFAULT_FILTER
 			: filterOptions.find((fo) => fo.filter === searchParams.filter);
 
-	createEffect(() => {
+	const filterLabel = () => {
 		const filterOption = getCurrentFilterOption();
-		if (filterOption) {
-			setFilterLabel(filterOption.label);
-		} else {
-			setFilterLabel(t('A custom filter from the URL is used'));
-		}
-	});
+		return filterOption ? t(filterOption.label) : t('A custom filter from the URL is used');
+	};
 
 	const matchesToShow = () => {
 		const filter = new URLSearchParams(searchParams.filter ?? DEFAULT_FILTER.filter);
@@ -186,7 +182,7 @@ export const MatchesPage: Component = () => {
 								value={filterOption.filter}
 								selected={searchParams.filter === filterOption.filter}
 							>
-								{filterOption.title}
+								{t(filterOption.title)}
 							</option>
 						)}
 					</For>
@@ -216,7 +212,7 @@ export const MatchesPage: Component = () => {
 											}}
 											class="checkbox checkbox-sm"
 										/>
-										{MatchTableColumnLabels[column]}
+										{matchTableColumnLabel(column)}
 									</label>
 								</li>
 							)}

@@ -302,5 +302,19 @@
 	"A map is banned at random": "Une carte est bannie au hasard",
 	"chooses the side": "choisit le camp",
 	"Create new Match": "Créer un nouveau match",
-	"Needs Attention": "Attention requise"
+	"Needs Attention": "Attention requise",
+	"All is good. Reset attention flag.": "Tout va bien. Réinitialiser l'alerte.",
+	"An admin was called by a player.": "Un joueur a appelé un administrateur.",
+	"Dark": "Sombre",
+	"Light": "Clair",
+	"System": "Système",
+	"Theme": "Thème",
+	"Errors": "Erreurs",
+	"Login failed": "Échec de la connexion",
+	"Maps": "Cartes",
+	"Match needs attention": "Ce match nécessite votre attention",
+	"Matches needing Attention": "Matchs nécessitant une attention",
+	"Select Round Backup File...": "Choisir une sauvegarde de round...",
+	"Send": "Envoyer",
+	"Show matches which needs attention": "Afficher les matchs qui nécessitent une attention"
 }

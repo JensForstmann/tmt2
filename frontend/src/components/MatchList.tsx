@@ -28,20 +28,24 @@ export const MatchTableColumns = [
 	'DETAILS',
 ] as const;
 
-export const MatchTableColumnLabels: Record<TMatchTableColumns, string> = {
-	TEAM_A: t('Team A'),
-	TEAM_B: t('Team B'),
-	ONLINE_PLAYER_COUNT: t('Online Players'),
-	AGE: t('Age'),
-	NEEDS_ATTENTION: t('Needs Attention'),
-	BEST_OF: t('Best of'),
-	MATCH_STATE: t('Match State'),
-	CURRENT_MAP: t('Current Map'),
-	MAP_STATE: t('Map State'),
-	MAP_SCORE: t('Map Score'),
-	GAME_SERVER: t('Game Server'),
-	DETAILS: t('Details'),
+// English texts, translated when shown: a module-level t() would keep the language from startup
+const MATCH_TABLE_COLUMN_LABELS: Record<TMatchTableColumns, string> = {
+	TEAM_A: 'Team A',
+	TEAM_B: 'Team B',
+	ONLINE_PLAYER_COUNT: 'Online Players',
+	AGE: 'Age',
+	NEEDS_ATTENTION: 'Needs Attention',
+	BEST_OF: 'Best of',
+	MATCH_STATE: 'Match State',
+	CURRENT_MAP: 'Current Map',
+	MAP_STATE: 'Map State',
+	MAP_SCORE: 'Map Score',
+	GAME_SERVER: 'Game Server',
+	DETAILS: 'Details',
 };
+
+export const matchTableColumnLabel = (column: TMatchTableColumns) =>
+	t(MATCH_TABLE_COLUMN_LABELS[column]);
 
 export type TMatchTableColumns = (typeof MatchTableColumns)[number];
 
@@ -159,20 +163,20 @@ export const MatchList: Component<{
 			<thead>
 				<tr>
 					<th>{t('#')}</th>
-					{cts().TEAM_A && <th>{MatchTableColumnLabels.TEAM_A}</th>}
-					{cts().TEAM_B && <th>{MatchTableColumnLabels.TEAM_B}</th>}
+					{cts().TEAM_A && <th>{matchTableColumnLabel('TEAM_A')}</th>}
+					{cts().TEAM_B && <th>{matchTableColumnLabel('TEAM_B')}</th>}
 					{cts().ONLINE_PLAYER_COUNT && (
-						<th>{MatchTableColumnLabels.ONLINE_PLAYER_COUNT}</th>
+						<th>{matchTableColumnLabel('ONLINE_PLAYER_COUNT')}</th>
 					)}
-					{cts().AGE && <th>{MatchTableColumnLabels.AGE}</th>}
-					{cts().NEEDS_ATTENTION && <th>{MatchTableColumnLabels.NEEDS_ATTENTION}</th>}
-					{cts().BEST_OF && <th>{MatchTableColumnLabels.BEST_OF}</th>}
-					{cts().MATCH_STATE && <th>{MatchTableColumnLabels.MATCH_STATE}</th>}
-					{cts().CURRENT_MAP && <th>{MatchTableColumnLabels.CURRENT_MAP}</th>}
-					{cts().MAP_STATE && <th>{MatchTableColumnLabels.MAP_STATE}</th>}
-					{cts().MAP_SCORE && <th>{MatchTableColumnLabels.MAP_SCORE}</th>}
-					{cts().GAME_SERVER && <th>{MatchTableColumnLabels.GAME_SERVER}</th>}
-					{cts().DETAILS && <th>{MatchTableColumnLabels.DETAILS}</th>}
+					{cts().AGE && <th>{matchTableColumnLabel('AGE')}</th>}
+					{cts().NEEDS_ATTENTION && <th>{matchTableColumnLabel('NEEDS_ATTENTION')}</th>}
+					{cts().BEST_OF && <th>{matchTableColumnLabel('BEST_OF')}</th>}
+					{cts().MATCH_STATE && <th>{matchTableColumnLabel('MATCH_STATE')}</th>}
+					{cts().CURRENT_MAP && <th>{matchTableColumnLabel('CURRENT_MAP')}</th>}
+					{cts().MAP_STATE && <th>{matchTableColumnLabel('MAP_STATE')}</th>}
+					{cts().MAP_SCORE && <th>{matchTableColumnLabel('MAP_SCORE')}</th>}
+					{cts().GAME_SERVER && <th>{matchTableColumnLabel('GAME_SERVER')}</th>}
+					{cts().DETAILS && <th>{matchTableColumnLabel('DETAILS')}</th>}
 					{props.onRemove && <th />}
 				</tr>
 			</thead>
@@ -250,7 +254,7 @@ export const MatchList: Component<{
 												: '')
 										}
 										class="btn btn-ghost btn-sm btn-square"
-										title={MatchTableColumnLabels.DETAILS}
+										title={matchTableColumnLabel('DETAILS')}
 									>
 										<SvgNavigateNext class="inline-block" />
 									</A>
