@@ -19,6 +19,7 @@ import {
 	SvgTLogo,
 } from '../assets/Cs2Icons';
 import { t } from '../utils/locale';
+import { Equipment } from './Equipment';
 import { getVisiblePhaseTimer, PhaseTimer } from './PhaseTimer';
 import { ScrollX } from './ScrollX';
 
@@ -121,8 +122,8 @@ export const Scoreboard: Component<{
 			: null;
 
 	const columns = () => [...COLUMNS[statsView()], DAMAGE_COLUMN];
-	// status, name, HP (while played), stats
-	const columnCount = () => 2 + (isRoundRunning(props.map) ? 1 : 0) + columns().length;
+	// status, name, equipment and HP (while played), stats
+	const columnCount = () => 2 + (isRoundRunning(props.map) ? 2 : 0) + columns().length;
 
 	return (
 		<div class="@container space-y-2">
@@ -161,6 +162,7 @@ export const Scoreboard: Component<{
 							<th class="w-0">{/* status */}</th>
 							<th>{/* name */}</th>
 							<Show when={isRoundRunning(props.map)}>
+								<th>{/* equipment */}</th>
 								<th class="text-right" title={t('Health')}>
 									HP
 								</th>
@@ -294,6 +296,9 @@ const PlayerRow: Component<{
 				{props.name}
 			</td>
 			<Show when={isRoundRunning(props.map)}>
+				<td>
+					<Equipment items={ps().items} />
+				</td>
 				<td class="text-right whitespace-nowrap">
 					<Show when={ps().state === 'ALIVE' && ps().health > 0}>
 						{ps().health}

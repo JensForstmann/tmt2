@@ -338,5 +338,11 @@
 	"Enemies flashed": "Ennemis aveuglés",
 	"Kills per death": "Éliminations par mort",
 	"Average damage per round": "Dégâts moyens par round",
-	"Damage": "Dégâts"
+	"Damage": "Dégâts",
+	"HE Grenade": "Grenade explosive",
+	"Flashbang": "Grenade flash",
+	"Smoke Grenade": "Fumigène",
+	"Molotov": "Cocktail Molotov",
+	"Incendiary Grenade": "Grenade incendiaire",
+	"Decoy Grenade": "Leurre"
 }
