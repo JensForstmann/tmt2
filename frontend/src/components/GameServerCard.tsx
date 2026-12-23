@@ -20,15 +20,16 @@ const ConnectInfo: Component<{
 	const command = () =>
 		(props.password ? `password "${props.password}"; ` : '') + `connect ${props.ipPort}`;
 
+	// the steam:// link itself is not shown, only the console command with its copy button next to it, then the join button
 	return (
-		<p>
-			<a href={steamUrl()} class="link link-hover text-link">
-				{steamUrl()} <SvgOpenInNew class="inline-block" />
-			</a>
-			<br />
-			<span class="align-middle">{command()}</span>
+		<div class="flex items-center gap-1">
+			<code class="bg-base-200 rounded-field min-w-0 flex-1 px-3 py-1.5 text-sm wrap-anywhere">
+				{command()}
+			</code>
 			<button
-				class="btn ml-1 align-middle"
+				class="btn btn-ghost btn-sm btn-square"
+				title={t('Copy connect command')}
+				aria-label={t('Copy connect command')}
 				onClick={() => {
 					copyToClipboard(command()).catch((err: unknown) =>
 						setGlobalErrorMessage(getErrorMessage(err))
@@ -37,7 +38,15 @@ const ConnectInfo: Component<{
 			>
 				<SvgCopyAll />
 			</button>
-		</p>
+			<a
+				href={steamUrl()}
+				class="btn btn-ghost btn-sm btn-square"
+				title={t('Join with Steam')}
+				aria-label={t('Join with Steam')}
+			>
+				<SvgOpenInNew />
+			</a>
+		</div>
 	);
 };
 
@@ -53,12 +62,14 @@ export const GameServerCard: Component<{
 		` (${tvServer.delay} ${t('s delay')})`;
 
 	return (
-		<Card title={t('Game Server')} class="text-center">
+		<Card title={t('Game Server')}>
 			<ConnectInfo ipPort={`${props.ip}:${props.port}`} password={props.serverPassword} />
 			<For each={props.tvServers}>
 				{(tvServer, i) => (
 					<>
-						<h3 class="mt-3 font-bold">{tvLabel(tvServer, i())}</h3>
+						<h3 class="text-base-content/70 mt-4 mb-1 text-sm font-semibold">
+							{tvLabel(tvServer, i())}
+						</h3>
 						<ConnectInfo
 							ipPort={`${props.ip}:${tvServer.port}`}
 							password={tvServer.password}

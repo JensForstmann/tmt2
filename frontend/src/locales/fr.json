@@ -270,5 +270,7 @@
 	"The round backup could not be loaded.": "La sauvegarde de round n'a pas pu être chargée.",
 	"There are no round backups of this match yet.": "Il n'y a pas encore de sauvegarde de round pour ce match.",
 	"Round Backup": "Sauvegarde de Round",
-	"No players have joined yet.": "Aucun joueur n'a encore rejoint."
+	"No players have joined yet.": "Aucun joueur n'a encore rejoint.",
+	"Join with Steam": "Rejoindre avec Steam",
+	"Copy connect command": "Copier la commande de connexion"
 }
