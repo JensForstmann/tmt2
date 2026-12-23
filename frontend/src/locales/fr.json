@@ -300,5 +300,7 @@
 	"picks a map": "choisit une carte",
 	"Both teams agree on a map": "Les deux équipes se mettent d'accord sur une carte",
 	"A map is banned at random": "Une carte est bannie au hasard",
-	"chooses the side": "choisit le camp"
+	"chooses the side": "choisit le camp",
+	"Create new Match": "Créer un nouveau match",
+	"Needs Attention": "Attention requise"
 }
