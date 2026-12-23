@@ -127,7 +127,13 @@ export const MatchPage: Component = () => {
 										<MatchMapCard match={match()} map={map} mapIndex={i()} />
 									)}
 								</For>
-								<Show when={match().election.history.length > 0}>
+								{/* during the election it is the only card in this column and shows what the election waits for */}
+								<Show
+									when={
+										match().state === 'ELECTION' ||
+										match().election.history.length > 0
+									}
+								>
 									<ElectionSummaryCard match={match()} />
 								</Show>
 							</div>
