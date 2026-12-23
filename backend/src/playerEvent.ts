@@ -707,6 +707,7 @@ export const onPlayerLogLine = async (
 		playerStats.armor = 0;
 		playerStats.state = 'DEAD';
 		playerStats.deaths++;
+		playerStats.items = [];
 		MatchService.scheduleSave(match);
 		return;
 	}

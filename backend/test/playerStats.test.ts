@@ -163,8 +163,18 @@ describe('player stats', () => {
 		});
 
 		it('counts suicides as death', async () => {
-			await match.log(`${ALICE} ${POSITION} committed suicide with "world"`);
-			assertStats(ALICE, { kills: 0, deaths: 1, state: 'DEAD', health: 0 });
+			await match.log(
+				`${ALICE} left buyzone with [ weapon_m4a1 weapon_hegrenade kevlar(100) helmet defuser ]`,
+				`${ALICE} ${POSITION} committed suicide with "world"`
+			);
+			assertStats(ALICE, {
+				kills: 0,
+				deaths: 1,
+				state: 'DEAD',
+				health: 0,
+				armor: 0,
+				items: [],
+			});
 		});
 
 		it('counts assists, but not if a teammate was killed', async () => {
