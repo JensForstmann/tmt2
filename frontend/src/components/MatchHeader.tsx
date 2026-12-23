@@ -135,8 +135,9 @@ export const MatchHeader: Component<{
 					}
 				/>
 			</div>
-			<div class="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-10">
-				<h1 class="truncate text-right text-lg font-semibold lg:text-2xl">
+			{/* long team names wrap instead of being cut off (on phones there is little space) */}
+			<div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-6 sm:gap-4 sm:px-10">
+				<h1 class="text-right text-lg font-semibold text-balance wrap-break-word lg:text-2xl">
 					{props.match.teamA.name}
 				</h1>
 				<div class="text-center">
@@ -152,7 +153,9 @@ export const MatchHeader: Component<{
 						</Show>
 					</div>
 				</div>
-				<h1 class="truncate text-lg font-semibold lg:text-2xl">{props.match.teamB.name}</h1>
+				<h1 class="text-lg font-semibold text-balance wrap-break-word lg:text-2xl">
+					{props.match.teamB.name}
+				</h1>
 			</div>
 			<div class="text-base-content/70 mt-2 flex flex-wrap items-center justify-center gap-x-2 text-sm">
 				<span>{t(props.match.state)}</span>

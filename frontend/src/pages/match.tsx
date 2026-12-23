@@ -119,8 +119,8 @@ export const MatchPage: Component = () => {
 						<Show when={match().isLive && match().needsAttentionSince !== null}>
 							<NeedsAttentionCard match={match()} />
 						</Show>
-						{/* main column grows to fit the scoreboard */}
-						<div class="grid gap-5 xl:grid-cols-[minmax(min-content,2fr)_minmax(20rem,1fr)] xl:items-start">
+						{/* main column grows to fit the scoreboard; on narrow screens (one column) the scoreboard scrolls instead */}
+						<div class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(min-content,2fr)_minmax(20rem,1fr)] xl:items-start">
 							<div class="space-y-5">
 								<For each={match().matchMaps}>
 									{(map, i) => (
@@ -145,7 +145,7 @@ export const MatchPage: Component = () => {
 								</Show>
 							</div>
 						</div>
-						<div class="grid gap-5 xl:grid-cols-2 xl:items-start">
+						<div class="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
 							<Show when={logEvents()}>{(logs) => <LogViewer logs={logs()} />}</Show>
 							<Rcon match={match()} />
 						</div>

@@ -13,8 +13,9 @@ export const Card: Component<{
 	flush?: boolean;
 }> = (props) => {
 	return (
+		// min-w-0: never wider than its column, wide content (tables, scoreboard) scrolls inside
 		<section
-			class="bg-base-100 rounded-box min-w-fit border shadow-sm"
+			class="bg-base-100 rounded-box min-w-0 border shadow-sm"
 			classList={{
 				'border-base-content/10': !props.highlight,
 				'border-primary': props.highlight,
