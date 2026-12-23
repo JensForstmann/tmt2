@@ -1,345 +1,360 @@
-import { Component, ComponentProps, For, Match, Show, Switch } from 'solid-js';
+import { Component, createSignal, For, JSXElement, Match, Show, Switch } from 'solid-js';
 import {
 	getCurrentTeamSideAndRoundSwitch,
 	IMatch,
 	IMatchMap,
 	PlayerStats,
 	TMatchMapSate,
+	TTeamSides,
 } from '../../../common';
+import {
+	SvgArmor,
+	SvgArmorHelmet,
+	SvgBombC4,
+	SvgBot,
+	SvgCtLogo,
+	SvgDefuser,
+	SvgDisconnect,
+	SvgElimination,
+	SvgTLogo,
+} from '../assets/Cs2Icons';
+import { t } from '../utils/locale';
+import { getVisiblePhaseTimer, PhaseTimer } from './PhaseTimer';
+import { ScrollX } from './ScrollX';
 
-const getName = (match: IMatch, steamId64: string) => {
-	return match.players.find((p) => p.steamId64 === steamId64)?.name ?? '';
+/** Like "Cycle stats" in game: two sets of columns, DMG is in both. */
+type TStatsView = 'OVERVIEW' | 'MORE';
+
+// shared by all scoreboards and kept between visits
+const [statsView, setStatsView] = createSignal<TStatsView>(
+	localStorage.getItem('scoreboardStatsView') === 'MORE' ? 'MORE' : 'OVERVIEW'
+);
+const changeStatsView = (view: TStatsView) => {
+	setStatsView(view);
+	localStorage.setItem('scoreboardStatsView', view);
 };
 
-const isBot = (match: IMatch, steamId64: string) => {
-	return match.players.find((p) => p.steamId64 === steamId64)?.isBot ?? false;
-};
+/** HP, armor, bomb, defuse kit and who is alive are only up to date while the rounds of the map are played. */
+const isRoundRunning = (map: IMatchMap) =>
+	(['IN_PROGRESS', 'PAUSED'] as TMatchMapSate[]).includes(map.state);
 
+/**
+ * The backend collects player stats only from the start of the map (not in warmup or knife round),
+ * so before that the scoreboard would show nothing meaningful.
+ */
+export const hasScoreboard = (map: IMatchMap) =>
+	map.playerStats.length > 0 &&
+	(['IN_PROGRESS', 'PAUSED', 'FINISHED'] as TMatchMapSate[]).includes(map.state);
+
+interface IColumn {
+	label: string;
+	/** explanation shown on hover */
+	title: string;
+	value: (ps: PlayerStats) => string | number;
+}
+
+const headshotPercentage = (ps: PlayerStats) =>
+	ps.kills === 0 ? 0 : Math.round((100 * ps.headshots) / ps.kills);
+
+const COLUMNS: Record<TStatsView, IColumn[]> = {
+	OVERVIEW: [
+		{ label: 'Money', title: 'Money', value: (ps) => `$${ps.money}` },
+		{ label: 'K', title: 'Kills', value: (ps) => ps.kills },
+		{ label: 'D', title: 'Deaths', value: (ps) => ps.deaths },
+		{ label: 'A', title: 'Assists', value: (ps) => ps.assists },
+		{ label: 'HS%', title: 'Headshot percentage', value: headshotPercentage },
+	],
+	MORE: [
+		{ label: 'UD', title: 'Utility damage', value: (ps) => ps.utilityDamage },
+		{ label: 'EF', title: 'Enemies flashed', value: (ps) => ps.enemiesFlashed },
+		{
+			label: 'KDR',
+			title: 'Kills per death',
+			value: (ps) => (ps.kills / Math.max(1, ps.deaths)).toFixed(2),
+		},
+		{
+			label: 'ADR',
+			title: 'Average damage per round',
+			value: (ps) => ps.averageDamagePerRound.toFixed(0),
+		},
+	],
+};
+/** always the last column, as in game */
+const DAMAGE_COLUMN: IColumn = { label: 'DMG', title: 'Damage', value: (ps) => ps.damage };
+
+/**
+ * Scoreboard of a map, laid out like the one in game: the CT team on top, the T team below,
+ * spectators at the bottom. Uses the theme colors, CT and T colors only mark the sides.
+ */
 export const Scoreboard: Component<{
 	match: IMatch;
 	map: IMatchMap;
 }> = (props) => {
-	const ctRows = () =>
-		props.map.playerStats.filter((ps) => ps.side === 'CT').sort((a, b) => b.damage - a.damage);
-	const tRows = () =>
-		props.map.playerStats.filter((ps) => ps.side === 'T').sort((a, b) => b.damage - a.damage);
-	const nonTeamPlayers = () => props.map.playerStats.filter((ps) => ps.side === null);
+	const player = (steamId64: string) =>
+		props.match.players.find((p) => p.steamId64 === steamId64);
 
-	const ctTeam = () =>
-		getCurrentTeamSideAndRoundSwitch(props.map).currentCtTeamAB === 'TEAM_A'
+	// bots are added and kicked freely: only the ones on the game server count
+	const isShown = (ps: PlayerStats) => {
+		const p = player(ps.steamId64);
+		return !p?.isBot || p.online === true;
+	};
+	const shownStats = () => props.map.playerStats.filter(isShown);
+
+	const rowsOf = (side: TTeamSides) =>
+		shownStats()
+			.filter((ps) => ps.side === side)
+			.sort((a, b) => b.damage - a.damage);
+	const spectators = () => shownStats().filter((ps) => ps.side === null);
+
+	const teamOf = (side: TTeamSides) => {
+		const { currentCtTeamAB } = getCurrentTeamSideAndRoundSwitch(props.map);
+		const isTeamA = (currentCtTeamAB === 'TEAM_A') === (side === 'CT');
+		return isTeamA
 			? { score: props.map.score.teamA, name: props.match.teamA.name }
 			: { score: props.map.score.teamB, name: props.match.teamB.name };
-	const tTeam = () =>
-		getCurrentTeamSideAndRoundSwitch(props.map).currentTTeamAB === 'TEAM_A'
-			? { score: props.map.score.teamA, name: props.match.teamA.name }
-			: { score: props.map.score.teamB, name: props.match.teamB.name };
+	};
+
+	// only the current map has a running timer
+	const phaseTimer = () =>
+		props.match.matchMaps[props.match.currentMap] === props.map
+			? getVisiblePhaseTimer(props.match)
+			: null;
+
+	const columns = () => [...COLUMNS[statsView()], DAMAGE_COLUMN];
+	// status, name, HP (while played), stats
+	const columnCount = () => 2 + (isRoundRunning(props.map) ? 1 : 0) + columns().length;
 
 	return (
-		<div class="overflow-x-auto">
-			<table
-				class="table table-sm rounded-md p-4 max-w-256 mx-auto tabular-nums"
-				style={{ 'background-color': '#202020' }}
-			>
-				<thead>
-					<tr class="text-xs text-white text-center">
-						<td class="border-none">{/* score */}</td>
-						<Show
-							when={(['IN_PROGRESS', 'PAUSED'] as TMatchMapSate[]).includes(
-								props.map.state
-							)}
-						>
-							<td>HP</td>
-							{/* <td>ARMOR</td> */}
-							<td>{/* state */}</td>
-						</Show>
-						<td>{/* name */}</td>
-						<td class="text-right">Money</td>
-						<td>K</td>
-						<td>D</td>
-						<td>A</td>
-						<td>HS%</td>
-						<td>DMG</td>
-						<td>UD</td>
-						<td>EF</td>
-						<td>KDR</td>
-						<td>ADR</td>
-					</tr>
-				</thead>
-				<tbody class="text-ct">
-					<TeamSection
-						match={props.match}
-						map={props.map}
-						playerStats={ctRows()}
-						score={ctTeam().score}
-						name={ctTeam().name}
-					/>
-				</tbody>
-				<tbody>
-					<tr>
-						<td colspan="100%" class="h-15" />
-					</tr>
-				</tbody>
-				<tbody class="text-t">
-					<TeamSection
-						match={props.match}
-						map={props.map}
-						playerStats={tRows()}
-						score={tTeam().score}
-						name={tTeam().name}
-					/>
-				</tbody>
-				<tbody>
-					<tr>
-						<td colspan="100%" class="h-15" />
-					</tr>
-				</tbody>
-				<tbody class="text-spec">
-					<TeamSection
-						match={props.match}
-						map={props.map}
-						playerStats={nonTeamPlayers()}
-					/>
-				</tbody>
-			</table>
+		<div class="@container space-y-2">
+			{/* timer centered, stats view switch on the right; on narrow cards the switch goes below the timer */}
+			<div class="flex flex-col items-end gap-2 @lg:grid @lg:grid-cols-[1fr_auto_1fr] @lg:items-center">
+				<Show when={phaseTimer()}>
+					{(timer) => (
+						<div class="self-center @lg:col-start-2">
+							<PhaseTimer match={props.match} map={props.map} timer={timer()} large />
+						</div>
+					)}
+				</Show>
+				<div class="join @lg:col-start-3 @lg:justify-self-end">
+					<button
+						class="btn btn-xs join-item"
+						classList={{ 'btn-active': statsView() === 'OVERVIEW' }}
+						onClick={() => changeStatsView('OVERVIEW')}
+					>
+						{t('Overview')}
+					</button>
+					<button
+						class="btn btn-xs join-item"
+						classList={{ 'btn-active': statsView() === 'MORE' }}
+						onClick={() => changeStatsView('MORE')}
+					>
+						{t('More stats')}
+					</button>
+				</div>
+			</div>
+			{/* on phones the columns scroll sideways, a fade at the edge shows that there is more */}
+			<ScrollX>
+				<table class="table-sm table tabular-nums">
+					<thead>
+						<tr>
+							<th class="w-0">{/* team */}</th>
+							<th class="w-0">{/* status */}</th>
+							<th>{/* name */}</th>
+							<Show when={isRoundRunning(props.map)}>
+								<th class="text-right" title={t('Health')}>
+									HP
+								</th>
+							</Show>
+							<For each={columns()}>
+								{(column) => (
+									<th
+										class="text-right"
+										classList={{ 'bg-base-200': column === DAMAGE_COLUMN }}
+										title={t(column.title)}
+									>
+										{column.label}
+									</th>
+								)}
+							</For>
+						</tr>
+					</thead>
+					<For each={['CT', 'T'] as TTeamSides[]}>
+						{(side) => (
+							<TeamSection
+								side={side}
+								map={props.map}
+								score={teamOf(side).score}
+								name={teamOf(side).name}
+								rows={rowsOf(side)}
+								columnCount={columnCount()}
+							>
+								{(ps) => (
+									<PlayerRow
+										map={props.map}
+										playerStats={ps}
+										name={player(ps.steamId64)?.name ?? ''}
+										isBot={player(ps.steamId64)?.isBot ?? false}
+										columns={columns()}
+									/>
+								)}
+							</TeamSection>
+						)}
+					</For>
+				</table>
+			</ScrollX>
+			<Show when={spectators().length > 0}>
+				<p class="text-spec-fg text-sm">
+					<span class="mr-3 text-xs font-semibold tracking-wide uppercase">
+						{t('Spectators')}
+					</span>
+					{spectators()
+						.map((ps) => player(ps.steamId64)?.name ?? '')
+						.join(', ')}
+				</p>
+			</Show>
 		</div>
 	);
 };
 
 const TeamSection: Component<{
-	match: IMatch;
+	side: TTeamSides;
 	map: IMatchMap;
-	playerStats: PlayerStats[];
-	score?: number;
-	name?: string;
+	score: number;
+	name: string;
+	rows: PlayerStats[];
+	columnCount: number;
+	children: (ps: PlayerStats) => JSXElement;
 }> = (props) => {
+	const alive = () => props.rows.filter((ps) => ps.state === 'ALIVE').length;
 	return (
-		<>
-			<tr>
-				<td rowspan="100%" class="border-none text-center">
-					<div class="text-6xl">{props.score}</div>
-					<div class="text-xs">{props.name}</div>
+		<tbody class={props.side === 'CT' ? 'text-ct-fg' : 'text-t-fg'}>
+			<tr class="border-0">
+				{/* +1: the rows of the players follow this one */}
+				<td rowspan={Math.max(1, props.rows.length) + 1} class="w-28 align-middle">
+					<div class="relative mx-auto grid size-16 place-items-center">
+						<Show
+							when={props.side === 'CT'}
+							fallback={<SvgTLogo class="absolute size-16 opacity-15" />}
+						>
+							<SvgCtLogo class="absolute size-16 opacity-15" />
+						</Show>
+						<span class="relative text-5xl font-bold">{props.score}</span>
+					</div>
+					<div class="mt-1 text-center text-xs font-semibold wrap-break-word">
+						{props.name}
+					</div>
+					<Show when={isRoundRunning(props.map) && props.rows.length > 0}>
+						<div class="text-center text-xs opacity-70">
+							{t('Alive')}: {alive()}/{props.rows.length}
+						</div>
+					</Show>
 				</td>
 			</tr>
-			<For each={props.playerStats}>
-				{(playerStats) => (
-					<Show when={!isBot(props.match, playerStats.steamId64)}>
-						<PlayerStatsRow
-							map={props.map}
-							name={getName(props.match, playerStats.steamId64)}
-							playerStats={playerStats}
-						/>
-					</Show>
-				)}
-			</For>
-		</>
+			<Show
+				when={props.rows.length > 0}
+				fallback={
+					<tr>
+						<td colspan={props.columnCount} class="text-base-content/50 text-center">
+							{t('No players')}
+						</td>
+					</tr>
+				}
+			>
+				<For each={props.rows}>{(ps) => props.children(ps)}</For>
+			</Show>
+			{/* gap between the teams, as in game */}
+			<tr class="border-0">
+				<td colspan={props.columnCount + 1} class="h-3 p-0" />
+			</tr>
+		</tbody>
 	);
 };
 
-const PlayerStatsRow: Component<{
+const PlayerRow: Component<{
 	map: IMatchMap;
-	name: string;
 	playerStats: PlayerStats;
+	name: string;
+	isBot: boolean;
+	columns: IColumn[];
 }> = (props) => {
-	const dim = () => props.map.state !== 'FINISHED' && props.playerStats.state !== 'ALIVE';
+	const ps = () => props.playerStats;
+	// after the map, everybody counts as alive again
+	const isDimmed = () => props.map.state !== 'FINISHED' && ps().state !== 'ALIVE';
 	return (
-		<tr
-			class={'text-center ' + (dim() ? 'opacity-50' : '')}
-			style={dim() ? '' : 'background-color: #404040;'}
-		>
-			<Show when={(['IN_PROGRESS', 'PAUSED'] as TMatchMapSate[]).includes(props.map.state)}>
-				<td class="whitespace-nowrap text-right items-end">
-					<Show when={props.playerStats.health > 0}>
-						{props.playerStats.health}
-						<Switch>
-							<Match when={props.playerStats.items.includes('HELMET')}>
-								<SvgArmorHelmet class="h-4 inline align-top" />
+		<tr classList={{ 'opacity-50': isDimmed() }}>
+			<td class="w-0">
+				<StatusIcon map={props.map} playerStats={ps()} isBot={props.isBot} />
+			</td>
+			<td class="max-w-48 truncate" title={props.name}>
+				<Show when={props.isBot}>
+					<SvgBot class="mr-1 inline size-4 align-text-bottom opacity-70">
+						<title>{t('Bot')}</title>
+					</SvgBot>
+				</Show>
+				{props.name}
+			</td>
+			<Show when={isRoundRunning(props.map)}>
+				<td class="text-right whitespace-nowrap">
+					<Show when={ps().state === 'ALIVE' && ps().health > 0}>
+						{ps().health}
+						<Switch fallback={<SvgArmor class="invisible ml-0.5 inline size-4" />}>
+							<Match when={ps().items.includes('HELMET')}>
+								<SvgArmorHelmet class="ml-0.5 inline size-4 align-text-bottom">
+									<title>{t('Armor and helmet')}</title>
+								</SvgArmorHelmet>
 							</Match>
-							<Match when={props.playerStats.armor > 0}>
-								<SvgArmor class="h-4 inline align-top" />
-							</Match>
-							<Match when={true}>
-								<SvgArmor class="h-4 inline invisible" />
+							<Match when={ps().armor > 0}>
+								<SvgArmor class="ml-0.5 inline size-4 align-text-bottom">
+									<title>{t('Armor')}</title>
+								</SvgArmor>
 							</Match>
 						</Switch>
 					</Show>
 				</td>
-				<td>
-					<Switch>
-						<Match when={props.playerStats.state === null}>❔</Match>
-						<Match when={props.playerStats.state === 'DEAD'}>
-							<SvgElimination class="h-4" />
-						</Match>
-						<Match when={props.playerStats.state === 'DISCONNECTED'}>
-							<SvgDisconnect class="h-4" />
-						</Match>
-						<Match when={props.playerStats.items.includes('C4')}>
-							<SvgBombC4 class="h-4" />
-						</Match>
-						<Match when={props.playerStats.items.includes('DEFUSER')}>
-							<SvgDefuser class="h-4" />
-						</Match>
-					</Switch>
-				</td>
 			</Show>
-			<td class="text-left">{props.name}</td>
-			<td class="text-right">${props.playerStats.money}</td>
-			<td>{props.playerStats.kills}</td>
-			<td>{props.playerStats.deaths}</td>
-			<td>{props.playerStats.assists}</td>
-			<td>
-				{props.playerStats.kills === 0
-					? 0
-					: ((100 * props.playerStats.headshots) / props.playerStats.kills).toFixed(0)}
-			</td>
-			<td>{props.playerStats.damage}</td>
-			<td>{props.playerStats.utilityDamage}</td>
-			<td>{props.playerStats.enemiesFlashed}</td>
-			<td>{(props.playerStats.kills / Math.max(1, props.playerStats.deaths)).toFixed(2)}</td>
-			<td>{props.playerStats.averageDamagePerRound.toFixed(0)}</td>
+			<For each={props.columns}>
+				{(column) => (
+					<td class="text-right" classList={{ 'bg-base-200': column === DAMAGE_COLUMN }}>
+						{column.value(ps())}
+					</td>
+				)}
+			</For>
 		</tr>
 	);
 };
 
-// CS2 ingame icons: https://github.com/Juknum/counter-strike-icons/blob/main/cs2
-// always adjusted: svg {...props}, svg fill="currentColor", remove all other fill properties
-
-const SvgBombC4: Component<ComponentProps<'svg'>> = (props) => (
-	<svg
-		xmlns="http://www.w3.org/2000/svg"
-		height="32px"
-		viewBox="0 0 32 32"
-		width="32px"
-		fill="currentColor"
-		{...props}
-	>
-		<symbol xmlns="http://www.w3.org/2000/svg" id="dude-transit" viewBox="0 -25.1 21.25 25.118">
-			<path
-				fill-rule="evenodd"
-				clip-rule="evenodd"
-				d="M15.5-4.2l0.75-1.05l1-3.1l3.9-2.65v-0.05   c0.067-0.1,0.1-0.233,0.1-0.4c0-0.2-0.05-0.383-0.15-0.55c-0.167-0.233-0.383-0.35-0.65-0.35l-4.3,1.8l-1.2,1.65l-1.5-3.95   l2.25-5.05l-3.25-6.9c-0.267-0.2-0.633-0.3-1.1-0.3c-0.3,0-0.55,0.15-0.75,0.45c-0.1,0.133-0.15,0.25-0.15,0.35   c0,0.067,0.017,0.15,0.05,0.25c0.033,0.1,0.067,0.184,0.1,0.25l2.55,5.6L10.7-14l-3.05-4.9L0.8-18.7   c-0.367,0.033-0.6,0.184-0.7,0.45c-0.067,0.3-0.1,0.467-0.1,0.5c0,0.5,0.2,0.767,0.6,0.8l5.7,0.15l2.15,5.4l3.1,5.65L9.4-5.6   c-1.367-2-2.1-3.033-2.2-3.1C7.1-8.8,6.95-8.85,6.75-8.85C6.35-8.85,6.1-8.667,6-8.3C5.9-8,5.9-7.8,6-7.7H5.95l2.5,4.4l3.7,0.3   L14-3.5L15.5-4.2z M14.55-2.9c-0.333,0.4-0.45,0.85-0.35,1.35c0.033,0.5,0.25,0.9,0.65,1.2S15.7,0.066,16.2,0   c0.5-0.067,0.9-0.3,1.2-0.7c0.333-0.4,0.467-0.85,0.4-1.35c-0.066-0.5-0.3-0.9-0.7-1.2c-0.4-0.333-0.85-0.45-1.35-0.35   C15.25-3.533,14.85-3.3,14.55-2.9z"
-			/>
-		</symbol>
-		<g xmlns="http://www.w3.org/2000/svg" id="Layer_1">
-			<g>
-				<g>
-					<path
-						fill-rule="evenodd"
-						clip-rule="evenodd"
-						d="M18.304,7.498c-0.034-1.102-0.067-2.202-0.101-3.303V3.911     c0-0.287,0.026-0.849-0.083-1.034c-0.109-0.184-0.454-0.478-0.835-0.383c-0.281,0.069-0.482,0.281-0.55,0.566     c-0.005,0.328-0.011,0.656-0.017,0.983c-0.057,0.264-0.033,0.622-0.033,0.901v0.317c-0.037,0.173,0.025,0.423-0.017,0.616     c-0.038,0.173,0.024,0.424-0.017,0.618c-0.06,0.275-0.036,0.697-0.034,1.001H18.304z M11.097,6.78     c0.115,0.221,0.304,0.462,0.367,0.718h1.902c-0.039-0.115-0.125-0.206-0.184-0.301c-0.126-0.203-0.245-0.405-0.367-0.601     c-0.355-0.564-0.684-1.144-1.034-1.701c-0.211-0.334-0.343-0.695-0.884-0.7c-0.052,0.036-0.127,0.032-0.184,0.066     c-0.147,0.087-0.332,0.219-0.401,0.384c-0.158,0.38,0.074,0.732,0.218,0.968C10.755,5.983,10.896,6.396,11.097,6.78z      M23.774,4.195c-0.146,0.114-0.327,0.163-0.434,0.316c-0.176,0.254-0.303,0.523-0.467,0.784     c-0.259,0.409-0.543,0.824-0.801,1.234c-0.153,0.242-0.302,0.482-0.45,0.717c-0.049,0.077-0.066,0.161-0.134,0.217v0.034     c0.647,0.002,1.396-0.053,1.835,0.149c0.177-0.363,0.377-0.728,0.584-1.067c0.119-0.195,0.181-0.404,0.301-0.6     c0.146-0.241,0.347-0.521,0.433-0.802C24.814,4.622,24.266,4.182,23.774,4.195z M26.627,11.802     c0.592-0.367,1.198-0.708,1.785-1.067c0.248-0.153,0.524-0.258,0.75-0.435c0.273-0.213,0.293-0.813,0.084-1.101     c-0.134-0.185-0.408-0.204-0.734-0.2c-0.043,0.032-0.097,0.025-0.149,0.05c-0.144,0.064-0.301,0.155-0.45,0.233     c-0.488,0.254-0.994,0.483-1.485,0.751c-0.283,0.154-0.587,0.296-0.884,0.45c-0.111,0.058-0.22,0.152-0.351,0.184v1.985     c0.183-0.051,0.336-0.191,0.484-0.284C25.992,12.172,26.317,11.994,26.627,11.802z M23.241,22.828     c0.262-0.394,0.2-1.128,0.2-1.785v-9.241c0-0.824,0.093-1.753-0.367-2.118c-0.48-0.383-1.046-0.301-1.885-0.301H2.123     C2.011,9.416,1.9,9.449,1.789,9.482c-0.283,0.123-0.547,0.415-0.668,0.701c-0.145,0.344-0.065,1.299-0.065,1.785v10.358     c0.079,0.325,0.281,0.613,0.517,0.784c0.424,0.308,0.901,0.25,1.617,0.25h18.083C22.267,23.361,22.829,23.446,23.241,22.828z      M3.907,20.309c0.151,0.361,0.742,0.809,1.386,0.667c0.088-0.02,0.237-0.016,0.333-0.05c0.065-0.023,0.115-0.069,0.2-0.084     c0.001,0.186,0.015,0.375,0.05,0.534c0.025,0.12-0.022,0.276,0.033,0.367c-0.005,0.223-0.188,0.175-0.367,0.217     c-0.218,0.052-0.778,0.146-1.066,0.084c-0.188-0.04-0.392-0.043-0.568-0.101c-0.584-0.188-1.001-0.53-1.234-1.067     c-0.084-0.194-0.116-0.427-0.166-0.65c-0.095-0.42,0.019-0.947,0.134-1.234c0.276-0.694,0.738-1.096,1.484-1.318     c0.2-0.06,0.387-0.017,0.616-0.066c0.136-0.029,0.533-0.032,0.684,0c0.192,0.041,0.384,0.089,0.551,0.134     c-0.078,0.321-0.155,0.645-0.233,0.967c-0.31-0.074-0.781-0.188-1.15-0.066C4.073,18.812,3.608,19.592,3.907,20.309z      M10.83,20.626h-0.751v1.317H8.845v-1.317H7.128c-0.241,0-0.596,0.051-0.802-0.018v-0.867c0.031-0.09,0.134-0.188,0.184-0.267     c0.121-0.191,0.234-0.382,0.351-0.567c0.358-0.57,0.675-1.147,1.034-1.718c0.189-0.302,0.433-0.604,0.584-0.935h1.601v3.37h0.768     C10.848,19.896,10.904,20.402,10.83,20.626z M14.149,21.91c-0.081,0.202-0.797,0.134-1.101,0.134     c-0.117,0-0.277,0.019-0.367-0.018s-0.235-0.155-0.267-0.25v-1.25c0.063-0.063,0.111-0.149,0.184-0.201     c0.041-0.03,0.095-0.035,0.133-0.066c0.339-0.005,1.259-0.068,1.402,0.1c0.136,0.162,0.083,0.596,0.083,0.884     C14.217,21.46,14.26,21.795,14.149,21.91z M14.217,18.941c0,0.123,0.022,0.312-0.033,0.383c-0.098,0.292-0.688,0.201-1.067,0.201     h-0.4c-0.388-0.124-0.301-0.529-0.301-1.018v-0.484c0.053-0.166,0.202-0.193,0.334-0.283h0.917c0.16,0,0.333-0.01,0.417,0.066     C14.287,17.888,14.217,18.634,14.217,18.941z M16.369,19.525h-0.435c-0.435,0-0.938,0.074-1.085-0.218     c-0.047-0.095-0.016-0.308-0.016-0.433v-0.869c0.024-0.077,0.106-0.149,0.149-0.216c0.05-0.017,0.101-0.033,0.151-0.05h0.917     c0.165,0,0.331-0.014,0.417,0.066c0.169,0.063,0.149,0.332,0.149,0.566C16.618,18.822,16.712,19.411,16.369,19.525z      M16.552,21.893c-0.09,0.243-0.772,0.151-1.102,0.151h-0.35c-0.353-0.098-0.267-0.61-0.267-1.051v-0.467     c0.032-0.115,0.149-0.169,0.217-0.251c0.033-0.007,0.031-0.004,0.05-0.017c0.389-0.006,1.298-0.081,1.451,0.134     c0.117,0.162,0.066,0.567,0.066,0.834C16.618,21.442,16.661,21.778,16.552,21.893z M19.004,21.359v0.401     c-0.024,0.096-0.086,0.162-0.134,0.233c-0.303,0.08-1.431,0.126-1.585-0.084c-0.124-0.169-0.066-0.775-0.066-1.068     c0-0.111-0.023-0.284,0.017-0.367c0.053-0.105,0.178-0.146,0.267-0.216h0.936c0.121,0,0.296-0.021,0.366,0.033     C19.091,20.393,19.004,20.978,19.004,21.359z M18.771,19.525h-0.434c-0.435,0-0.954,0.074-1.102-0.218     c-0.046-0.092-0.017-0.295-0.017-0.417v-0.885c0.022-0.069,0.096-0.137,0.134-0.199c0.062-0.022,0.122-0.045,0.184-0.066h0.917     c0.14,0,0.309-0.017,0.384,0.05c0.178,0.063,0.167,0.322,0.167,0.566C19.004,18.788,19.098,19.415,18.771,19.525z M21.339,21.877     c-0.091,0.261-0.739,0.167-1.083,0.167h-0.351c-0.384-0.096-0.301-0.566-0.301-1.035c0-0.152-0.036-0.396,0.017-0.517     c0.048-0.109,0.183-0.157,0.267-0.233h0.935c0.121,0,0.296-0.021,0.367,0.033c0.296,0.103,0.199,0.728,0.199,1.118     C21.389,21.572,21.413,21.785,21.339,21.877z M21.389,18.891v0.367c-0.027,0.103-0.113,0.155-0.167,0.233     c-0.256,0.061-0.64,0.034-0.95,0.034h-0.384c-0.059-0.018-0.135-0.079-0.184-0.117c-0.179-0.143-0.1-0.743-0.1-1.052v-0.333     c0.026-0.094,0.114-0.163,0.167-0.233l0.149-0.05h0.901c0.148,0,0.316-0.015,0.399,0.05     C21.483,17.882,21.389,18.544,21.389,18.891z M21.489,16.839c-0.09,0.251-0.532,0.184-0.867,0.184h-6.605     c-0.437,0-1.315,0.085-1.568-0.1c-0.217-0.159-0.134-1.09-0.134-1.485v-3.069c0-0.278-0.056-1.109,0.034-1.284     c0.065-0.128,0.218-0.152,0.333-0.233h7.89c0.424,0,0.64-0.037,0.901,0.134c0.106,0.412,0.066,1.052,0.066,1.567v3.854     C21.539,16.562,21.558,16.75,21.489,16.839z M14.566,14.037V14.02c0.101-0.055,0.201-0.11,0.301-0.166     c0.023-0.053-0.047-0.147-0.067-0.217c-0.115,0.056-0.274,0.115-0.366,0.199H14.4c0.03-0.087,0.019-0.24,0.066-0.315v-0.034     h-0.268v0.35c-0.108-0.03-0.257-0.126-0.333-0.199c-0.05,0.051-0.069,0.131-0.117,0.183c0.034,0.087,0.201,0.163,0.283,0.2     c-0.057,0.074-0.195,0.144-0.283,0.184c0.023,0.084,0.066,0.159,0.101,0.233c0.113-0.018,0.261-0.098,0.334-0.166h0.016v0.367     h0.268c-0.011-0.09-0.021-0.264-0.066-0.334v-0.017c0.122,0.017,0.305,0.094,0.384,0.167H14.8     c0.028-0.084,0.056-0.167,0.084-0.251c-0.098-0.046-0.224-0.095-0.3-0.166H14.566z M16.218,14.02     c0.105-0.027,0.261-0.097,0.334-0.166c0.013-0.018,0.006-0.005,0.017-0.034c-0.04-0.04-0.083-0.124-0.1-0.183     c-0.114,0.036-0.284,0.121-0.367,0.199h-0.033c0.027-0.116,0.056-0.233,0.083-0.35h-0.301v0.35     c-0.103-0.053-0.177-0.132-0.283-0.184v-0.016h-0.016c-0.038,0.061-0.095,0.111-0.117,0.183h-0.017     c0.032,0.085,0.228,0.176,0.316,0.2v0.018c-0.121,0.033-0.208,0.115-0.316,0.166c0.021,0.085,0.078,0.178,0.134,0.233     c0.013,0.019,0.232-0.113,0.266-0.149h0.033v0.351h0.301c-0.011-0.095-0.034-0.248-0.083-0.317v-0.05     c0.128,0.062,0.255,0.122,0.383,0.184c0.061-0.063,0.075-0.17,0.134-0.233c-0.087-0.085-0.243-0.103-0.333-0.184     C16.223,14.026,16.235,14.033,16.218,14.02z M18.153,13.652c-0.018-0.013-0.294,0.145-0.334,0.184h-0.032     c0.01-0.116,0.021-0.233,0.032-0.35h-0.267v0.35c-0.127-0.036-0.226-0.137-0.334-0.199c-0.027,0.06-0.057,0.151-0.1,0.199     c0.066,0.07,0.182,0.136,0.267,0.184c-0.048,0.07-0.181,0.158-0.267,0.184c0.031,0.074,0.066,0.148,0.084,0.233     c0.115-0.018,0.26-0.097,0.333-0.166h0.017v0.367h0.267c0-0.083,0.005-0.242-0.032-0.301v-0.066     c0.121,0.062,0.243,0.122,0.366,0.184c0.025-0.064,0.043-0.149,0.083-0.2c-0.028-0.128-0.231-0.143-0.317-0.217     c-0.028-0.011-0.015-0.004-0.032-0.018c0.116-0.055,0.233-0.11,0.35-0.166C18.227,13.781,18.194,13.697,18.153,13.652z      M30.58,15.455c-0.283-0.006-0.566-0.012-0.851-0.018c-0.434-0.017-0.867-0.032-1.301-0.05h-0.45     c-0.253-0.055-0.596-0.033-0.868-0.033h-0.3c-0.162-0.035-0.401,0.023-0.584-0.017c-0.27-0.059-0.729-0.036-1.034-0.034v1.686     c0.32,0,0.774,0.029,1.068-0.033c0.22-0.048,0.5,0.026,0.7-0.018h0.351c0.314,0,0.762,0.029,1.051-0.033h0.35     c0.314,0,0.762,0.029,1.051-0.032h0.701c0.414-0.09,0.623-0.181,0.717-0.584C31.276,15.884,30.831,15.523,30.58,15.455z      M8.444,18.157c-0.132,0.213-0.282,0.446-0.417,0.666c-0.139,0.231-0.238,0.583-0.417,0.768v0.034h1.234v-1.619     c0.05-0.228,0.052-0.48,0.051-0.75H8.845C8.709,17.539,8.612,17.887,8.444,18.157z M28.479,21.677     c-0.625-0.395-1.269-0.769-1.901-1.168c-0.311-0.196-0.634-0.383-0.95-0.584c-0.131-0.083-0.271-0.225-0.435-0.267v1.918     c0.027,0.056,0.146,0.068,0.2,0.101c0.213,0.13,0.447,0.232,0.667,0.367c0.44,0.268,0.921,0.478,1.368,0.75     c0.283,0.173,0.599,0.379,0.901,0.518c0.283,0.13,0.768,0.071,0.917-0.133c0.237-0.326,0.158-0.924-0.134-1.135     C28.913,21.898,28.688,21.81,28.479,21.677z M23.541,25.013h-0.184c-0.118,0.077-0.345,0.01-0.467,0.083h-1.218     c0.084,0.257,0.372,0.604,0.518,0.835c0.386,0.614,0.729,1.237,1.117,1.851c0.107,0.171,0.458,0.507,0.801,0.367     c0.301-0.122,0.691-0.476,0.533-0.983C24.274,26.447,23.908,25.729,23.541,25.013z M11.03,25.613     c-0.166,0.378-0.334,0.723-0.5,1.102c-0.072,0.164-0.192,0.319-0.251,0.5c-0.158,0.492,0.253,0.863,0.567,0.951     c0.448,0.124,0.73-0.381,0.868-0.602c0.325-0.522,0.658-1.062,0.983-1.584c0.16-0.259,0.321-0.654,0.518-0.867v-0.018H11.28     C11.228,25.285,11.104,25.446,11.03,25.613z M18.304,25.096h-1.686c-0.001,0.292-0.022,0.687,0.034,0.951     c0.038,0.184-0.019,0.422,0.017,0.584c0.039,0.184-0.019,0.422,0.017,0.584v0.3c0,0.271-0.021,0.614,0.033,0.867     c0.006,0.307,0.012,0.612,0.017,0.918c0.076,0.325,0.292,0.524,0.617,0.601c0.334,0.078,0.702-0.267,0.784-0.45     c0.098-0.222,0.066-0.646,0.066-0.935v-0.283C18.236,27.188,18.27,26.142,18.304,25.096z"
-					/>
-				</g>
-			</g>
-		</g>
-	</svg>
-);
-
-const SvgDefuser: Component<ComponentProps<'svg'>> = (props) => (
-	<svg
-		xmlns="http://www.w3.org/2000/svg"
-		height="32px"
-		viewBox="0 0 32 32"
-		width="32px"
-		fill="currentColor"
-		{...props}
-	>
-		<path d="M12.375 12.586L13.094 11.668C14.072 12.127 14.251 12.267 15.768 12.307C17.285 12.347 20.12 11.668 21.517 11.668C22.914 11.668 24.631 12.027 25.708 12.586C26.785 13.145 29.021 14.383 29.621 14.822C30.22 15.261 31.094 14.659 31.258 14.423C31.617 13.904 31.617 13.265 30.978 12.825C30.339 12.386 27.266 10.191 26.228 9.712C25.19 9.233 23.673 9.033 21.238 9.033C18.803 9.033 16.408 9.273 15.25 9.273C14.092 9.273 12.576 8.994 11.817 8.515L10.02 6.039L4.87 2.446C4.503 2.167 4.032 2.566 4.311 2.885C4.59 3.204 7.944 7.835 7.944 7.835L8.982 7.875V8.154L8.064 9.232H7.584L7.464 8.665C7.464 8.665 1.995 6.358 1.596 6.159C1.197 5.959 0.838 6.598 1.197 6.877C1.556 7.156 6.506 11.268 6.506 11.268L9.061 12.266C9.7 13.144 11.056 14.67 11.177 15.181C11.536 16.698 11.696 20.49 12.095 21.687C12.494 22.885 13.948 26.039 16.726 28.155C17.564 28.794 18.522 29.432 18.881 29.592C19.24 29.752 19.759 29.553 19.959 29.274C20.159 28.994 20.718 27.877 20.159 27.358C19.6 26.838 16.606 25.043 15.448 22.087C14.29 19.134 14.61 15.62 13.732 14.423C12.854 13.225 12.375 12.586 12.375 12.586Z" />
-	</svg>
-);
-
-const SvgDisconnect: Component<ComponentProps<'svg'>> = (props) => (
-	<svg
-		xmlns="http://www.w3.org/2000/svg"
-		width="32"
-		height="29"
-		viewBox="0 0 32 29"
-		fill="currentColor"
-		{...props}
-	>
-		<path
-			fill-rule="evenodd"
-			clip-rule="evenodd"
-			d="M2.81818 1.81818V8.71373H13.8627V1.81818H2.81818ZM1.95745 0C1.42866 0 1 0.428662 1 0.957445V9.57447C1 10.1032 1.42866 10.5319 1.95745 10.5319H14.7234C15.2522 10.5319 15.6808 10.1033 15.6808 9.57447V0.957447C15.6808 0.428663 15.2522 0 14.7234 0H1.95745Z"
-		/>
-		<path
-			fill-rule="evenodd"
-			clip-rule="evenodd"
-			d="M0.729248 12.4468C0.729248 11.9447 1.13626 11.5377 1.63834 11.5377L15.0426 11.5377C15.5447 11.5377 15.9517 11.9447 15.9517 12.4468C15.9517 12.9489 15.5447 13.3559 15.0426 13.3559L1.63834 13.3559C1.13626 13.3559 0.729248 12.9489 0.729248 12.4468Z"
-		/>
-		<path
-			fill-rule="evenodd"
-			clip-rule="evenodd"
-			d="M12.649 20.7447C12.649 20.4803 12.8633 20.266 13.1277 20.266L14.7235 20.266C14.9878 20.266 15.2022 20.4803 15.2022 20.7447C15.2022 21.0091 14.9878 21.2234 14.7235 21.2234L13.1277 21.2234C12.8633 21.2234 12.649 21.0091 12.649 20.7447Z"
-		/>
-		<path
-			fill-rule="evenodd"
-			clip-rule="evenodd"
-			d="M8.34043 14.2021C8.60482 14.2021 8.81915 14.4164 8.81915 14.6808L8.81915 16.2766C8.81915 16.541 8.60482 16.7553 8.34043 16.7553C8.07604 16.7553 7.86171 16.541 7.86171 16.2766L7.86171 14.6808C7.86171 14.4164 8.07604 14.2021 8.34043 14.2021Z"
-		/>
-		<path
-			fill-rule="evenodd"
-			clip-rule="evenodd"
-			d="M5.14435 17.8677C5.49937 17.5127 6.07497 17.5127 6.42999 17.8677L11.5365 22.9742C11.8915 23.3292 11.8915 23.9048 11.5365 24.2599C11.1814 24.6149 10.6058 24.6149 10.2508 24.2599L5.14435 19.1534C4.78932 18.7984 4.78932 18.2228 5.14435 17.8677Z"
-		/>
-		<path
-			fill-rule="evenodd"
-			clip-rule="evenodd"
-			d="M11.5365 17.8677C11.8915 18.2228 11.8915 18.7984 11.5365 19.1534L6.43002 24.2599C6.075 24.6149 5.49939 24.6149 5.14437 24.2599C4.78935 23.9048 4.78935 23.3292 5.14437 22.9742L10.2508 17.8677C10.6059 17.5127 11.1815 17.5127 11.5365 17.8677Z"
-		/>
-		<path
-			fill-rule="evenodd"
-			clip-rule="evenodd"
-			d="M18.1373 17.4565V24.352H29.1818V17.4565H18.1373ZM17.2766 15.6383C16.7478 15.6383 16.3192 16.067 16.3192 16.5958V25.2128C16.3192 25.7416 16.7478 26.1702 17.2766 26.1702H30.0426C30.5713 26.1702 31 25.7416 31 25.2128V16.5958C31 16.067 30.5713 15.6383 30.0426 15.6383H17.2766Z"
-		/>
-		<path
-			fill-rule="evenodd"
-			clip-rule="evenodd"
-			d="M16.0483 28.0851C16.0483 27.583 16.4554 27.176 16.9574 27.176L30.3617 27.176C30.8638 27.176 31.2708 27.583 31.2708 28.0851C31.2708 28.5872 30.8638 28.9942 30.3617 28.9942L16.9574 28.9942C16.4554 28.9942 16.0483 28.5872 16.0483 28.0851Z"
-		/>
-	</svg>
-);
-
-const SvgElimination: Component<ComponentProps<'svg'>> = (props) => (
-	<svg
-		xmlns="http://www.w3.org/2000/svg"
-		width="29"
-		height="28"
-		viewBox="0 0 29 28"
-		fill="currentColor"
-		{...props}
-	>
-		<path d="M23.5 5.03552L5.49999 23.0355" stroke="currentColor" stroke-width="5" />
-		<path d="M5.49999 5.03553L23.5 23.0355" stroke="currentColor" stroke-width="5" />
-	</svg>
-);
-
-const SvgArmor: Component<ComponentProps<'svg'>> = (props) => (
-	<svg
-		width="25"
-		height="36"
-		viewBox="0 0 25 36"
-		fill="currentColor"
-		{...props}
-		xmlns="http://www.w3.org/2000/svg"
-	>
-		<path
-			fill-rule="evenodd"
-			clip-rule="evenodd"
-			d="M5.29757 29.9902C6.4103 31.0413 7.9419 32.014 9.37817 32.7277C10.088 33.0804 10.739 33.3521 11.2606 33.5307C11.7285 33.691 11.9749 33.7351 12.038 33.7464C12.046 33.7478 12.0511 33.7487 12.0533 33.7492C12.0732 33.7472 12.1375 33.74 12.2546 33.7136C12.4107 33.6784 12.6154 33.6197 12.8664 33.5317C13.3691 33.3554 13.988 33.0861 14.6652 32.7341C16.0296 32.0249 17.5001 31.0484 18.6292 29.9869C20.7467 27.9945 22.1012 25.5052 22.1012 23.3224V10.7035C21.6383 10.6613 21.0931 10.6151 20.477 10.5689C18.3516 10.4094 15.3905 10.25 12.0512 10.25C8.55414 10.25 5.59296 10.4096 3.51047 10.5687C2.93773 10.6124 2.43186 10.6561 2 10.6964V23.2723C2 25.632 3.27904 28.0853 5.29757 29.9902ZM0 8.899C0 8.899 4.9379 8.25 12.0512 8.25C18.8523 8.25 24.1012 8.899 24.1012 8.899V23.3224C24.1012 26.2631 22.3387 29.2429 19.9991 31.4441C17.4132 33.8751 13.4704 35.75 12.0512 35.75C10.7838 35.75 6.52624 33.902 3.9242 31.4441C1.63187 29.2808 0 26.3352 0 23.2723V8.899Z"
-		/>
-	</svg>
-);
-
-const SvgArmorHelmet: Component<ComponentProps<'svg'>> = (props) => (
-	<svg
-		width="25"
-		height="36"
-		viewBox="0 0 25 36"
-		fill="currentColor"
-		{...props}
-		xmlns="http://www.w3.org/2000/svg"
-	>
-		<path d="M4 8.27747C1.48523 8.45376 0 8.64897 0 8.64897V23.0223C0 26.0852 1.63187 29.0307 3.9242 31.1941C6.52624 33.652 10.7838 35.5 12.0512 35.5C13.4704 35.5 17.4132 33.6251 19.9991 31.1941C22.3387 28.9929 24.1012 26.0131 24.1012 23.0724V8.64897C24.1012 8.64897 22.5329 8.45506 20 8.27922V10.2841C20.1633 10.2957 20.3223 10.3073 20.477 10.3189C21.0931 10.3651 21.6383 10.4113 22.1012 10.4535V23.0724C22.1012 25.2552 20.7467 27.7444 18.6292 29.7369C17.5001 30.7984 16.0296 31.7749 14.6652 32.4841C13.988 32.8361 13.3691 33.1054 12.8664 33.2817C12.6154 33.3697 12.4107 33.4284 12.2546 33.4635C12.1375 33.4899 12.0732 33.4972 12.0533 33.4992C12.0511 33.4987 12.046 33.4978 12.038 33.4963C11.9749 33.485 11.7285 33.441 11.2606 33.2807C10.739 33.1021 10.088 32.8304 9.37817 32.4777C7.9419 31.764 6.4103 30.7913 5.29757 29.7402C3.27904 27.8352 2 25.382 2 23.0223V10.4464C2.43186 10.4061 2.93773 10.3624 3.51047 10.3187C3.66863 10.3066 3.83186 10.2945 4 10.2825V8.27747Z" />
-		<path d="M19.1509 14.5003C19.0688 14.5003 18.9684 14.4932 18.8547 14.4853C18.7654 14.479 18.6699 14.4727 18.5688 14.468C18.5664 14.4443 18.564 14.4229 18.5632 14.4111C18.5379 14.0904 18.5379 13.9553 18.5379 13.5248C18.5379 13.46 18.5174 12.8794 17.797 12.4632L17.7149 12.4142C17.1382 12.0706 16.4842 11.6811 12.2518 11.6811C7.64973 11.6811 6.9159 12.2459 6.52173 12.55C6.13072 12.8502 5.686 13.1922 5.686 13.6646V14.4861C5.6078 14.4924 5.49168 14.5003 5.36924 14.5003C5.29578 14.5003 5.21995 14.498 5.15123 14.4885C5.07776 14.4514 4.82025 14.0833 4.82025 13.2728C4.82025 12.4039 4.90951 12.1804 5.1062 11.6914L5.18282 11.4995C5.2784 11.2546 5.39215 11.0366 5.50037 10.8249C5.67731 10.4813 5.85978 10.1266 5.95536 9.70634C6.09123 9.10917 6.74844 7.22758 7.48938 6.33419C8.55577 5.04504 10.1119 4.41864 12.2494 4.41864C15.0307 4.41864 15.8649 5.30019 16.8317 6.32076L16.8894 6.38237C17.3175 6.83421 17.9265 7.81607 18.3997 9.93384C18.5221 10.4868 18.6951 10.8114 18.8784 11.1543C18.9748 11.3344 19.0767 11.5247 19.1778 11.7672C19.3721 12.2404 19.4021 12.5856 19.4282 13.3163C19.4448 13.8115 19.3721 14.1891 19.3042 14.3621C19.2655 14.4585 19.2378 14.4901 19.2323 14.4956C19.2339 14.4972 19.2023 14.5003 19.1509 14.5003Z" />
-		<path d="M12.2502 4.83889C14.8506 4.83889 15.5544 5.58141 16.5276 6.60988L16.5861 6.6715C16.906 7.00958 17.515 7.89508 17.9953 10.0468C18.1256 10.6337 18.3207 10.9995 18.5087 11.3525C18.6067 11.5358 18.6991 11.7096 18.7884 11.9244C18.959 12.3391 18.9843 12.6393 19.0095 13.3289C19.0198 13.6386 18.9914 13.8811 18.9598 14.0383C18.9558 13.9071 18.9558 13.7642 18.9558 13.5248C18.9558 13.3787 18.91 12.6219 18.0055 12.0998L17.9266 12.0532C17.1738 11.6045 16.2764 11.2609 12.2486 11.2609C7.87013 11.2609 6.86298 11.7546 6.26344 12.2159C5.81871 12.558 5.2634 12.9837 5.2634 13.6638C5.2476 13.5533 5.23813 13.4237 5.23813 13.2728C5.23813 12.4845 5.30764 12.3115 5.49406 11.847L5.57226 11.6511C5.65757 11.4331 5.76184 11.2309 5.87243 11.0168C6.06043 10.6503 6.25554 10.2711 6.36297 9.80036C6.48856 9.24821 7.12524 7.42903 7.81246 6.6012C8.79433 5.41553 10.2454 4.83889 12.2502 4.83889ZM12.2502 4C9.3449 4 7.92226 5.15407 7.16631 6.06721C6.35586 7.04434 5.68601 8.99938 5.5454 9.61394C5.40559 10.2293 5.04302 10.7032 4.79182 11.3462C4.53984 11.9884 4.40002 12.2128 4.40002 13.2728C4.40002 14.3345 4.79182 14.8653 5.09831 14.9048C5.18362 14.9159 5.27841 14.9198 5.37004 14.9198C5.60781 14.9198 5.82661 14.8937 5.82661 14.8937C5.82661 14.8937 5.85505 14.9056 5.89376 14.9056C5.97591 14.9056 6.10466 14.8542 6.10466 14.5312C6.10466 14.0556 6.10466 13.9174 6.10466 13.6646C6.10466 13.4134 6.41273 13.1622 6.77688 12.8826C7.13946 12.603 7.89303 12.1014 12.251 12.1014C16.609 12.1014 17.0561 12.52 17.5869 12.8273C18.1185 13.1346 18.1185 13.5256 18.1185 13.5256C18.1185 13.9719 18.1185 14.1125 18.1454 14.4474C18.1604 14.6173 18.1896 14.8756 18.4313 14.8827C18.7165 14.8906 18.974 14.9198 19.1509 14.9198C19.3958 14.9198 19.5593 14.8629 19.696 14.5162C19.7916 14.2729 19.8674 13.8321 19.8492 13.3013C19.8231 12.5809 19.7939 12.1606 19.5664 11.6061C19.2773 10.9126 18.9827 10.6187 18.8152 9.86513C18.7038 9.36827 18.2283 7.18336 17.1951 6.09407C16.1635 5.00556 15.2693 4 12.2502 4Z" />
-	</svg>
+/** Eliminated or disconnected, otherwise bomb or defuse kit (only while the map is played). */
+const StatusIcon: Component<{ map: IMatchMap; playerStats: PlayerStats; isBot: boolean }> = (
+	props
+) => (
+	<Show when={props.map.state !== 'FINISHED'}>
+		<Switch>
+			{/* a bot that joins during a round keeps "disconnected" until the next round, but it is just out of this round */}
+			<Match
+				when={
+					props.playerStats.state === 'DEAD' ||
+					(props.isBot && props.playerStats.state === 'DISCONNECTED')
+				}
+			>
+				<SvgElimination class="size-4">
+					<title>{t('Dead')}</title>
+				</SvgElimination>
+			</Match>
+			<Match when={props.playerStats.state === 'DISCONNECTED'}>
+				<SvgDisconnect class="size-4">
+					<title>{t('Disconnected')}</title>
+				</SvgDisconnect>
+			</Match>
+			<Match when={isRoundRunning(props.map) && props.playerStats.items.includes('C4')}>
+				<SvgBombC4 class="size-4">
+					<title>{t('Bomb')}</title>
+				</SvgBombC4>
+			</Match>
+			<Match when={isRoundRunning(props.map) && props.playerStats.items.includes('DEFUSER')}>
+				<SvgDefuser class="size-4">
+					<title>{t('Defuse kit')}</title>
+				</SvgDefuser>
+			</Match>
+		</Switch>
+	</Show>
 );

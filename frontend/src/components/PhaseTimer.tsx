@@ -1,5 +1,6 @@
 import { Component, createRenderEffect, createSignal, onCleanup, Show } from 'solid-js';
 import { IMatch, IMatchMap, IPhaseTimer } from '../../../common';
+import { SvgBombC4 } from '../assets/Cs2Icons';
 import { t } from '../utils/locale';
 import { getServerTime } from '../utils/serverTime';
 
@@ -31,6 +32,8 @@ export const PhaseTimer: Component<{
 	match: IMatch;
 	map: IMatchMap;
 	timer: IPhaseTimer;
+	/** large countdown with the label above it, like the clock of the in-game HUD (default: one line of text) */
+	large?: boolean;
 }> = (props) => {
 	const isPaused = () => props.timer.phase === 'FREEZE_TIME' && props.map.state === 'PAUSED';
 
@@ -53,12 +56,37 @@ export const PhaseTimer: Component<{
 		}
 	};
 
+	const endsAt = () => (isPaused() ? null : props.timer.endsAt);
+	const isBomb = () => props.timer.phase === 'BOMB';
+
 	return (
-		<span classList={{ 'text-error': props.timer.phase === 'BOMB' }}>
-			{label()}{' '}
-			<Show when={!isPaused() && props.timer.endsAt}>
-				{(endsAt) => <Countdown endsAt={endsAt()} />}
-			</Show>
-		</span>
+		<Show
+			when={props.large}
+			fallback={
+				<span classList={{ 'text-error': isBomb() }}>
+					{label()}{' '}
+					<Show when={endsAt()}>{(endsAt) => <Countdown endsAt={endsAt()} />}</Show>
+				</span>
+			}
+		>
+			<div class="text-center" classList={{ 'text-error': isBomb() }}>
+				{/* without a countdown (paused, unknown round time) the label is the large text */}
+				<Show when={endsAt()} fallback={<div class="text-xl font-semibold">{label()}</div>}>
+					{(endsAt) => (
+						<>
+							<div class="text-xs font-semibold tracking-wide uppercase opacity-70">
+								{label()}
+							</div>
+							<div class="flex items-center justify-center gap-2 text-3xl font-bold">
+								<Show when={isBomb()}>
+									<SvgBombC4 class="size-7" />
+								</Show>
+								<Countdown endsAt={endsAt()} />
+							</div>
+						</>
+					)}
+				</Show>
+			</div>
+		</Show>
 	);
 };

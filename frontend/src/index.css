@@ -104,6 +104,36 @@
 	color: var(--tmt-link);
 }
 
+/* side colors as text: the pastel CT/T colors of the game are too pale on white */
+:root,
+[data-theme='tmt-light'] {
+	--tmt-ct-fg: oklch(48% 0.1 245);
+	--tmt-t-fg: oklch(50% 0.1 80);
+	--tmt-spec-fg: oklch(50% 0 0);
+}
+[data-theme='tmt-dark'] {
+	--tmt-ct-fg: var(--color-ct);
+	--tmt-t-fg: var(--color-t);
+	--tmt-spec-fg: var(--color-spec);
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme]) {
+		--tmt-ct-fg: var(--color-ct);
+		--tmt-t-fg: var(--color-t);
+		--tmt-spec-fg: var(--color-spec);
+	}
+}
+
+@utility text-ct-fg {
+	color: var(--tmt-ct-fg);
+}
+@utility text-t-fg {
+	color: var(--tmt-t-fg);
+}
+@utility text-spec-fg {
+	color: var(--tmt-spec-fg);
+}
+
 /* cards (base-100) stand out from the page background; daisyUI uses this variable for the page and the modal backdrop */
 :root,
 [data-theme] {

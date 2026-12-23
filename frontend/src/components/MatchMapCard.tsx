@@ -18,7 +18,7 @@ import { Card } from './Card';
 import { CardMenu } from './CardMenu';
 import { Modal } from './Modal';
 import { RoundBackups } from './RoundBackups';
-import { Scoreboard } from './Scoreboard';
+import { hasScoreboard, Scoreboard } from './Scoreboard';
 import { SideBadge } from './SideBadge';
 import { setGlobalErrorMessage } from '../App';
 
@@ -176,7 +176,7 @@ export const MatchMapCard: Component<{
 					</span>
 				</p>
 			</div>
-			<Show when={props.map.playerStats.length > 0}>
+			<Show when={hasScoreboard(props.map)}>
 				<Show
 					when={isCurrentMap()}
 					fallback={
