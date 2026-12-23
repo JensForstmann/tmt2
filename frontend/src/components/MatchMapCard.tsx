@@ -145,21 +145,37 @@ export const MatchMapCard: Component<{
 				/>
 			}
 		>
-			<p class="flex basis-1/3 items-center justify-center space-x-5">
-				<span class="flex-1 text-right">
-					<Show when={teamASide()}>{(side) => <SideBadge side={side()} />}</Show>{' '}
-					{props.match.teamA.name}
-				</span>
-				<span class="text-center text-2xl font-semibold tabular-nums">
-					{props.map.score.teamA}
-					{' : '}
-					{props.map.score.teamB}
-				</span>
-				<span class="flex-1 text-left">
-					{props.match.teamB.name}{' '}
-					<Show when={teamBSide()}>{(side) => <SideBadge side={side()} />}</Show>
-				</span>
-			</p>
+			{/* narrow card (phones): one row per team, so long names get the full width instead of
+			    breaking after every word; wide card: the names left and right of the score */}
+			<div class="@container">
+				<div class="space-y-1 @md:hidden">
+					<TeamScoreRow
+						side={teamASide()}
+						name={props.match.teamA.name}
+						score={props.map.score.teamA}
+					/>
+					<TeamScoreRow
+						side={teamBSide()}
+						name={props.match.teamB.name}
+						score={props.map.score.teamB}
+					/>
+				</div>
+				<p class="hidden items-center justify-center space-x-5 @md:flex">
+					<span class="flex-1 text-right">
+						<Show when={teamASide()}>{(side) => <SideBadge side={side()} />}</Show>{' '}
+						{props.match.teamA.name}
+					</span>
+					<span class="text-center text-2xl font-semibold tabular-nums">
+						{props.map.score.teamA}
+						{' : '}
+						{props.map.score.teamB}
+					</span>
+					<span class="flex-1 text-left">
+						{props.match.teamB.name}{' '}
+						<Show when={teamBSide()}>{(side) => <SideBadge side={side()} />}</Show>
+					</span>
+				</p>
+			</div>
 			<Show when={props.map.playerStats.length > 0}>
 				<Show
 					when={isCurrentMap()}
@@ -188,3 +204,23 @@ export const MatchMapCard: Component<{
 		</Card>
 	);
 };
+
+/** One team with its side and score, for narrow cards. */
+const TeamScoreRow: Component<{
+	side: TTeamSides | false;
+	name: string;
+	score: number;
+}> = (props) => (
+	<div class="flex items-center gap-2 text-left">
+		{/* fixed width: both rows have a side or neither, the names stay aligned */}
+		<Show when={props.side}>
+			{(side) => (
+				<span class="w-10 shrink-0">
+					<SideBadge side={side()} />
+				</span>
+			)}
+		</Show>
+		<span class="min-w-0 flex-1 wrap-break-word">{props.name}</span>
+		<span class="text-2xl font-semibold tabular-nums">{props.score}</span>
+	</div>
+);
