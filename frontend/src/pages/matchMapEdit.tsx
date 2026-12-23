@@ -131,8 +131,9 @@ export const MatchMapEditPage: Component = () => {
 			.finally(() => setIsSaving(false));
 	};
 
+	// the back button shares the narrow centred column with the form, so it sits above the form's left edge
 	return (
-		<>
+		<div class="mx-auto max-w-3xl">
 			<A href={matchLink()} class="btn">
 				<SvgNavigateBefore class="inline-block" />
 				{t('Back to the Match')}
@@ -152,7 +153,7 @@ export const MatchMapEditPage: Component = () => {
 						fallback={<ErrorComponent errorMessage={t('The map was not found.')} />}
 					>
 						{(map) => (
-							<div class="mx-auto max-w-3xl space-y-5">
+							<div class="space-y-5">
 								<Show when={!match().isLive}>
 									<NotLiveCard match={match()} refetch={loadMatch} />
 								</Show>
@@ -279,6 +280,6 @@ export const MatchMapEditPage: Component = () => {
 					</Show>
 				)}
 			</Show>
-		</>
+		</div>
 	);
 };
