@@ -273,5 +273,10 @@
 	"No players have joined yet.": "Aucun joueur n'a encore rejoint.",
 	"Join with Steam": "Rejoindre avec Steam",
 	"Copy connect command": "Copier la commande de connexion",
-	"Messages can only be sent while the match is supervised.": "Les messages ne peuvent être envoyés que lorsque le match est supervisé."
+	"Messages can only be sent while the match is supervised.": "Les messages ne peuvent être envoyés que lorsque le match est supervisé.",
+	"No chat messages yet.": "Pas encore de messages dans le chat.",
+	"The responses to your commands appear here. Use ↑ and ↓ to go through earlier commands.": "Les réponses à vos commandes s'affichent ici. Utilisez ↑ et ↓ pour parcourir les commandes précédentes.",
+	"Page not found": "Page introuvable",
+	"There is no page at this address.": "Il n'y a aucune page à cette adresse.",
+	"Go to matches": "Aller aux matchs"
 }

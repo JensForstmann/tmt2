@@ -9,7 +9,10 @@ const BOTTOM_TOLERANCE = 32;
 export const ScrollArea: Component<{
 	children: JSXElement[];
 	scroll?: boolean;
+	/** Shown instead of an empty box while there are no lines. The area then only takes the text's height. */
+	emptyText?: string;
 }> = (props) => {
+	const isEmpty = () => props.emptyText !== undefined && props.children.length === 0;
 	let ref!: HTMLDivElement;
 	/**
 	 * New lines are followed only while the user is at the bottom. Updated on scroll, so it still
@@ -45,7 +48,15 @@ export const ScrollArea: Component<{
 	return (
 		<div class="relative">
 			{/* long lines without spaces (e.g. URLs, JSON) wrap: otherwise they widen the card beyond its column */}
-			<div class="h-80 overflow-y-auto text-left wrap-anywhere" ref={ref} onScroll={onScroll}>
+			<div
+				class="overflow-y-auto text-left wrap-anywhere"
+				classList={{ 'h-80': !isEmpty() }}
+				ref={ref}
+				onScroll={onScroll}
+			>
+				<Show when={isEmpty()}>
+					<p class="text-base-content/60 py-6 text-center text-sm">{props.emptyText}</p>
+				</Show>
 				<Index each={props.children}>
 					{(line) => <Line onMount={onNewLine}>{line()}</Line>}
 				</Index>

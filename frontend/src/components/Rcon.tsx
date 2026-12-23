@@ -97,7 +97,14 @@ const RconCard: Component<{
 
 	return (
 		<Card title={t('RCON')} class="text-center">
-			<ScrollArea scroll>{output()}</ScrollArea>
+			<ScrollArea
+				scroll
+				emptyText={t(
+					'The responses to your commands appear here. Use ↑ and ↓ to go through earlier commands.'
+				)}
+			>
+				{output()}
+			</ScrollArea>
 			<div class="h-4" />
 			<div class="flex">
 				<TextInput
