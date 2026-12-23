@@ -140,14 +140,21 @@ export const MatchPage: Component = () => {
 											matchId={match().id}
 											messages={messages()}
 											secret={secret()}
+											canSend={match().isLive}
 										/>
 									)}
 								</Show>
 							</div>
 						</div>
-						<div class="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
+						{/* RCON only works while TMT supervises the match, without it the logs take the full width */}
+						<div
+							class="grid grid-cols-1 gap-5 xl:items-start"
+							classList={{ 'xl:grid-cols-2': match().isLive }}
+						>
 							<Show when={logEvents()}>{(logs) => <LogViewer logs={logs()} />}</Show>
-							<Rcon match={match()} />
+							<Show when={match().isLive}>
+								<Rcon match={match()} />
+							</Show>
 						</div>
 					</div>
 				)}

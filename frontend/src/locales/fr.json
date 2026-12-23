@@ -272,5 +272,6 @@
 	"Round Backup": "Sauvegarde de Round",
 	"No players have joined yet.": "Aucun joueur n'a encore rejoint.",
 	"Join with Steam": "Rejoindre avec Steam",
-	"Copy connect command": "Copier la commande de connexion"
+	"Copy connect command": "Copier la commande de connexion",
+	"Messages can only be sent while the match is supervised.": "Les messages ne peuvent être envoyés que lorsque le match est supervisé."
 }

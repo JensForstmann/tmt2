@@ -1,4 +1,4 @@
-import { Component, createSignal } from 'solid-js';
+import { Component, createSignal, Show } from 'solid-js';
 import { ChatEvent, escapeRconSayString, getErrorMessage } from '../../../common';
 import { SvgSend } from '../assets/Icons';
 import { createFetcher } from '../utils/fetcher';
@@ -14,6 +14,8 @@ export const Chat: Component<{
 	messages: ChatEvent[];
 	matchId: string;
 	secret?: string;
+	/** Messages can only be sent while TMT supervises the match (the RCON connection exists). */
+	canSend: boolean;
 }> = (props) => {
 	const [chatMessage, setChatMessage] = createSignal('');
 	const [errorMessage, setErrorMessage] = createSignal('');
@@ -36,21 +38,30 @@ export const Chat: Component<{
 		<Card title={t('Chat')} class="text-center">
 			<ScrollArea scroll>{props.messages.map(formatChatEvent)}</ScrollArea>
 			<div class="h-4" />
-			<div class="flex">
-				<TextInput
-					type="text"
-					containerClass="grow"
-					value={chatMessage()}
-					onInput={(e) => setChatMessage(e.currentTarget.value)}
-					onKeyDown={onEnter(() => sendChatMessage())}
-					placeholder={t('Send chat message...')}
-				/>
-				<button class="ml-2 btn" onClick={() => sendChatMessage()}>
-					<SvgSend />
-					{t('Send')}
-				</button>
-			</div>
-			<ErrorComponent errorMessage={errorMessage()} />
+			<Show
+				when={props.canSend}
+				fallback={
+					<p class="text-base-content/60 text-sm">
+						{t('Messages can only be sent while the match is supervised.')}
+					</p>
+				}
+			>
+				<div class="flex">
+					<TextInput
+						type="text"
+						containerClass="grow"
+						value={chatMessage()}
+						onInput={(e) => setChatMessage(e.currentTarget.value)}
+						onKeyDown={onEnter(() => sendChatMessage())}
+						placeholder={t('Send chat message...')}
+					/>
+					<button class="ml-2 btn" onClick={() => sendChatMessage()}>
+						<SvgSend />
+						{t('Send')}
+					</button>
+				</div>
+				<ErrorComponent errorMessage={errorMessage()} />
+			</Show>
 		</Card>
 	);
 };
