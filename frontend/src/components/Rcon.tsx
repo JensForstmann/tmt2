@@ -8,6 +8,7 @@ import { Card } from './Card';
 import { ErrorComponent } from './ErrorComponent';
 import { TextInput } from './Inputs';
 import { ScrollArea } from './ScrollArea';
+import { getItem, setItem } from '../utils/storage';
 
 const formatRconResponse = (response: string): string[] => {
 	return response.trim().split('\n');
@@ -20,7 +21,7 @@ const commandHistory = () => {
 
 	const getAll = (): string[] => {
 		try {
-			return JSON.parse(localStorage.getItem('rconHistory') ?? '[]') as string[];
+			return JSON.parse(getItem('rconHistory') ?? '[]') as string[];
 		} catch {
 			return [];
 		}
@@ -52,7 +53,7 @@ const commandHistory = () => {
 		if (deduplicated.length > limit) {
 			deduplicated.length = limit;
 		}
-		localStorage.setItem('rconHistory', JSON.stringify(deduplicated));
+		setItem('rconHistory', JSON.stringify(deduplicated));
 		idx = -1;
 	};
 

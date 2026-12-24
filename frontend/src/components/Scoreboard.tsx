@@ -32,17 +32,18 @@ import { t } from '../utils/locale';
 import { Equipment } from './Equipment';
 import { getVisiblePhaseTimer, PhaseTimer } from './PhaseTimer';
 import { ScrollX } from './ScrollX';
+import { getItem, setItem } from '../utils/storage';
 
 /** Like "Cycle stats" in game: two sets of columns, DMG is in both. */
 type TStatsView = 'OVERVIEW' | 'MORE';
 
 // shared by all scoreboards and kept between visits
 const [statsView, setStatsView] = createSignal<TStatsView>(
-	localStorage.getItem('scoreboardStatsView') === 'MORE' ? 'MORE' : 'OVERVIEW'
+	getItem('scoreboardStatsView') === 'MORE' ? 'MORE' : 'OVERVIEW'
 );
 const changeStatsView = (view: TStatsView) => {
 	setStatsView(view);
-	localStorage.setItem('scoreboardStatsView', view);
+	setItem('scoreboardStatsView', view);
 };
 
 /** HP, armor, bomb, defuse kit and who is alive are only up to date while the rounds of the map are played. */

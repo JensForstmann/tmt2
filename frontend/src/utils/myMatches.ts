@@ -1,5 +1,6 @@
 import { createSignal } from 'solid-js';
 import { isLoggedIn } from './auth';
+import { getItem, setItem } from './storage';
 
 /**
  * Matches which were created or opened in this browser without a login, so that logged-out users
@@ -15,7 +16,7 @@ const MAX_MATCHES = 100;
 
 const read = (): IMyMatch[] => {
 	try {
-		const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
+		const value: unknown = JSON.parse(getItem(STORAGE_KEY) ?? '[]');
 		return Array.isArray(value)
 			? value.filter(
 					(entry): entry is IMyMatch =>
@@ -33,7 +34,7 @@ export { myMatches };
 
 const write = (entries: IMyMatch[]) => {
 	const limited = entries.slice(0, MAX_MATCHES);
-	localStorage.setItem(STORAGE_KEY, JSON.stringify(limited));
+	setItem(STORAGE_KEY, JSON.stringify(limited));
 	setMyMatches(limited);
 };
 

@@ -1,4 +1,5 @@
 import { createSignal } from 'solid-js';
+import { getItem, setItem } from './storage';
 
 export const updateDarkClasses = () => {
 	if (currentMode() === 'dark') {
@@ -11,7 +12,7 @@ export const updateDarkClasses = () => {
 type Theme = 'light' | 'dark' | 'system';
 
 const [currentTheme, setCurrentTheme] = createSignal<Theme>(
-	(localStorage.getItem('theme') as Theme | null) ?? 'system'
+	(getItem('theme') as Theme | null) ?? 'system'
 );
 export { currentTheme };
 
@@ -44,7 +45,7 @@ export const cycleTheme = () => {
 
 export const setTheme = (theme: Theme) => {
 	setCurrentTheme(theme);
-	localStorage.setItem('theme', theme);
+	setItem('theme', theme);
 	updateDarkClasses();
 };
 

@@ -2,6 +2,7 @@ import { createSignal } from 'solid-js';
 import de from '../locales/de.json';
 import en from '../locales/en.json';
 import fr from '../locales/fr.json';
+import { getItem, setItem } from './storage';
 
 export const t = (key: string) => {
 	const l: Record<string, string | undefined> = getCurrentLocale();
@@ -25,7 +26,7 @@ const fromBrowserLanguage = (): Locale => {
 };
 
 const [currentLocale, setCurrentLocale] = createSignal<Locale>(
-	(localStorage.getItem('locale') as Locale | null) ?? fromBrowserLanguage()
+	(getItem('locale') as Locale | null) ?? fromBrowserLanguage()
 );
 export { currentLocale };
 
@@ -33,7 +34,7 @@ export const cycleLocale = () => {
 	const cl = currentLocale();
 	const next: Locale = locales[(locales.indexOf(cl) + 1) % locales.length];
 	setCurrentLocale(next);
-	localStorage.setItem('locale', next);
+	setItem('locale', next);
 };
 
 const getCurrentLocale = () => {

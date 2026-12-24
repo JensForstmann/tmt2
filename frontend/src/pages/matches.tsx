@@ -13,6 +13,7 @@ import {
 import { isLoggedIn } from '../utils/auth';
 import { t } from '../utils/locale';
 import { forgetMatch } from '../utils/myMatches';
+import { getItem, setItem } from '../utils/storage';
 
 const defaultColumns: TColumnsToShow = {
 	TEAM_A: true,
@@ -145,7 +146,7 @@ export const MatchesPage: Component = () => {
 		if (searchParams.columns) {
 			return parseColumns(searchParams.columns);
 		}
-		const fromStorage = localStorage.getItem('columns');
+		const fromStorage = getItem('columns');
 		return fromStorage ? parseColumns(fromStorage) : { ...defaultColumns };
 	};
 
@@ -157,7 +158,7 @@ export const MatchesPage: Component = () => {
 			}
 		});
 		const str = columns.join(',').toLowerCase();
-		localStorage.setItem('columns', str);
+		setItem('columns', str);
 		setSearchParams({ columns: str }, { replace: true });
 	};
 

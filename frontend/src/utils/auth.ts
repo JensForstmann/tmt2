@@ -3,10 +3,11 @@ import { createSignal } from 'solid-js';
 import { IConfig, getErrorMessage } from '../../../common';
 import { API_HOST } from './fetcher';
 import { t } from './locale';
+import { getItem, removeItem, setItem } from './storage';
 
 export const [isLoggedIn, setIsLoggedIn] = createSignal<boolean>();
 
-export const getToken = () => (isLoggedIn() ? localStorage.getItem('token') : null);
+export const getToken = () => (isLoggedIn() ? getItem('token') : null);
 
 /** The backend did not answer (not reachable, or e.g. a proxy reports it as down). */
 class BackendUnreachableError extends Error {}
@@ -58,7 +59,7 @@ export const canCreateMatches = () => isLoggedIn() === true || isAnonymousAllowe
 
 const loadAuthState = async () => {
 	const [tokenOk, anonymousAllowed] = await Promise.all([
-		isTokenOk(localStorage.getItem('token')),
+		isTokenOk(getItem('token')),
 		fetchAllowAnonymous(),
 	]);
 	setAllowAnonymous(anonymousAllowed);
@@ -88,7 +89,7 @@ await loadAuthState().catch((err: unknown) => {
 
 export const login = async (token: string): Promise<boolean> => {
 	if (await isTokenOk(token)) {
-		localStorage.setItem('token', token);
+		setItem('token', token);
 		setIsLoggedIn(true);
 		return true;
 	}
@@ -96,7 +97,7 @@ export const login = async (token: string): Promise<boolean> => {
 };
 
 export const logout = () => {
-	localStorage.removeItem('token');
+	removeItem('token');
 	setIsLoggedIn(false);
 	useNavigate()('/');
 };
