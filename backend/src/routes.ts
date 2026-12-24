@@ -319,12 +319,28 @@ const models: TsoaRoute.Models = {
         "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["FREEZE_TIME"]},{"dataType":"enum","enums":["TACTICAL_TIMEOUT"]},{"dataType":"enum","enums":["ROUND"]},{"dataType":"enum","enums":["BOMB"]}],"validators":{}},
     },
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "TRoundEndReason": {
+        "dataType": "refAlias",
+        "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["ELIMINATION"]},{"dataType":"enum","enums":["TIME_RAN_OUT"]},{"dataType":"enum","enums":["BOMB_DEFUSED"]},{"dataType":"enum","enums":["BOMB_EXPLODED"]}],"validators":{}},
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "IPhaseTimerRoundEnd": {
+        "dataType": "refObject",
+        "properties": {
+            "winner": {"dataType":"union","subSchemas":[{"ref":"TTeamSides"},{"dataType":"enum","enums":[null]}],"required":true},
+            "reason": {"dataType":"union","subSchemas":[{"ref":"TRoundEndReason"},{"dataType":"enum","enums":[null]}],"required":true},
+            "timeLeft": {"dataType":"union","subSchemas":[{"dataType":"double"},{"dataType":"enum","enums":[null]}],"required":true},
+        },
+        "additionalProperties": false,
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "IPhaseTimer": {
         "dataType": "refObject",
         "properties": {
             "phase": {"ref":"TPhase","required":true},
             "endsAt": {"dataType":"union","subSchemas":[{"dataType":"double"},{"dataType":"enum","enums":[null]}],"required":true},
             "timeoutTeam": {"dataType":"union","subSchemas":[{"ref":"TTeamAB"},{"dataType":"enum","enums":[null]}],"required":true},
+            "roundEnd": {"dataType":"union","subSchemas":[{"ref":"IPhaseTimerRoundEnd"},{"dataType":"enum","enums":[null]}],"required":true},
         },
         "additionalProperties": false,
     },

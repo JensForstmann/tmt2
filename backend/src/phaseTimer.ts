@@ -3,6 +3,7 @@ import {
 	getCurrentTeamSideAndRoundSwitch,
 	IMatchMap,
 	IPhaseTimer,
+	TRoundEndReason,
 	TTeamAB,
 	TTeamSides,
 } from '../../common';
@@ -79,6 +80,7 @@ const setPhase = (
 		phase: phase,
 		endsAt: durationInSeconds === null ? null : startedAt + durationInSeconds * 1000,
 		timeoutTeam: timeoutTeam,
+		roundEnd: null,
 	};
 };
 
@@ -155,19 +157,42 @@ export const onBombPlanted = async (
 	matchMap: IMatchMap,
 	receivedAt: number
 ) => {
-	const timer = matchMap.phaseTimer;
-	if (timer && !isFreezeTime(matchMap) && timer.endsAt !== null && timer.endsAt <= receivedAt) {
+	if (matchMap.phaseTimer?.roundEnd) {
 		// The bomb can still be planted after the round is over.
 		return;
 	}
 	setPhase(matchMap, 'BOMB', receivedAt, await getNumberConfigVar(match, 'mp_c4timer'));
 };
 
+const ROUND_END_REASONS: Partial<Record<string, TRoundEndReason>> = {
+	SFUI_Notice_CTs_Win: 'ELIMINATION',
+	SFUI_Notice_Terrorists_Win: 'ELIMINATION',
+	SFUI_Notice_Target_Saved: 'TIME_RAN_OUT',
+	SFUI_Notice_Bomb_Defused: 'BOMB_DEFUSED',
+	SFUI_Notice_Target_Bombed: 'BOMB_EXPLODED',
+};
+
 /**
- * Keep the current phase until the next freeze time, but without any time left.
+ * Keep the current phase until the next freeze time, but stop the timer.
+ *
+ * It's called twice if a team scored: at first with the winner, then at the general end of the round.
+ *
+ * @param notice what the game server logs as the reason, e.g. SFUI_Notice_CTs_Win
  */
-export const onRoundEnd = (matchMap: IMatchMap, receivedAt: number) => {
-	if (matchMap.phaseTimer) {
-		setPhase(matchMap, matchMap.phaseTimer.phase, receivedAt, 0);
+export const onRoundEnd = (
+	matchMap: IMatchMap,
+	receivedAt: number,
+	winner: TTeamSides | null = null,
+	notice = ''
+) => {
+	const timer = matchMap.phaseTimer;
+	if (!timer || timer.roundEnd) {
+		return;
 	}
+	const reason = ROUND_END_REASONS[notice] ?? null;
+	let timeLeft = timer.endsAt === null ? null : Math.max(0, timer.endsAt - receivedAt);
+	if (reason === 'TIME_RAN_OUT' || reason === 'BOMB_EXPLODED') {
+		timeLeft = 0; // the log lines may arrive with a small delay
+	}
+	matchMap.phaseTimer = { ...timer, endsAt: receivedAt, roundEnd: { winner, reason, timeLeft } };
 };

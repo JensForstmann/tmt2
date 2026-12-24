@@ -913,6 +913,50 @@
 				],
 				"description": "Possible phases of a round."
 			},
+			"TRoundEndReason": {
+				"type": "string",
+				"enum": [
+					"ELIMINATION",
+					"TIME_RAN_OUT",
+					"BOMB_DEFUSED",
+					"BOMB_EXPLODED"
+				]
+			},
+			"IPhaseTimerRoundEnd": {
+				"properties": {
+					"winner": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TTeamSides"
+							}
+						],
+						"nullable": true,
+						"description": "Side which won the round. `null` if no team scored (draw)."
+					},
+					"reason": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TRoundEndReason"
+							}
+						],
+						"nullable": true,
+						"description": "`null` if it is unknown or a draw."
+					},
+					"timeLeft": {
+						"type": "number",
+						"format": "double",
+						"nullable": true,
+						"description": "Time (in milliseconds) which was left when the round ended. `null` if it is unknown."
+					}
+				},
+				"required": [
+					"winner",
+					"reason",
+					"timeLeft"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"IPhaseTimer": {
 				"properties": {
 					"phase": {
@@ -932,12 +976,22 @@
 						],
 						"nullable": true,
 						"description": "Team which took the tactical timeout. Only set if the phase is `TACTICAL_TIMEOUT`."
+					},
+					"roundEnd": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/IPhaseTimerRoundEnd"
+							}
+						],
+						"nullable": true,
+						"description": "Only set after the end of a round, until the next freeze time starts. The phase stays the same."
 					}
 				},
 				"required": [
 					"phase",
 					"endsAt",
-					"timeoutTeam"
+					"timeoutTeam",
+					"roundEnd"
 				],
 				"type": "object",
 				"additionalProperties": false

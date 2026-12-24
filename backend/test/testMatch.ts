@@ -199,8 +199,12 @@ export class TestMatch {
 	}
 
 	/** @param ctScore score including this round */
-	async endRound(winner: 'CT' | 'TERRORIST', ctScore: number, tScore: number) {
-		const reason = winner === 'CT' ? 'SFUI_Notice_CTs_Win' : 'SFUI_Notice_Terrorists_Win';
+	async endRound(
+		winner: 'CT' | 'TERRORIST',
+		ctScore: number,
+		tScore: number,
+		reason = winner === 'CT' ? 'SFUI_Notice_CTs_Win' : 'SFUI_Notice_Terrorists_Win'
+	) {
 		await this.log(
 			`Team "${winner}" triggered "${reason}" (CT "${ctScore}") (T "${tScore}")`,
 			this.getMatchStatus(ctScore, tScore),

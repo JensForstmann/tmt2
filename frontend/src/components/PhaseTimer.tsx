@@ -20,6 +20,13 @@ const Countdown: Component<{ endsAt: number }> = (props) => {
 	return <span class="tabular-nums">{formatTime(timeLeft())}</span>;
 };
 
+/** Countdown, stopped at the end of the round. */
+const Time: Component<{ timer: IPhaseTimer }> = (props) => (
+	<Show when={props.timer.roundEnd} fallback={<Countdown endsAt={props.timer.endsAt ?? 0} />}>
+		{(roundEnd) => <span class="tabular-nums">{formatTime(roundEnd().timeLeft ?? 0)}</span>}
+	</Show>
+);
+
 /** The phase timer of the current map, only while it is played (the timer of other maps is outdated). */
 export const getVisiblePhaseTimer = (match: IMatch): IPhaseTimer | null => {
 	const map = match.matchMaps[match.currentMap] as IMatchMap | undefined;
@@ -38,6 +45,12 @@ export const PhaseTimer: Component<{
 	const isPaused = () => props.timer.phase === 'FREEZE_TIME' && props.map.state === 'PAUSED';
 
 	const label = () => {
+		switch (props.timer.roundEnd?.reason) {
+			case 'BOMB_DEFUSED':
+				return t('Bomb defused');
+			case 'BOMB_EXPLODED':
+				return t('Bomb exploded');
+		}
 		if (isPaused()) {
 			return t('Paused');
 		}
@@ -56,36 +69,58 @@ export const PhaseTimer: Component<{
 		}
 	};
 
-	const endsAt = () => (isPaused() ? null : props.timer.endsAt);
 	const isBomb = () => props.timer.phase === 'BOMB';
+
+	const hasTime = () => {
+		const { endsAt, roundEnd } = props.timer;
+		return roundEnd
+			? roundEnd.timeLeft !== null && roundEnd.reason !== 'BOMB_EXPLODED'
+			: endsAt !== null && !isPaused();
+	};
+
+	/** color of the side which won the round until the next one, red while the bomb is ticking */
+	const color = () => {
+		const { roundEnd } = props.timer;
+		if (roundEnd?.winner) {
+			return roundEnd.winner === 'CT' ? 'text-ct-fg' : 'text-t-fg';
+		}
+		return isBomb() && !roundEnd ? 'text-error' : undefined;
+	};
 
 	return (
 		<Show
 			when={props.large}
 			fallback={
-				<span classList={{ 'text-error': isBomb() }}>
+				<span class={color()}>
 					{label()}{' '}
-					<Show when={endsAt()}>{(endsAt) => <Countdown endsAt={endsAt()} />}</Show>
+					<Show when={hasTime()}>
+						<Time timer={props.timer} />
+					</Show>
 				</span>
 			}
 		>
-			<div class="text-center" classList={{ 'text-error': isBomb() }}>
-				{/* without a countdown (paused, unknown round time) the label is the large text */}
-				<Show when={endsAt()} fallback={<div class="text-xl font-semibold">{label()}</div>}>
-					{(endsAt) => (
-						<>
-							<div class="text-xs font-semibold tracking-wide uppercase opacity-70">
-								{label()}
-							</div>
-							<div class="flex items-center justify-center gap-2 text-3xl font-bold">
-								<Show when={isBomb()}>
-									<SvgBombC4 class="size-7" />
-								</Show>
-								<Countdown endsAt={endsAt()} />
-							</div>
-						</>
-					)}
+			{/* always the same height, so the scoreboard below doesn't jump */}
+			<div class={`flex min-h-13 flex-col justify-center text-center ${color() ?? ''}`}>
+				<Show when={hasTime()}>
+					<div class="text-xs font-semibold tracking-wide uppercase opacity-70">
+						{label()}
+					</div>
 				</Show>
+				<div
+					class="flex items-center justify-center gap-2"
+					classList={{
+						'text-3xl font-bold': hasTime(),
+						'text-xl font-semibold': !hasTime(),
+					}}
+				>
+					<Show when={isBomb()}>
+						<SvgBombC4 class="size-7" />
+					</Show>
+					{/* without a time (paused, exploded, unknown round time) the label is the large text */}
+					<Show when={hasTime()} fallback={label()}>
+						<Time timer={props.timer} />
+					</Show>
+				</div>
 			</div>
 		</Show>
 	);

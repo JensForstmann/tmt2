@@ -933,7 +933,7 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		}
 
 		// World triggered "Round_End"
-		// comes after the line with the winning team (see below)
+		// comes after the line with the winning team (see below), which is missing if it's a draw
 		const worldRoundEndPattern = /World triggered "Round_End"/;
 		const worldRoundEndMatch = new RegExp(
 			dateTimePattern.source + worldRoundEndPattern.source
@@ -974,6 +974,12 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 			const tScore = parseInt(getDefined(roundEndMatch[4]));
 			const currentMatchMap = getCurrentMatchMap(match);
 			if (currentMatchMap) {
+				PhaseTimer.onRoundEnd(
+					currentMatchMap,
+					receivedAt,
+					winningTeam === 'CT' ? 'CT' : 'T',
+					roundEndMatch[2]
+				);
 				await MatchMap.onRoundEnd(
 					match,
 					currentMatchMap,

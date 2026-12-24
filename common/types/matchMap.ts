@@ -1,5 +1,5 @@
 import { PlayerStats } from './playerStats';
-import { TTeamAB } from './team';
+import { TTeamAB, TTeamSides } from './team';
 
 /**
  * Map name, e.g. `de_anubis`, a workshop id, e.g. `3070923343`,
@@ -38,6 +38,23 @@ export type TPhase =
 	/** bomb is planted */
 	| 'BOMB';
 
+export type TRoundEndReason =
+	/** all players of a team are dead */
+	| 'ELIMINATION'
+	/** the bomb was not planted in time */
+	| 'TIME_RAN_OUT'
+	| 'BOMB_DEFUSED'
+	| 'BOMB_EXPLODED';
+
+export interface IPhaseTimerRoundEnd {
+	/** Side which won the round. `null` if no team scored (draw). */
+	winner: TTeamSides | null;
+	/** `null` if it is unknown or a draw. */
+	reason: TRoundEndReason | null;
+	/** Time (in milliseconds) which was left when the round ended. `null` if it is unknown. */
+	timeLeft: number | null;
+}
+
 export interface IPhaseTimer {
 	phase: TPhase;
 	/**
@@ -48,6 +65,8 @@ export interface IPhaseTimer {
 	endsAt: number | null;
 	/** Team which took the tactical timeout. Only set if the phase is `TACTICAL_TIMEOUT`. */
 	timeoutTeam: TTeamAB | null;
+	/** Only set after the end of a round, until the next freeze time starts. The phase stays the same. */
+	roundEnd: IPhaseTimerRoundEnd | null;
 }
 
 export interface IMatchMap {

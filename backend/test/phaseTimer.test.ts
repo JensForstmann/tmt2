@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
-import { IMatchCreateDto, IPhaseTimer, TTeamAB } from '../../common';
+import { IMatchCreateDto, IPhaseTimer, IPhaseTimerRoundEnd, TTeamAB } from '../../common';
 import { createPlayer, TestMatch } from './testMatch';
 
 const ALICE = createPlayer('Alice', 'TEAM_A');
@@ -31,6 +31,22 @@ describe('phase timer', () => {
 			phase,
 			endsAt: seconds === null ? null : Date.now() + seconds * 1000,
 			timeoutTeam,
+			roundEnd: null,
+		});
+	};
+
+	/** @param seconds remaining time at the end of the round */
+	const assertRoundEnd = (
+		phase: IPhaseTimer['phase'],
+		winner: IPhaseTimerRoundEnd['winner'],
+		reason: IPhaseTimerRoundEnd['reason'],
+		seconds: number | null
+	) => {
+		assert.equal(match.matchMap.phaseTimer?.phase, phase);
+		assert.deepEqual(match.matchMap.phaseTimer.roundEnd, {
+			winner,
+			reason,
+			timeLeft: seconds === null ? null : seconds * 1000,
 		});
 	};
 
@@ -106,12 +122,35 @@ describe('phase timer', () => {
 			assertTimer('ROUND', 300);
 		});
 
-		it('has no time left after its end', async () => {
+		it('stops if a team is dead', async () => {
 			await startLive();
 			await match.log('World triggered "Round_Start"');
 			await match.tick(20_000);
 			await match.endRound('CT', 2, 0);
-			assertTimer('ROUND', 0);
+			assertRoundEnd('ROUND', 'CT', 'ELIMINATION', 95);
+			await match.tick(5000);
+			assertRoundEnd('ROUND', 'CT', 'ELIMINATION', 95);
+			await match.startFreezeTime(2, 0);
+			assertTimer('FREEZE_TIME', FREEZE_TIME);
+		});
+
+		it('has no time left if the bomb was not planted in time', async () => {
+			await startLive();
+			await match.log('World triggered "Round_Start"');
+			await match.tick(114_900);
+			await match.endRound('CT', 2, 0, 'SFUI_Notice_Target_Saved');
+			assertRoundEnd('ROUND', 'CT', 'TIME_RAN_OUT', 0);
+		});
+
+		it('has no winner if it is a draw', async () => {
+			await startLive();
+			await match.log('World triggered "Round_Start"');
+			await match.tick(15_000);
+			await match.log(
+				'World triggered "SFUI_Notice_Round_Draw" (CT "1") (T "0")',
+				'World triggered "Round_End"'
+			);
+			assertRoundEnd('ROUND', null, null, 100);
 		});
 
 		it('has an unknown end if the setting cannot be read', async () => {
@@ -119,6 +158,8 @@ describe('phase timer', () => {
 			match.setResponse('mp_roundtime_defuse', 'Unknown command');
 			await match.log('World triggered "Round_Start"');
 			assertTimer('ROUND', null);
+			await match.endRound('CT', 2, 0);
+			assertRoundEnd('ROUND', 'CT', 'ELIMINATION', null);
 		});
 	});
 
@@ -134,9 +175,31 @@ describe('phase timer', () => {
 			await match.tick(100_000);
 			await plantBomb();
 			assertTimer('BOMB', 40);
-			await match.tick(30_000);
-			await match.endRound('CT', 2, 0);
-			assertTimer('BOMB', 0);
+			await match.tick(22_000);
+			await match.endRound('CT', 2, 0, 'SFUI_Notice_Bomb_Defused');
+			assertRoundEnd('BOMB', 'CT', 'BOMB_DEFUSED', 18);
+			await match.tick(3000);
+			assertRoundEnd('BOMB', 'CT', 'BOMB_DEFUSED', 18);
+			await match.startFreezeTime(2, 0);
+			assertTimer('FREEZE_TIME', FREEZE_TIME);
+		});
+
+		it('has no time left if it explodes', async () => {
+			await startLive();
+			await match.log('World triggered "Round_Start"');
+			await plantBomb();
+			await match.tick(39_900); // CS2 logs it after about 41 seconds
+			await match.endRound('TERRORIST', 1, 1, 'SFUI_Notice_Target_Bombed');
+			assertRoundEnd('BOMB', 'T', 'BOMB_EXPLODED', 0);
+		});
+
+		it('stops if all CTs are dead', async () => {
+			await startLive();
+			await match.log('World triggered "Round_Start"');
+			await plantBomb();
+			await match.tick(10_000);
+			await match.endRound('TERRORIST', 1, 1);
+			assertRoundEnd('BOMB', 'T', 'ELIMINATION', 30);
 		});
 
 		it('is ignored if the round is already over', async () => {
@@ -145,7 +208,7 @@ describe('phase timer', () => {
 			await match.endRound('TERRORIST', 1, 1);
 			await match.tick(3000);
 			await plantBomb();
-			assertTimer('ROUND', -3);
+			assertRoundEnd('ROUND', 'T', 'ELIMINATION', 115);
 		});
 	});
 
