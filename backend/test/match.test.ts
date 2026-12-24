@@ -105,6 +105,51 @@ describe('create match with a managed game server', () => {
 	});
 });
 
+describe('server password and CSTV', () => {
+	it('are known right after the match was created, with the values of the rcon init commands', async () => {
+		mock.timers.enable({ apis: ['setTimeout'] });
+		const server = await FakeRconServer.start('secret');
+		const configVars = new Map([
+			['sv_password', 'old'],
+			['tv_enable', 'true'],
+			['tv_port', '27020'],
+			['tv_password', ''],
+			['tv_delay', '105'],
+			['tv_enable1', 'false'],
+		]);
+		server.respond = (command) => {
+			const [name = '', value] = command.split(' ');
+			if (!configVars.has(name)) {
+				return '';
+			}
+			if (value !== undefined) {
+				configVars.set(name, value);
+			}
+			return `${name} = ${configVars.get(name) ?? ''}`;
+		};
+		const { data } = await MatchService.create({
+			mapPool: ['de_dust2'],
+			teamA: { name: 'Alpha' },
+			teamB: { name: 'Beta' },
+			electionSteps: [{ map: { mode: 'AGREE' }, side: { mode: 'KNIFE' } }],
+			gameServer: { ip: '127.0.0.1', port: server.port, rconPassword: 'secret' },
+			rconCommands: { init: ['sv_password new', 'tv_password cast', 'tv_delay 30'] },
+		});
+		try {
+			// no time has passed, so the periodic job wasn't executed yet
+			assert.equal(data.serverPassword, 'new');
+			assert.equal(data.tvPort, 27020);
+			assert.equal(data.tvPassword, 'cast');
+			assert.equal(data.tvDelay, 30);
+			assert.equal(data.tvPort1, null);
+		} finally {
+			await MatchService.remove(data.id);
+			await server.stop();
+			mock.timers.reset();
+		}
+	});
+});
+
 describe('lastSavedAt', () => {
 	const RCON_PASSWORD = 'secret';
 	let server: FakeRconServer;

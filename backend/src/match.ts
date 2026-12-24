@@ -282,6 +282,8 @@ const connectToGameServer = async (match: Match): Promise<void> => {
 		await setup(match);
 		await init(match);
 		await ensureLogAddressIsRegistered(match);
+		// after the rcon init commands, because they might change the passwords and the CSTV settings
+		await getServerData(match);
 		if (!gameServer.authenticated) {
 			throw new Error('Rcon connection lost during setup');
 		}
