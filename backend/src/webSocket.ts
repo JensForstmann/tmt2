@@ -4,7 +4,6 @@ import * as Auth from './auth';
 import * as MatchService from './matchService';
 import {
 	AuthRequest,
-	Event,
 	GetEventsRequest,
 	GetEventsResponse,
 	GetMatchesRequest,
@@ -14,6 +13,7 @@ import {
 	Message,
 	Payload,
 	getErrorMessage,
+	WebSocketEvent,
 } from '../../common';
 import { getLatestEventsFromDatabase } from './events';
 
@@ -228,14 +228,14 @@ const getEvents = (c: Client, req: Message, payload: GetEventsRequest) => {
 	sendResponse(c, req, res);
 };
 
-export const publish = (msg: Event) => {
+export const publish = (msg: WebSocketEvent) => {
 	CLIENTS.forEach((c, ws) => {
 		if (c.isGlobalAdmin || c.matches.has(msg.matchId)) {
 			ws.send(
 				JSON.stringify({
 					type: 'EVENT',
 					payload: msg,
-				} satisfies Message<Event>)
+				} satisfies Message<WebSocketEvent>)
 			);
 		}
 	});

@@ -77,9 +77,7 @@ describe('match flow', () => {
 		match.rconCommands.filter((command) => commands.includes(command));
 
 	const getEventTypes = () =>
-		match.events
-			.map((event) => event.type)
-			.filter((type) => type !== 'LOG' && type !== 'CHAT' && type !== 'MATCH_UPDATE');
+		match.events.map((event) => event.type).filter((type) => type !== 'LOG' && type !== 'CHAT');
 
 	afterEach(async () => {
 		await match.stop();

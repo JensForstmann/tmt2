@@ -5,7 +5,6 @@ import {
 	ElectionMapStep,
 	ElectionSideStep,
 	Event,
-	EventType,
 	getOtherTeamAB,
 	IGameServer,
 	IMatchMap,
@@ -14,6 +13,7 @@ import {
 	KillAssistEvent,
 	KillEvent,
 	KnifeRoundEndEvent,
+	LiveEvent,
 	KnifeSideChosenEvent,
 	LogEvent,
 	MapEndEvent,
@@ -27,6 +27,7 @@ import {
 	TSideMode,
 	TTeamAB,
 	TTeamString,
+	WebSocketEvent,
 } from '../../common';
 import { db } from './database';
 import * as Match from './match';
@@ -37,17 +38,11 @@ import * as WebSocket from './webSocket';
 const send = (match: Match.Match, data: Event) => {
 	if (match.unsavedEvents) {
 		// nobody knows the match yet, it is still being created
-		if (data.type !== 'MATCH_UPDATE') {
-			match.unsavedEvents.push(data);
-		}
+		match.unsavedEvents.push(data);
 		return;
 	}
 
-	// MATCH_UPDATE events are only needed live (WebSocket), they are never read from the database
-	if (data.type !== 'MATCH_UPDATE') {
-		saveEventToDb(data);
-	}
-
+	saveEventToDb(data);
 	WebSocket.publish(data);
 
 	const url = match.data.webhookUrl;
@@ -67,10 +62,18 @@ const send = (match: Match.Match, data: Event) => {
 	}
 };
 
-const getBaseEvent = <T extends EventType>(
+/** Only for the web interface: no database and no webhook. */
+const sendLive = (match: Match.Match, data: LiveEvent) => {
+	// otherwise nobody knows the match yet, it is still being created
+	if (!match.unsavedEvents) {
+		WebSocket.publish(data);
+	}
+};
+
+const getBaseEvent = <T extends WebSocketEvent['type']>(
 	match: Match.Match,
 	type: T
-): BaseEvent & { type: T } => {
+): Omit<BaseEvent, 'type'> & { type: T } => {
 	return {
 		timestamp: new Date().toISOString(),
 		matchId: match.data.id,
@@ -254,13 +257,6 @@ export const onLog = (match: Match.Match, message: string) => {
 	send(match, data);
 };
 
-/** Kills are only needed live for the kill feed: no database and no webhook. */
-const sendLive = (match: Match.Match, data: KillEvent | KillAssistEvent) => {
-	if (!match.unsavedEvents) {
-		WebSocket.publish(data);
-	}
-};
-
 export const onKill = (match: Match.Match, kill: Omit<KillEvent, keyof BaseEvent>) => {
 	sendLive(match, { ...getBaseEvent(match, 'KILL'), ...kill });
 };
@@ -302,7 +298,7 @@ export const onMatchUpdate = (match: Match.Match, path: (string | number)[], val
 		path: path,
 		value: value,
 	};
-	send(match, data);
+	sendLive(match, data);
 };
 
 export const onMatchStop = (match: Match.Match) => {

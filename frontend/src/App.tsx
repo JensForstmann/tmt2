@@ -4,7 +4,7 @@ import { createStore } from 'solid-js/store';
 import {
 	AuthRequest,
 	ChatEvent,
-	Event,
+	WebSocketEvent,
 	GetEventsRequest,
 	GetEventsResponse,
 	GetMatchesRequest,
@@ -91,7 +91,7 @@ const [connectionState, setConnectionState] = createSignal<'CLOSED' | 'AUTHED' |
 );
 export { connectionState };
 
-const onEvent = (event: Event) => {
+const onEvent = (event: WebSocketEvent) => {
 	syncServerTime(event.timestamp);
 
 	if (event.type === 'MATCH_CREATE') {

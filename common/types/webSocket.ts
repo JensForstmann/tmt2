@@ -1,4 +1,5 @@
 import { Event } from './events';
+import { WebSocketEvent } from './liveEvents';
 import { IMatch } from './match';
 
 export interface Message<T = Payload> {
@@ -20,7 +21,7 @@ export type Payload =
 	| GetEventsResponse
 	| PingRequest
 	| PingResponse
-	| Event;
+	| WebSocketEvent;
 
 export interface AuthRequest {
 	request: 'AUTH';

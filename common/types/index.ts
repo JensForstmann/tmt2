@@ -3,6 +3,7 @@ export * from './debug';
 export * from './election';
 export * from './electionStep';
 export * from './events';
+export * from './liveEvents';
 export * from './gameServer';
 export * from './match';
 export * from './matchMap';

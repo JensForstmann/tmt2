@@ -1,6 +1,6 @@
 import { createSignal, untrack } from 'solid-js';
 import {
-	Event,
+	WebSocketEvent,
 	Message,
 	Payload,
 	PingRequest,
@@ -22,7 +22,7 @@ const RECONNECT_DELAYS_MS = [1_000, 2_000, 5_000];
 const CLOSE_CODE_GOING_AWAY = 1001;
 
 interface Options {
-	onEvent?: (event: Event) => void;
+	onEvent?: (event: WebSocketEvent) => void;
 	/** Called with every PING response. */
 	onPing?: (response: PingResponse) => void;
 	connect?: boolean;
@@ -142,7 +142,7 @@ export const createWebSocket = (options?: Options) => {
 			} else if (msg.type === 'RESPONSE') {
 				onResponse(msg);
 			} else if (msg.type === 'EVENT') {
-				options?.onEvent?.(msg.payload as Event);
+				options?.onEvent?.(msg.payload as WebSocketEvent);
 			} else {
 				console.warn(`WebSocket type ${msg.type} is not implemented`);
 			}

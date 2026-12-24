@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { createServer, Server } from 'node:http';
 import { AddressInfo } from 'node:net';
 import { after, afterEach, before, describe, it } from 'node:test';
-import { Event, KillAssistEvent, KillEvent, Message } from '../../common';
+import { KillAssistEvent, KillEvent, Message, WebSocketEvent } from '../../common';
 import { db } from '../src/database';
 import * as WebSocketServer from '../src/webSocket';
 import { TestMatch } from './testMatch';
@@ -35,7 +35,7 @@ const suicide = (player: string, weapon = 'world') =>
 describe('kill feed', () => {
 	let httpServer: Server;
 	let ws: WebSocket;
-	let received: Event[];
+	let received: WebSocketEvent[];
 	let match: TestMatch;
 
 	before(async () => {
@@ -64,7 +64,7 @@ describe('kill feed', () => {
 		ws.onmessage = (msg) => {
 			const message = JSON.parse(String(msg.data)) as Message;
 			if (message.type === 'EVENT') {
-				received.push(message.payload as Event);
+				received.push(message.payload as WebSocketEvent);
 			}
 		};
 		await request({ request: 'GET_MATCHES', matches: [{ id: match.data.id, secret }] });

@@ -3,6 +3,7 @@ import { IMatch } from './match';
 import { IPlayer } from './player';
 import { ITeam, TTeamSides, TTeamString } from './team';
 
+/** see `LiveEvent` for events which are only sent live */
 export type EventType =
 	| 'CHAT'
 	| 'ELECTION_MAP_STEP'
@@ -18,10 +19,7 @@ export type EventType =
 	| 'MATCH_END'
 	| 'LOG'
 	| 'MATCH_CREATE'
-	| 'MATCH_UPDATE'
-	| 'MATCH_STOP'
-	| 'KILL'
-	| 'KILL_ASSIST';
+	| 'MATCH_STOP';
 
 export interface BaseEvent {
 	/** ISO */
@@ -150,48 +148,11 @@ export interface MatchCreateEvent extends BaseEvent {
 	match: IMatch;
 }
 
-export interface MatchUpdateEvent extends BaseEvent {
-	type: 'MATCH_UPDATE';
-	path: (string | number)[];
-	value: unknown;
-}
-
 export interface MatchStopEvent extends BaseEvent {
 	type: 'MATCH_STOP';
 }
 
-/** Player as they were at the time of the kill. */
-export interface KillFeedPlayer {
-	steamId64: string;
-	name: string;
-	side: TTeamSides | null;
-}
-
-/** Only sent live via WebSocket: not saved and no webhook. */
-export interface KillEvent extends BaseEvent {
-	type: 'KILL';
-	/** `null` if there is no other player, e.g. fall damage, bomb or own grenade */
-	killer: KillFeedPlayer | null;
-	victim: KillFeedPlayer;
-	/** as in the log of the game server, e.g. "ak47", "inferno", "planted_c4" or "world" */
-	weapon: string;
-	headShot: boolean;
-	noScope: boolean;
-	penetrated: boolean;
-	throughSmoke: boolean;
-	attackerInAir: boolean;
-	attackerBlind: boolean;
-}
-
-/** Comes directly after the `KILL` event of the victim. Only sent live via WebSocket: not saved and no webhook. */
-export interface KillAssistEvent extends BaseEvent {
-	type: 'KILL_ASSIST';
-	assister: KillFeedPlayer;
-	victim: KillFeedPlayer;
-	/** The victim was blinded by the assister. These don't count as assist in the player stats. */
-	isFlashAssist: boolean;
-}
-
+/** Saved in the database, available via HTTP and (some of them) sent as webhook. */
 export type Event =
 	| ChatEvent
 	| ElectionEndEvent
@@ -205,7 +166,4 @@ export type Event =
 	| ElectionMapStep
 	| ElectionSideStep
 	| MatchCreateEvent
-	| MatchUpdateEvent
-	| MatchStopEvent
-	| KillEvent
-	| KillAssistEvent;
+	| MatchStopEvent;
