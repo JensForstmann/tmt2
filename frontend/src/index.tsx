@@ -2,6 +2,7 @@
 import { Route, Router } from '@solidjs/router';
 import { render } from 'solid-js/web';
 import { App } from './App';
+import { BASE_PATH } from './utils/basePath';
 import { AboutPage } from './pages/about';
 import { CreatePage } from './pages/create';
 import { GameServerPage } from './pages/gameServer';
@@ -21,7 +22,7 @@ if (!root) {
 
 render(
 	() => (
-		<Router root={App}>
+		<Router root={App} base={BASE_PATH}>
 			<Route path={['/', '/matches']} component={MatchesPage} />
 			<Route path="/matches/create" component={CreatePage} />
 			<Route path="/matches/:id" component={MatchPage} />

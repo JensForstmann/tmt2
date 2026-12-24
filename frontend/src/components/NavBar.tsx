@@ -135,14 +135,14 @@ export const NavBar: Component = () => {
 						<li>
 							<Switch>
 								<Match when={isLoggedIn() === false}>
-									<a href="/login" onClick={closeDropdown}>
+									<A href="/login" onClick={closeDropdown}>
 										<SvgLogin /> {t('Login')}
-									</a>
+									</A>
 								</Match>
 								<Match when={isLoggedIn() === true}>
-									<a href="/logout" onClick={closeDropdown}>
+									<A href="/logout" onClick={closeDropdown}>
 										<SvgLogout /> {t('Logout')}
-									</a>
+									</A>
 								</Match>
 							</Switch>
 						</li>

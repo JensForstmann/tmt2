@@ -1,4 +1,5 @@
 import { getToken, setIsLoggedIn } from './auth';
+import { BASE_PATH } from './basePath';
 import { t } from './locale';
 
 export const API_HOST = import.meta.env.DEV
@@ -27,9 +28,11 @@ export const createFetcher = (token?: () => string | undefined) => {
 		if (response.status === 401) {
 			// must be read first: pages which need a login leave as soon as the user is logged out
 			const { pathname, search, hash } = window.location;
-			const encodedPath = encodeURIComponent(pathname + search + hash);
+			const encodedPath = encodeURIComponent(
+				pathname.slice(BASE_PATH.length) + search + hash
+			);
 			setIsLoggedIn(false);
-			window.location.assign(`/login?path=${encodedPath}`);
+			window.location.assign(`${BASE_PATH}/login?path=${encodedPath}`);
 			return undefined;
 		} else if (
 			response.status >= 400 &&
