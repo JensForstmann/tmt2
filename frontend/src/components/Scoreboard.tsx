@@ -26,25 +26,16 @@ import {
 	SvgDefuser,
 	SvgDisconnect,
 	SvgElimination,
+	SvgStats,
 	SvgTLogo,
 } from '../assets/Cs2Icons';
 import { t } from '../utils/locale';
 import { Equipment } from './Equipment';
 import { getVisiblePhaseTimer, PhaseTimer } from './PhaseTimer';
 import { ScrollX } from './ScrollX';
-import { getItem, setItem } from '../utils/storage';
 
 /** Like "Cycle stats" in game: two sets of columns, DMG is in both. */
 type TStatsView = 'OVERVIEW' | 'MORE';
-
-// shared by all scoreboards and kept between visits
-const [statsView, setStatsView] = createSignal<TStatsView>(
-	getItem('scoreboardStatsView') === 'MORE' ? 'MORE' : 'OVERVIEW'
-);
-const changeStatsView = (view: TStatsView) => {
-	setStatsView(view);
-	setItem('scoreboardStatsView', view);
-};
 
 /** HP, armor, bomb, defuse kit and who is alive are only up to date while the rounds of the map are played. */
 const isRoundRunning = (map: IMatchMap) =>
@@ -132,13 +123,15 @@ export const Scoreboard: Component<{
 			? getVisiblePhaseTimer(props.match)
 			: null;
 
+	// not saved: the overview is always shown first when a match is opened
+	const [statsView, setStatsView] = createSignal<TStatsView>('OVERVIEW');
 	const columns = () => [...COLUMNS[statsView()], DAMAGE_COLUMN];
 	// status, name, equipment and HP (while played), stats
 	const columnCount = () => 2 + (isRoundRunning(props.map) ? 2 : 0) + columns().length;
 
 	return (
 		<div class="@container space-y-2">
-			{/* timer centered, stats view switch on the right; on narrow cards the switch goes below the timer */}
+			{/* timer centered, button for the stats view on the right; on narrow cards the button goes below the timer */}
 			<div class="flex flex-col items-end gap-2 @lg:grid @lg:grid-cols-[1fr_auto_1fr] @lg:items-center">
 				<Show when={phaseTimer()}>
 					{(timer) => (
@@ -147,22 +140,16 @@ export const Scoreboard: Component<{
 						</div>
 					)}
 				</Show>
-				<div class="join @lg:col-start-3 @lg:justify-self-end">
-					<button
-						class="btn btn-xs join-item"
-						classList={{ 'btn-active': statsView() === 'OVERVIEW' }}
-						onClick={() => changeStatsView('OVERVIEW')}
-					>
-						{t('Overview')}
-					</button>
-					<button
-						class="btn btn-xs join-item"
-						classList={{ 'btn-active': statsView() === 'MORE' }}
-						onClick={() => changeStatsView('MORE')}
-					>
-						{t('More stats')}
-					</button>
-				</div>
+				<button
+					class="btn btn-sm btn-square @lg:col-start-3 @lg:justify-self-end"
+					classList={{ 'btn-active': statsView() === 'MORE' }}
+					title={t('Cycle stats')}
+					aria-label={t('Cycle stats')}
+					aria-pressed={statsView() === 'MORE'}
+					onClick={() => setStatsView(statsView() === 'OVERVIEW' ? 'MORE' : 'OVERVIEW')}
+				>
+					<SvgStats class="size-4" />
+				</button>
 			</div>
 			{/* on phones the columns scroll sideways, a fade at the edge shows that there is more */}
 			<ScrollX>
