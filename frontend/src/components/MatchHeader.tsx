@@ -9,6 +9,7 @@ import {
 	getErrorMessage,
 } from '../../../common';
 import { SvgCopyAll } from '../assets/Icons';
+import { BASE_PATH } from '../utils/basePath';
 import { copyToClipboard } from '../utils/copyToClipboard';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
@@ -40,9 +41,9 @@ export const MatchHeader: Component<{
 			setGlobalErrorMessage(getErrorMessage(err))
 		);
 	};
-	const l = window.location;
+	// not the address of the browser: it still belongs to the previous page while this one is created
 	const shareLink = () =>
-		l.protocol + '//' + l.host + l.pathname + '?secret=' + props.match.tmtSecret;
+		`${window.location.origin}${BASE_PATH}/matches/${props.match.id}?secret=${props.match.tmtSecret}`;
 	let modalRef: HTMLDialogElement | undefined;
 	let divRef: HTMLDivElement | undefined;
 
