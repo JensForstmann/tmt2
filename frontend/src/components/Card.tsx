@@ -11,6 +11,8 @@ export const Card: Component<{
 	highlight?: boolean;
 	/** no padding around the body, e.g. for a table which goes from edge to edge */
 	flush?: boolean;
+	/** separate bar at the bottom, e.g. for the input of a chat */
+	footer?: JSX.Element;
 }> = (props) => {
 	return (
 		// min-w-0: never wider than its column, wide content (tables, scoreboard) scrolls inside
@@ -28,6 +30,10 @@ export const Card: Component<{
 				</header>
 			</Show>
 			<div class={(props.flush ? '' : 'p-5 ') + (props.class ?? '')}>{props.children}</div>
+			<Show when={props.footer}>
+				{/* not "border-t": that is also the color of the T side */}
+				<footer class="border-base-content/10 border-t-1 px-5 py-3">{props.footer}</footer>
+			</Show>
 		</section>
 	);
 };
