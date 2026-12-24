@@ -43,8 +43,16 @@ jobs:
         working-directory: frontend
         run: npx tsc --noEmit
 
+      - name: Type check (demo)
+        working-directory: frontend
+        run: npm run check:demo
+
       - name: Lint (eslint)
         run: npm run lint
+
+      - name: Build (demo)
+        working-directory: frontend
+        run: npx vite build -c vite.demo.config.mts
 
       - name: Test (backend)
         working-directory: backend

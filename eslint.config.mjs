@@ -32,6 +32,7 @@ export default defineConfig(
 					'./backend/tsconfig.json',
 					'./backend/test/tsconfig.json',
 					'./frontend/tsconfig.json',
+					'./frontend/demo/tsconfig.json',
 				],
 				tsconfigRootDir: import.meta.dirname,
 			},

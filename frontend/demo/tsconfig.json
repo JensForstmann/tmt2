@@ -1,0 +1,16 @@
+{
+	"extends": "../tsconfig.json",
+	"compilerOptions": {
+		// the demo contains the backend
+		"experimentalDecorators": true,
+		"noUncheckedIndexedAccess": true,
+		"skipLibCheck": true,
+		"types": ["vite/client", "node"],
+		"paths": {
+			// same types as in the backend, which is compiled as CommonJS
+			"ws": ["../../node_modules/@types/ws/index.d.ts"]
+		}
+	},
+	"include": ["."],
+	"exclude": ["dist"]
+}

@@ -7,6 +7,9 @@
 	"scripts": {
 		"dev": "vite --host",
 		"build": "tsc && vite build",
+		"dev:demo": "vite -c vite.demo.config.mts",
+		"check:demo": "tsc -p demo --noEmit --noUncheckedIndexedAccess false",
+		"build:demo": "npm run check:demo && vite build -c vite.demo.config.mts",
 		"serve": "vite preview"
 	},
 	"devDependencies": {
@@ -16,8 +19,10 @@
 		"@solidjs/router": "^0.16.1",
 		"@tailwindcss/typography": "^0.5.19",
 		"@tailwindcss/vite": "^4.3.0",
+		"@types/sql.js": "^1.16.1",
 		"daisyui": "^5.5.20",
 		"solid-js": "^1.9.13",
+		"sql.js": "^1.17.0",
 		"tailwindcss": "^4.3.0",
 		"typescript": "^6.0.3",
 		"vite": "^8.0.13",

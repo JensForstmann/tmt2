@@ -1,0 +1,51 @@
+name: Demo (GitHub Pages)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup NodeJS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: NPM
+        run: npm ci
+
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Build
+        working-directory: frontend
+        env:
+          TMT_DEMO_BASE: ${{ steps.pages.outputs.base_path }}/
+          TMT_COMMIT_SHA: ${{ github.sha }}
+        run: npm run build:demo
+
+      - name: Upload
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/demo/dist
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
