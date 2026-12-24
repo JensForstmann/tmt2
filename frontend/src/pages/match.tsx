@@ -20,6 +20,16 @@ import { getMySecret, rememberMatch } from '../utils/myMatches';
 
 export const MatchPage: Component = () => {
 	const params = useParams();
+	// going directly to another match starts with a new page, otherwise e.g. the RCON output of the old one stays
+	return (
+		<Show when={params.id} keyed>
+			<MatchPageContent />
+		</Show>
+	);
+};
+
+const MatchPageContent: Component = () => {
+	const params = useParams();
 	const [searchParams, setSearchParams] = useSearchParams();
 	const secret = () =>
 		typeof searchParams.secret === 'string' ? searchParams.secret : undefined;
