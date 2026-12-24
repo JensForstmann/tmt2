@@ -89,6 +89,8 @@ export interface SimServer {
 	ip: string;
 	port: number;
 	password: string;
+	/** Config vars which are different from the defaults after every start, like in a server.cfg. */
+	config: Record<string, string>;
 	cvars: Record<string, string>;
 	aliases: Record<string, string>;
 	logAddresses: string[];

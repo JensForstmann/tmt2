@@ -29,8 +29,13 @@ const getKey = (ip: string, port: number) => `${ip}:${port}`;
 export const getServers = () => [...servers.values()];
 export const getServer = (ip: string, port: number) => servers.get(getKey(ip, port));
 
-export const addServer = (ip: string, port: number, password: string) => {
-	const server = createServer(ip, port, password);
+export const addServer = (
+	ip: string,
+	port: number,
+	password: string,
+	config: Record<string, string> = {}
+) => {
+	const server = createServer(ip, port, password, config);
 	servers.set(getKey(ip, port), server);
 	return server;
 };

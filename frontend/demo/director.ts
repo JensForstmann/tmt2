@@ -5,12 +5,12 @@ import * as MatchService from '../../backend/src/matchService';
 import * as Presets from '../../backend/src/presets';
 import { console, fastForward, getNow, getRealNow, setOffset, setTimeout } from './clock';
 import { callAdmin, getMatch } from './sim/ai';
-import { shuffle } from './sim/random';
+import { chance, integer, pick, shuffle } from './sim/random';
 import { createTeamDto, TEAM_NAMES } from './sim/rosters';
 import * as World from './sim/world';
 
 const RCON_PASSWORD = 'demo-rcon';
-/** Addresses which are reserved for documentation (RFC 5737), so they never belong to anybody. */
+/** Private addresses (RFC 1918), so they never belong to a server on the internet. */
 const SERVERS = [11, 12, 13, 14, 15, 16].map((n) => ({ ip: `172.16.0.${n}`, port: 27015 }));
 
 const PASSTHROUGH = 'demo-tournament';
@@ -99,10 +99,45 @@ export const startDirector = async () => {
 	}
 };
 
+const createPassword = (prefix: string) => `${prefix}-${integer(1000, 9999)}`;
+
+/**
+ * Passwords and CSTV settings of the game servers (one item per server). They are different in every
+ * world, but all variants always exist: with and without password, and none, one or two CSTV servers.
+ */
+const createServerSettings = (): Record<string, string>[] => {
+	const openServers = integer(1, 2);
+	const passwords = shuffle(
+		SERVERS.map((_, i) => (i < openServers ? '' : createPassword('lan')))
+	);
+	const tvVariants = shuffle([
+		{ tv: true, tv1: false },
+		{ tv: true, tv1: false },
+		{ tv: true, tv1: true },
+		{ tv: true, tv1: true },
+		{ tv: false, tv1: true },
+		{ tv: false, tv1: false },
+	]);
+	return SERVERS.map((_, i) => {
+		const { tv, tv1 } = tvVariants[i % tvVariants.length] ?? { tv: true, tv1: false };
+		return {
+			sv_password: passwords[i] ?? '',
+			tv_enable: String(tv),
+			tv_password: chance(0.5) ? createPassword('tv') : '',
+			tv_delay: pick(['30', '60', '90', '105', '120']),
+			tv_enable1: String(tv1),
+			tv_password1: chance(0.5) ? createPassword('cast') : '',
+			// usually for casters and observers, who need less delay
+			tv_delay1: pick(['0', '5', '10', '15']),
+		};
+	});
+};
+
 /** Creates a new world. What happened before the visitor came is played in fast-forward. */
 export const createWorld = async () => {
-	SERVERS.forEach(({ ip, port }) => {
-		World.addServer(ip, port, RCON_PASSWORD);
+	const settings = createServerSettings();
+	SERVERS.forEach(({ ip, port }, i) => {
+		World.addServer(ip, port, RCON_PASSWORD, settings[i]);
 		ManagedGameServers.add({
 			ip,
 			port,

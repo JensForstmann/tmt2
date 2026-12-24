@@ -85,11 +85,17 @@ const KNOWN_CVAR_PREFIX = /^(mp|sv|tv|bot|cash|ammo|cl|host|net|r|weapon|ff|spec
 
 const HIT_GROUPS = ['chest', 'chest', 'stomach', 'left arm', 'right arm', 'left leg', 'right leg'];
 
-export const createServer = (ip: string, port: number, password: string): SimServer => ({
+export const createServer = (
+	ip: string,
+	port: number,
+	password: string,
+	config: Record<string, string>
+): SimServer => ({
 	ip,
 	port,
 	password,
-	cvars: { ...DEFAULT_CVARS },
+	config,
+	cvars: { ...DEFAULT_CVARS, ...config },
 	aliases: {},
 	logAddresses: [],
 	phase: 'WARMUP',
@@ -1149,7 +1155,7 @@ const getStatus = (server: SimServer) =>
 
 const shutDown = (server: SimServer) => {
 	[...server.players].forEach((p) => leaveServer(server, p, 'NETWORK_DISCONNECT_SHUTDOWN'));
-	server.cvars = { ...DEFAULT_CVARS };
+	server.cvars = { ...DEFAULT_CVARS, ...server.config };
 	server.aliases = {};
 	server.logAddresses = [];
 	server.tasks = [];
