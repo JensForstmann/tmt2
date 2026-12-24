@@ -18,6 +18,7 @@ import { ConnectionBanner } from './components/ConnectionBanner';
 import { ErrorComponent } from './components/ErrorComponent';
 import { NavBar } from './components/NavBar';
 import { getToken, isLoggedIn } from './utils/auth';
+import { onKillFeedEvent } from './utils/killFeed';
 import { forgetMatchesNotFound, isMyMatch, myMatches } from './utils/myMatches';
 import { syncServerTime } from './utils/serverTime';
 import { updateDarkClasses } from './utils/theme';
@@ -95,6 +96,11 @@ const onEvent = (event: Event) => {
 
 	if (event.type === 'MATCH_CREATE') {
 		setGlobalStore('matches', (existing) => [...(existing ?? []), { data: event.match }]);
+		return;
+	}
+
+	if (event.type === 'KILL' || event.type === 'KILL_ASSIST') {
+		onKillFeedEvent(event);
 		return;
 	}
 

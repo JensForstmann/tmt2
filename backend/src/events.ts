@@ -11,6 +11,8 @@ import {
 	IMatchMap,
 	IPlayer,
 	ITeam,
+	KillAssistEvent,
+	KillEvent,
 	KnifeRoundEndEvent,
 	KnifeSideChosenEvent,
 	LogEvent,
@@ -250,6 +252,24 @@ export const onLog = (match: Match.Match, message: string) => {
 		message: message,
 	};
 	send(match, data);
+};
+
+/** Kills are only needed live for the kill feed: no database and no webhook. */
+const sendLive = (match: Match.Match, data: KillEvent | KillAssistEvent) => {
+	if (!match.unsavedEvents) {
+		WebSocket.publish(data);
+	}
+};
+
+export const onKill = (match: Match.Match, kill: Omit<KillEvent, keyof BaseEvent>) => {
+	sendLive(match, { ...getBaseEvent(match, 'KILL'), ...kill });
+};
+
+export const onKillAssist = (
+	match: Match.Match,
+	assist: Omit<KillAssistEvent, keyof BaseEvent>
+) => {
+	sendLive(match, { ...getBaseEvent(match, 'KILL_ASSIST'), ...assist });
 };
 
 export const onMatchCreate = (match: Match.Match) => {

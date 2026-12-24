@@ -16,6 +16,7 @@ import { mapStateLabel } from '../utils/stateLabels';
 import { mustConfirm } from '../utils/mustConfirm';
 import { Card } from './Card';
 import { CardMenu } from './CardMenu';
+import { KillFeed } from './KillFeed';
 import { Modal } from './Modal';
 import { RoundBackups } from './RoundBackups';
 import { hasScoreboard, Scoreboard } from './Scoreboard';
@@ -91,58 +92,66 @@ export const MatchMapCard: Component<{
 			class="text-center"
 			highlight={isPlayedNow()}
 			menu={
-				<CardMenu
-					show={props.match.isLive}
-					entries={[
-						[t('Edit Map'), goToEditPage],
-						isCurrentMap() && canLoadMap() && [t('load round backup'), openRoundBackup],
-						isCurrentMap() &&
-							canLoadMap() && [
-								t('restart this map'),
-								mustConfirm(restartThisMap, () => ({
-									title: t('Restart this map?'),
-									subject: props.map.name,
-									description: (
-										<>
-											<p>
-												{t(
-													'The map is loaded again on the game server and starts with the warmup. Its score is reset to 0:0.'
-												)}
-											</p>
-											<p>
-												{t(
-													'Everything played on this map so far is lost. This cannot be undone.'
-												)}
-											</p>
-										</>
-									),
-									confirmLabel: t('Restart Map'),
-								})),
-							],
-						!isCurrentMap() &&
-							canLoadMap() && [
-								t('switch to this map'),
-								mustConfirm(loadThisMap, () => ({
-									title: t('Switch to this map?'),
-									subject: props.map.name,
-									description: (
-										<>
-											<p>
-												{t(
-													'The game server changes to this map right away. The game currently running on the server is interrupted.'
-												)}
-											</p>
-											<p>
-												{t('The score of the current map stays as it is.')}
-											</p>
-										</>
-									),
-									confirmLabel: t('Switch Map'),
-								})),
-							],
-						[t('switch team internals'), switchTeamInternals],
-					]}
-				/>
+				<>
+					<Show when={isPlayedNow()}>
+						<KillFeed matchId={props.match.id} />
+					</Show>
+					<CardMenu
+						show={props.match.isLive}
+						entries={[
+							[t('Edit Map'), goToEditPage],
+							isCurrentMap() &&
+								canLoadMap() && [t('load round backup'), openRoundBackup],
+							isCurrentMap() &&
+								canLoadMap() && [
+									t('restart this map'),
+									mustConfirm(restartThisMap, () => ({
+										title: t('Restart this map?'),
+										subject: props.map.name,
+										description: (
+											<>
+												<p>
+													{t(
+														'The map is loaded again on the game server and starts with the warmup. Its score is reset to 0:0.'
+													)}
+												</p>
+												<p>
+													{t(
+														'Everything played on this map so far is lost. This cannot be undone.'
+													)}
+												</p>
+											</>
+										),
+										confirmLabel: t('Restart Map'),
+									})),
+								],
+							!isCurrentMap() &&
+								canLoadMap() && [
+									t('switch to this map'),
+									mustConfirm(loadThisMap, () => ({
+										title: t('Switch to this map?'),
+										subject: props.map.name,
+										description: (
+											<>
+												<p>
+													{t(
+														'The game server changes to this map right away. The game currently running on the server is interrupted.'
+													)}
+												</p>
+												<p>
+													{t(
+														'The score of the current map stays as it is.'
+													)}
+												</p>
+											</>
+										),
+										confirmLabel: t('Switch Map'),
+									})),
+								],
+							[t('switch team internals'), switchTeamInternals],
+						]}
+					/>
+				</>
 			}
 		>
 			{/* narrow card (phones): one row per team, so long names get the full width instead of

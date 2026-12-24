@@ -7,6 +7,10 @@ export const getSteamID64 = (steamId: string) => {
 	return new SteamID(steamId).getSteamID64();
 };
 
+/** @param steamId as in the logs of the game server, "BOT" for bots */
+export const toSteamId64 = (name: string, steamId: string) =>
+	steamId === 'BOT' ? `BOT_${name}` : getSteamID64(steamId);
+
 export const getForcedTeam = (match: Match.Match, steamId64: string): TTeamAB | null => {
 	const isTeamA = match.data.teamA.playerSteamIds64.includes(steamId64);
 	const isTeamB = match.data.teamB.playerSteamIds64.includes(steamId64);

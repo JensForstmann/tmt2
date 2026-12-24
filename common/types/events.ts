@@ -19,7 +19,9 @@ export type EventType =
 	| 'LOG'
 	| 'MATCH_CREATE'
 	| 'MATCH_UPDATE'
-	| 'MATCH_STOP';
+	| 'MATCH_STOP'
+	| 'KILL'
+	| 'KILL_ASSIST';
 
 export interface BaseEvent {
 	/** ISO */
@@ -158,6 +160,38 @@ export interface MatchStopEvent extends BaseEvent {
 	type: 'MATCH_STOP';
 }
 
+/** Player as they were at the time of the kill. */
+export interface KillFeedPlayer {
+	steamId64: string;
+	name: string;
+	side: TTeamSides | null;
+}
+
+/** Only sent live via WebSocket: not saved and no webhook. */
+export interface KillEvent extends BaseEvent {
+	type: 'KILL';
+	/** `null` if there is no other player, e.g. fall damage, bomb or own grenade */
+	killer: KillFeedPlayer | null;
+	victim: KillFeedPlayer;
+	/** as in the log of the game server, e.g. "ak47", "inferno", "planted_c4" or "world" */
+	weapon: string;
+	headShot: boolean;
+	noScope: boolean;
+	penetrated: boolean;
+	throughSmoke: boolean;
+	attackerInAir: boolean;
+	attackerBlind: boolean;
+}
+
+/** Comes directly after the `KILL` event of the victim. Only sent live via WebSocket: not saved and no webhook. */
+export interface KillAssistEvent extends BaseEvent {
+	type: 'KILL_ASSIST';
+	assister: KillFeedPlayer;
+	victim: KillFeedPlayer;
+	/** The victim was blinded by the assister. These don't count as assist in the player stats. */
+	isFlashAssist: boolean;
+}
+
 export type Event =
 	| ChatEvent
 	| ElectionEndEvent
@@ -172,4 +206,6 @@ export type Event =
 	| ElectionSideStep
 	| MatchCreateEvent
 	| MatchUpdateEvent
-	| MatchStopEvent;
+	| MatchStopEvent
+	| KillEvent
+	| KillAssistEvent;

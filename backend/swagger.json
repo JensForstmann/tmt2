@@ -1396,7 +1396,9 @@
 					"LOG",
 					"MATCH_CREATE",
 					"MATCH_UPDATE",
-					"MATCH_STOP"
+					"MATCH_STOP",
+					"KILL",
+					"KILL_ASSIST"
 				]
 			},
 			"ChatEvent": {
@@ -2143,6 +2145,150 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"KillFeedPlayer": {
+				"description": "Player as they were at the time of the kill.",
+				"properties": {
+					"steamId64": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"side": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TTeamSides"
+							}
+						],
+						"nullable": true
+					}
+				},
+				"required": [
+					"steamId64",
+					"name",
+					"side"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"KillEvent": {
+				"description": "Only sent live via WebSocket: not saved and no webhook.",
+				"properties": {
+					"timestamp": {
+						"type": "string",
+						"description": "ISO"
+					},
+					"matchId": {
+						"type": "string"
+					},
+					"matchPassthrough": {
+						"type": "string",
+						"nullable": true
+					},
+					"type": {
+						"type": "string",
+						"enum": [
+							"KILL"
+						],
+						"nullable": false
+					},
+					"killer": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/KillFeedPlayer"
+							}
+						],
+						"nullable": true,
+						"description": "`null` if there is no other player, e.g. fall damage, bomb or own grenade"
+					},
+					"victim": {
+						"$ref": "#/components/schemas/KillFeedPlayer"
+					},
+					"weapon": {
+						"type": "string",
+						"description": "as in the log of the game server, e.g. \"ak47\", \"inferno\", \"planted_c4\" or \"world\""
+					},
+					"headShot": {
+						"type": "boolean"
+					},
+					"noScope": {
+						"type": "boolean"
+					},
+					"penetrated": {
+						"type": "boolean"
+					},
+					"throughSmoke": {
+						"type": "boolean"
+					},
+					"attackerInAir": {
+						"type": "boolean"
+					},
+					"attackerBlind": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"timestamp",
+					"matchId",
+					"matchPassthrough",
+					"type",
+					"killer",
+					"victim",
+					"weapon",
+					"headShot",
+					"noScope",
+					"penetrated",
+					"throughSmoke",
+					"attackerInAir",
+					"attackerBlind"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"KillAssistEvent": {
+				"description": "Comes directly after the `KILL` event of the victim. Only sent live via WebSocket: not saved and no webhook.",
+				"properties": {
+					"timestamp": {
+						"type": "string",
+						"description": "ISO"
+					},
+					"matchId": {
+						"type": "string"
+					},
+					"matchPassthrough": {
+						"type": "string",
+						"nullable": true
+					},
+					"type": {
+						"type": "string",
+						"enum": [
+							"KILL_ASSIST"
+						],
+						"nullable": false
+					},
+					"assister": {
+						"$ref": "#/components/schemas/KillFeedPlayer"
+					},
+					"victim": {
+						"$ref": "#/components/schemas/KillFeedPlayer"
+					},
+					"isFlashAssist": {
+						"type": "boolean",
+						"description": "The victim was blinded by the assister. These don't count as assist in the player stats."
+					}
+				},
+				"required": [
+					"timestamp",
+					"matchId",
+					"matchPassthrough",
+					"type",
+					"assister",
+					"victim",
+					"isFlashAssist"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"Event": {
 				"anyOf": [
 					{
@@ -2186,6 +2332,12 @@
 					},
 					{
 						"$ref": "#/components/schemas/MatchStopEvent"
+					},
+					{
+						"$ref": "#/components/schemas/KillEvent"
+					},
+					{
+						"$ref": "#/components/schemas/KillAssistEvent"
 					}
 				]
 			},

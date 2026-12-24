@@ -84,6 +84,21 @@
 	--color-ct: #b6d4ee;
 	--color-t: #ead28b;
 	--color-spec: #aaaaaa;
+
+	/* same duration as in utils/killFeed.ts */
+	--animate-kill-feed: kill-feed 7s linear both;
+	@keyframes kill-feed {
+		0% {
+			opacity: 0;
+		}
+		3%,
+		90% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+		}
+	}
 }
 
 /* text links: the light teal of the logo is too pale for text on white */

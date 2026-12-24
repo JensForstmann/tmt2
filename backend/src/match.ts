@@ -35,6 +35,7 @@ import * as GameServer from './gameServer';
 import { getDefined } from './getDefined';
 import { HttpError } from './httpError';
 import { checkAndNormalizeLogAddress } from './logAddress';
+import * as KillFeed from './killFeed';
 import * as ManagedGameServers from './managedGameServers';
 import * as MatchMap from './matchMap';
 import * as MatchService from './matchService';
@@ -953,6 +954,7 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 		).exec(line);
 		if (matchReloadedMatch) {
 			match.roundBackupLoaded = true;
+			KillFeed.onRoundBackupLoaded(match);
 			return;
 		}
 
@@ -1075,7 +1077,7 @@ export const getOrCreatePlayer = (
 	teamString: TTeamString
 ): IPlayer => {
 	const isBot = steamId === 'BOT';
-	const steamId64 = isBot ? 'BOT_' + name : Player.getSteamID64(steamId);
+	const steamId64 = Player.toSteamId64(name, steamId);
 	let player = match.data.players.find((p) => p.steamId64 === steamId64);
 	if (player) {
 		if (player.name !== name) {
@@ -1184,6 +1186,14 @@ const onPlayerLogLine = async (
 		return;
 	}
 
+	KillFeed.onPlayerLogLine(
+		match,
+		name,
+		steamId,
+		teamString,
+		player.online === true,
+		remainingLine
+	);
 	await PlayerEvent.onPlayerLogLine(match, player, remainingLine, receivedAt);
 };
 

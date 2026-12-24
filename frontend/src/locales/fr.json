@@ -344,5 +344,15 @@
 	"Smoke Grenade": "Fumigène",
 	"Molotov": "Cocktail Molotov",
 	"Incendiary Grenade": "Grenade incendiaire",
-	"Decoy Grenade": "Leurre"
+	"Decoy Grenade": "Leurre",
+	"Kill Feed": "Fil des éliminations",
+	"Attacker blind": "Attaquant aveuglé",
+	"Flash assist": "Assistance flash",
+	"In the air": "En l'air",
+	"Suicide": "Suicide",
+	"No scope": "Sans lunette",
+	"Through smoke": "À travers la fumée",
+	"Wallbang": "À travers un mur",
+	"Headshot": "Tir à la tête",
+	"Fire": "Feu"
 }

@@ -24,7 +24,7 @@ export const Card: Component<{
 			}}
 		>
 			<Show when={props.title ?? props.menu}>
-				<header class="border-base-content/10 flex min-h-12 items-center gap-2 border-b px-5 py-2">
+				<header class="border-base-content/10 relative flex min-h-12 items-center gap-2 border-b px-5 py-2">
 					<h2 class="grow font-semibold">{props.title}</h2>
 					{props.menu}
 				</header>

@@ -9,7 +9,9 @@ const ICON_URLS = import.meta.glob<string>('../assets/cs2-equipment/*.svg', {
 	import: 'default',
 	eager: true,
 });
-const iconUrl = (name: string) => ICON_URLS[`../assets/cs2-equipment/${name}.svg`];
+/** undefined for unknown names, e.g. new weapons */
+export const equipmentIconUrl = (name: string) =>
+	(ICON_URLS as Partial<typeof ICON_URLS>)[`../assets/cs2-equipment/${name}.svg`];
 
 /** names as in the game logs (without "weapon_"), with the names shown in game */
 const PRIMARY_WEAPONS: Record<string, string> = {
@@ -63,6 +65,19 @@ const GRENADE_ORDER = Object.keys(GRENADES);
 /** undefined for unknown names, e.g. new weapons */
 const WEAPON_TITLES: Partial<Record<string, string>> = { ...PRIMARY_WEAPONS, ...PISTOLS };
 
+/** What only appears in the kill feed; translated at render time */
+const OTHER_TITLES: Partial<Record<string, string>> = {
+	knife: 'Knife',
+	knife_t: 'Knife',
+	inferno: 'Fire',
+	planted_c4: 'Bomb',
+	taser: 'Zeus x27',
+};
+
+export const getWeaponTitle = (name: string) =>
+	WEAPON_TITLES[name] ??
+	t((GRENADES as Partial<typeof GRENADES>)[name] ?? OTHER_TITLES[name] ?? name);
+
 /** "left buyzone with" logs "WEAPON_AK47", "picked up" just "AK47" */
 const toName = (item: string) => item.toLowerCase().replace(/^weapon_/, '');
 
@@ -73,7 +88,9 @@ const EquipmentIcon: Component<{ name: string; title: string; class: string }> =
 		title={props.title}
 		// the icon as mask: it takes the text color, like the other icons
 		class={`inline-block shrink-0 bg-current ${props.class}`}
-		style={{ mask: `url("${iconUrl(props.name)}") left center / contain no-repeat` }}
+		style={{
+			mask: `url("${equipmentIconUrl(props.name) ?? ''}") left center / contain no-repeat`,
+		}}
 	/>
 );
 

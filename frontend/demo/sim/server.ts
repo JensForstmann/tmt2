@@ -738,7 +738,14 @@ const attack = (
 	}
 
 	const isHeadshot = hitGroup === 'head';
-	const flags = [isHeadshot && 'headshot', chance(0.05) && 'penetrated'].filter(Boolean);
+	const flags = [
+		isHeadshot && 'headshot',
+		weapon === 'awp' && chance(0.08) && 'noscope',
+		!weapon.startsWith('knife') && chance(0.05) && 'penetrated',
+		!weapon.startsWith('knife') && chance(0.06) && 'throughsmoke',
+		chance(0.02) && 'attackerblind',
+		chance(0.02) && 'attackerinair',
+	].filter(Boolean);
 	log(
 		server,
 		`${ref(attacker)} ${position()} killed ${ref(victim)} ${position()} with "${weapon}"${flags.length > 0 ? ` (${flags.join(' ')})` : ''}`
@@ -754,6 +761,13 @@ const attack = (
 	);
 	if (assistant) {
 		log(server, `${ref(assistant)} assisted killing ${ref(victim)}`);
+	} else if (chance(0.08)) {
+		const flasher = pickOrUndefined(
+			getAlive(server, attacker.side).filter((p) => p !== attacker)
+		);
+		if (flasher) {
+			log(server, `${ref(flasher)} flash-assisted killing ${ref(victim)}`);
+		}
 	}
 	attacker.kills++;
 	attacker.roundKills++;
