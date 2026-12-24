@@ -99,12 +99,13 @@ const RconCard: Component<{
 	return (
 		<Card title={t('RCON')} class="text-center">
 			<ScrollArea
-				scroll
+				items={output()}
+				label={t('RCON')}
 				emptyText={t(
 					'The responses to your commands appear here. Use ↑ and ↓ to go through earlier commands.'
 				)}
 			>
-				{output()}
+				{(line) => line}
 			</ScrollArea>
 			<div class="h-4" />
 			<div class="flex">

@@ -36,8 +36,12 @@ export const Chat: Component<{
 
 	return (
 		<Card title={t('Chat')} class="text-center">
-			<ScrollArea scroll emptyText={t('No chat messages yet.')}>
-				{props.messages.map(formatChatEvent)}
+			<ScrollArea
+				items={props.messages}
+				label={t('Chat')}
+				emptyText={t('No chat messages yet.')}
+			>
+				{formatChatEvent}
 			</ScrollArea>
 			<div class="h-4" />
 			<Show

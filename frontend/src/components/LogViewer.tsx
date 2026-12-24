@@ -9,7 +9,9 @@ export const LogViewer: Component<{
 }> = (props) => {
 	return (
 		<Card title={t('Logs')} class="text-center">
-			<ScrollArea scroll>{props.logs.map(formatLogEvent)}</ScrollArea>
+			<ScrollArea items={props.logs} label={t('Logs')}>
+				{formatLogEvent}
+			</ScrollArea>
 		</Card>
 	);
 };
