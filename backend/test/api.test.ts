@@ -254,25 +254,29 @@ describe('HTTP API', () => {
 				ws.onerror = reject;
 			});
 			try {
-				const response = new Promise<Message<PingResponse>>((resolve) => {
-					ws.onmessage = (msg) => {
-						resolve(JSON.parse(String(msg.data)) as Message<PingResponse>);
-					};
-				});
-				const before = Date.now();
-				ws.send(
-					JSON.stringify({
-						type: 'REQUEST',
-						msgId: 7,
-						payload: { request: 'PING' },
-					} satisfies Message<PingRequest>)
-				);
-				const msg = await response;
-				assert.equal(msg.type, 'RESPONSE');
-				assert.equal(msg.msgId, 7);
-				assert.equal(msg.error, undefined);
-				const timestamp = Date.parse(getDefined(msg.payload).timestamp);
-				assert.ok(timestamp >= before - 1000 && timestamp <= Date.now() + 1000);
+				const ping = async (msgId: number) => {
+					const response = new Promise<Message<PingResponse>>((resolve) => {
+						ws.onmessage = (msg) => {
+							resolve(JSON.parse(String(msg.data)) as Message<PingResponse>);
+						};
+					});
+					ws.send(
+						JSON.stringify({
+							type: 'REQUEST',
+							msgId,
+							payload: { request: 'PING' },
+						} satisfies Message<PingRequest>)
+					);
+					const msg = await response;
+					assert.equal(msg.type, 'RESPONSE');
+					assert.equal(msg.msgId, msgId);
+					assert.equal(msg.error, undefined);
+					return Date.parse(getDefined(msg.payload).timestamp);
+				};
+				// the time of the server is mocked, so it can't be compared with the real time
+				const timestamp = await ping(7);
+				await backend.tick(2000);
+				assert.equal(await ping(8), timestamp + 2000);
 			} finally {
 				ws.close();
 			}
