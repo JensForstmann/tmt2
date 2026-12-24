@@ -7,11 +7,21 @@ import { onEnter } from '../utils/onEnter';
 import { Card } from './Card';
 import { ErrorComponent } from './ErrorComponent';
 import { TextInput } from './Inputs';
-import { ScrollArea } from './ScrollArea';
+import { ScrollArea, ScrollAreaRef } from './ScrollArea';
 import { getItem, setItem } from '../utils/storage';
 
-const formatRconResponse = (response: string): string[] => {
-	return response.trim().split('\n');
+interface OutputLine {
+	type: 'COMMAND' | 'RESPONSE' | 'ERROR';
+	text: string;
+}
+
+/** Spaces at the start of the first line are kept, because they can be part of a table. */
+const formatRconResponse = (response: string | null): OutputLine[] => {
+	if (response === null) {
+		return [{ type: 'ERROR', text: 'error' }];
+	}
+	const text = response.replace(/^[\r\n]+/, '').trimEnd();
+	return text === '' ? [] : text.split('\n').map((line) => ({ type: 'RESPONSE', text: line }));
 };
 
 const commandHistory = () => {
@@ -81,66 +91,91 @@ const RconCard: Component<{
 			if (response) {
 				hist.add(cmd);
 				setCommand('');
-				const newLines = response.reduce((pv: string[], cv) => {
-					return [...pv, ...(cv === null ? ['error'] : formatRconResponse(cv))];
-				}, []);
-				setOutput([...output(), cmd, ...newLines]);
-			} else {
-				setOutput([...output(), cmd, 'error']);
 			}
+			setOutput([
+				...output(),
+				{ type: 'COMMAND', text: cmd },
+				...(response ?? [null]).flatMap(formatRconResponse),
+			]);
+			scrollArea?.scrollToBottom();
 		} catch (err) {
 			setErrorMessage(getErrorMessage(err));
 		}
 	};
-	const [output, setOutput] = createSignal<string[]>([]);
+	let scrollArea: ScrollAreaRef | undefined;
+	const [output, setOutput] = createSignal<OutputLine[]>([]);
 	const [command, setCommand] = createSignal('');
 	const [errorMessage, setErrorMessage] = createSignal('');
 
 	return (
-		<Card title={t('RCON')} class="text-center">
+		<Card
+			title={t('RCON')}
+			flush
+			footer={
+				<>
+					<div class="flex gap-2">
+						<TextInput
+							containerClass="grow"
+							class="font-mono"
+							type="text"
+							value={command()}
+							onInput={(e) => setCommand(e.currentTarget.value)}
+							onKeyDown={onEnter(
+								() => {
+									void execRcon();
+								},
+								(e) => {
+									if (e.key === 'ArrowUp') {
+										e.preventDefault();
+										setCommand(hist.prev());
+									} else if (e.key === 'ArrowDown') {
+										e.preventDefault();
+										setCommand(hist.next());
+									}
+								}
+							)}
+							placeholder={t('Execute RCON command...')}
+						/>
+						<button
+							class="btn"
+							onClick={() => {
+								void execRcon();
+							}}
+						>
+							<SvgSend />
+							{t('Send')}
+						</button>
+					</div>
+					<ErrorComponent errorMessage={errorMessage()} />
+				</>
+			}
+		>
+			{/* like a terminal: tables only line up if spaces are kept and long lines don't wrap */}
 			<ScrollArea
 				items={output()}
 				label={t('RCON')}
 				emptyText={t(
 					'The responses to your commands appear here. Use ↑ and ↓ to go through earlier commands.'
 				)}
+				class={
+					output().length > 0
+						? 'w-max min-w-full px-5 py-4 font-mono text-sm whitespace-pre'
+						: 'px-5'
+				}
+				ref={(area) => (scrollArea = area)}
 			>
-				{(line) => line}
+				{(line, index) => (
+					<div
+						classList={{
+							'font-bold': line.type === 'COMMAND',
+							'pt-3': line.type === 'COMMAND' && index() > 0,
+							'text-error': line.type === 'ERROR',
+						}}
+					>
+						{line.type === 'COMMAND' ? `> ${line.text}` : line.text}
+					</div>
+				)}
 			</ScrollArea>
-			<div class="h-4" />
-			<div class="flex">
-				<TextInput
-					containerClass="grow"
-					type="text"
-					value={command()}
-					onInput={(e) => setCommand(e.currentTarget.value)}
-					onKeyDown={onEnter(
-						() => {
-							void execRcon();
-						},
-						(e) => {
-							if (e.key === 'ArrowUp') {
-								e.preventDefault();
-								setCommand(hist.prev());
-							} else if (e.key === 'ArrowDown') {
-								e.preventDefault();
-								setCommand(hist.next());
-							}
-						}
-					)}
-					placeholder={t('Execute RCON command...')}
-				/>
-				<button
-					class="ml-2 btn"
-					onClick={() => {
-						void execRcon();
-					}}
-				>
-					<SvgSend />
-					{t('Send')}
-				</button>
-			</div>
-			<ErrorComponent errorMessage={errorMessage()} />
 		</Card>
 	);
 };
