@@ -774,6 +774,30 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 			return;
 		}
 
+		// "fields" : "             accountid,   team,  money,  kills, deaths,assists,    dmg, ...
+		// "player_0" : "            17041626,      3,   7700,      9,      2,      0, 990.00, ...
+		// part of the round stats (JSON) at every start of the freeze time
+		// (There is no "money change" if a player gets the start money, e.g. after a restart.)
+		const roundStatsPlayerPattern = /"player_\d+" : " *(\d+), *\d+, *(\d+),/;
+		const roundStatsPlayerMatch = new RegExp(
+			dateTimePattern.source + roundStatsPlayerPattern.source
+		).exec(line);
+		if (roundStatsPlayerMatch) {
+			const accountId = getDefined(roundStatsPlayerMatch[1]);
+			if (accountId !== '0') {
+				// 0: bot
+				const steamId64 = Player.getSteamID64(`[U:1:${accountId}]`);
+				const playerStats = getCurrentMatchMap(match)?.playerStats.find(
+					(ps) => ps.steamId64 === steamId64
+				);
+				if (playerStats) {
+					playerStats.money = parseInt(getDefined(roundStatsPlayerMatch[2]));
+					MatchService.scheduleSave(match);
+				}
+			}
+			return;
+		}
+
 		// Game Over: competitive  de_overpass score 13:0 after 3 min
 		// Game Over: scrimcomp2v2  de_overpass score 9:0 after 3 min
 		// Game Over: competitive mg_active fy_pool_day score 0:13 after 4 min

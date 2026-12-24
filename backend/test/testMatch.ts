@@ -216,14 +216,24 @@ export class TestMatch {
 		);
 	}
 
-	/** Sends what the game server logs when a round backup is loaded. The match is paused then. */
-	async loadRoundBackup(ctScore: number, tScore: number) {
+	/**
+	 * Sends what the game server logs when a round backup is loaded. The match is paused then.
+	 * @param playerLines what is logged for the players before the backup is loaded
+	 * @param freezeTimeLines what is logged at the start of the freeze time, e.g. the round stats
+	 */
+	async loadRoundBackup(
+		ctScore: number,
+		tScore: number,
+		{ playerLines = [], freezeTimeLines = [] }: Partial<Record<string, string[]>> = {}
+	) {
 		await this.log(
+			...playerLines,
 			'World triggered "Match_Reloaded" on "de_dust2"',
 			`World triggered "SFUI_Notice_Round_Draw" (CT "${ctScore}") (T "${tScore}")`,
 			this.getMatchStatus(ctScore, tScore),
 			'World triggered "Round_End"',
 			'Starting Freeze period',
+			...freezeTimeLines,
 			this.getMatchStatus(ctScore, tScore)
 		);
 	}

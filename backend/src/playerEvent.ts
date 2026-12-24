@@ -890,6 +890,11 @@ export const onPlayerLogLine = async (
 	if (pickedUpMatch) {
 		// "vesthelm" is called "helmet" in "left buyzone with"
 		const item = getDefined(pickedUpMatch[1]).toUpperCase().replace('VESTHELM', 'HELMET');
+		if (item === 'KNIFE') {
+			// always the first item after a spawn, players who survived the last round don't get it
+			playerStats.items = [];
+			playerStats.armor = 0;
+		}
 		if (!playerStats.items.includes(item)) {
 			playerStats.items.push(item);
 		}
@@ -973,12 +978,16 @@ export const recalculatePlayerStats = (match: Match.Match, matchMap: IMatchMap) 
 		)
 		.all(params);
 
+	// Not part of the saved events. The game server has already logged the values of the loaded
+	// round backup (at the start of the freeze time), so these are not the ones from before.
+	const previousStats = new Map(matchMap.playerStats.map((ps) => [ps.steamId64, ps]));
+
 	matchMap.playerStats = match.data.players.map((player) => ({
 		steamId64: player.steamId64,
 		side: player.side,
 		name: player.name,
 		state: 'ALIVE',
-		money: 0,
+		money: previousStats.get(player.steamId64)?.money ?? 0,
 		kills: 0,
 		deaths: 0,
 		assists: 0,
@@ -987,9 +996,9 @@ export const recalculatePlayerStats = (match: Match.Match, matchMap: IMatchMap) 
 		enemiesFlashed: 0,
 		averageDamagePerRound: 0,
 		health: 100,
-		armor: 0,
+		armor: previousStats.get(player.steamId64)?.armor ?? 0,
 		headshots: 0,
-		items: [],
+		items: previousStats.get(player.steamId64)?.items ?? [],
 	}));
 
 	attacks.forEach((row) =>

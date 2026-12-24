@@ -235,6 +235,81 @@ describe('player stats', () => {
 		assertStats(ALICE, { armor: 0, items: [] });
 	});
 
+	it('forgets the old equipment when a player spawns without it', async () => {
+		await match.log(
+			`${BOT} left buyzone with [ weapon_knife_t weapon_ak47 weapon_hegrenade kevlar(100) helmet ]`,
+			`${BOT} picked up "knife"`,
+			`${BOT} picked up "glock"`
+		);
+		assertStats(BOT, { armor: 0, items: ['KNIFE', 'GLOCK'] });
+	});
+
+	it('knows the money from the round stats', async () => {
+		await match.log(
+			`${ALICE} money change 1000+15000 = $16000 (tracked)`,
+			`${BOT} money change 1000+300 = $1300 (tracked)`,
+			'"fields" : "             accountid,   team,  money,  kills, deaths,assists"',
+			'"player_0" : "               12345,      3,    800,      0,      0,      0"',
+			// a bot and a player who is not known yet
+			'"player_1" : "                   0,      2,    800,      0,      0,      0"',
+			'"player_2" : "               99999,      2,    800,      0,      0,      0"'
+		);
+		assertStats(ALICE, { money: 800 });
+		assertStats(BOT, { money: 1300 });
+		assert.equal(match.matchMap.playerStats.length, 2);
+	});
+
+	it('knows money and equipment after a round backup was loaded', async () => {
+		await match.log(kill(ALICE, BOB));
+		await match.endRound('CT', 1, 0);
+		await match.startRound(1, 0);
+		await match.log(
+			`${ALICE} left buyzone with [ weapon_knife weapon_m4a1 weapon_hegrenade kevlar(100) helmet ]`,
+			`${ALICE} money change 1000+300 = $1300 (tracked)`,
+			`${BOB} left buyzone with [ weapon_knife_t weapon_ak47 weapon_molotov kevlar(100) ]`,
+			`${BOB} money change 1000+300 = $1300 (tracked)`,
+			kill(ALICE, BOB)
+		);
+		assertStats(ALICE, { kills: 2 });
+
+		await match.loadRoundBackup(1, 0, {
+			playerLines: [
+				`${ALICE} ${POSITION} committed suicide with "world"`,
+				`${ALICE} picked up "knife"`,
+				`${ALICE} picked up "hkp2000"`,
+				`${ALICE} money change 800+6900 = $7700 (tracked)`,
+				`${ALICE} picked up "hegrenade"`,
+			],
+			freezeTimeLines: [
+				'"player_0" : "               12345,      3,   7700,      1,      0,      0"',
+				// no "money change" is logged for the start money
+				'"player_1" : "               12346,      2,    800,      0,      1,      0"',
+				`${BOB} picked up "knife"`,
+				`${BOB} picked up "glock"`,
+			],
+		});
+		const alice = { money: 7700, armor: 0, items: ['KNIFE', 'HKP2000', 'HEGRENADE'] };
+		const bob = { money: 800, armor: 0, items: ['KNIFE', 'GLOCK'] };
+		assertStats(ALICE, alice);
+		assertStats(BOB, bob);
+
+		// bought while the match is paused
+		await match.log(
+			`${ALICE} money change 7700-1000 = $6700 (tracked) (purchase: item_assaultsuit)`,
+			`${ALICE} picked up "vesthelm"`,
+			'World triggered "Round_Start"'
+		);
+		// the kill of the second round and the suicide don't count anymore
+		assertStats(ALICE, {
+			kills: 1,
+			deaths: 0,
+			money: 6700,
+			armor: 100,
+			items: [...alice.items, 'HELMET'],
+		});
+		assertStats(BOB, { deaths: 1, ...bob });
+	});
+
 	it('removes thrown grenades from the equipment', async () => {
 		await match.log(
 			`${ALICE} left buyzone with [ weapon_knife weapon_m4a1 weapon_flashbang weapon_incgrenade weapon_hegrenade ]`,
