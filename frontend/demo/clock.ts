@@ -66,6 +66,8 @@ const removeTimer = (id: number | undefined) => {
 };
 
 const demoSetTimeout = (callback: () => void, delay = 0) => addTimer(callback, delay, null);
+/** Doesn't exist in browsers. */
+const demoSetImmediate = (callback: () => void) => addTimer(callback, 0, null);
 const demoSetInterval = (callback: () => void, delay: number) => addTimer(callback, delay, delay);
 
 const DemoDate = new Proxy(RealDate, {
@@ -95,6 +97,7 @@ export {
 	DemoDate as Date,
 	demoSetTimeout as setTimeout,
 	demoSetInterval as setInterval,
+	demoSetImmediate as setImmediate,
 	removeTimer as clearTimeout,
 	removeTimer as clearInterval,
 	demoConsole as console,

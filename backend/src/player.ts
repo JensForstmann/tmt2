@@ -1,6 +1,6 @@
 import SteamID from 'steamid';
 import { IPlayer, TTeamAB, TTeamSides, TTeamString } from '../../common';
-import { db } from './database';
+import { db, prepareOnce } from './database';
 import * as Match from './match';
 
 export const getSteamID64 = (steamId: string) => {
@@ -87,7 +87,7 @@ export const deletePlayersFromDb = (matchId: string) => {
 };
 
 export const savePlayerToDb = (matchId: string, player: IPlayer) => {
-	db.prepare(
+	prepareOnce(
 		`INSERT INTO matchPlayer (
 					matchId,
 					steamId64,

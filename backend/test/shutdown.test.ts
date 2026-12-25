@@ -57,7 +57,6 @@ describe('shutdown', () => {
 	const getMatch = async (id: string) =>
 		(await getBackend().request('GET', `/api/matches/${id}`, { token: GLOBAL })).body as IMatch;
 
-	/** Changes the match in memory only: it's saved every two seconds, but time is mocked. */
 	const changeMatch = async (match: IMatch) => {
 		const response = await getBackend().request('PATCH', `/api/matches/${match.id}`, {
 			token: GLOBAL,
@@ -106,6 +105,12 @@ describe('shutdown', () => {
 			'SELECT passthrough FROM match WHERE id = ?',
 			matchId
 		)[0]?.passthrough === CHANGED;
+	const getLastSavedAt = (storageFolder: string, matchId: string) =>
+		readDb<{ lastSavedAt: number }>(
+			storageFolder,
+			'SELECT lastSavedAt FROM match WHERE id = ?',
+			matchId
+		)[0]?.lastSavedAt ?? 0;
 	const getSavedKills = (storageFolder: string, matchId: string) =>
 		readDb<{ from: string; to: string }>(
 			storageFolder,
@@ -148,27 +153,31 @@ describe('shutdown', () => {
 
 	it('saves before it waits for a game server which does not answer', async () => {
 		const match = await createMatch();
-		await changeMatch(match);
 		const { storageFolder } = getBackend();
-		assert.equal(isChangeSaved(storageFolder, match.id), false);
+		const lastSavedAt = getLastSavedAt(storageFolder, match.id);
+		await getBackend().tick(1);
 		gameServer.respond = (command) =>
 			command.startsWith('say ') ? null : `response to ${command}`;
 
 		const exitCode = getBackend().stop();
-		await waitFor(() => (isChangeSaved(storageFolder, match.id) ? true : undefined));
+		await waitFor(() =>
+			getLastSavedAt(storageFolder, match.id) > lastSavedAt ? true : undefined
+		);
 		// the rcon command times out after 2 seconds
 		await getBackend().tick(2000);
 		assert.equal(await exitCode, 0);
 		backend = undefined;
 	});
 
-	it('does not save the matches if TMT is killed', async () => {
+	it('saves changes right away, so they are not lost if TMT is killed', async () => {
 		const match = await createMatch();
 		await changeMatch(match);
 		const { storageFolder } = getBackend();
+		// no time passes in the backend
+		await waitFor(() => (isChangeSaved(storageFolder, match.id) ? true : undefined));
 		await getBackend().kill();
 		backend = undefined;
-		assert.equal(isChangeSaved(storageFolder, match.id), false);
+		assert.equal(isChangeSaved(storageFolder, match.id), true);
 	});
 
 	it('knows the players of all saved events if TMT is killed', async () => {

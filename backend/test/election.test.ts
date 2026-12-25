@@ -18,6 +18,61 @@ const nobody = createPlayer('Nobody', null);
 
 const getName = (team: ITeam | null) => team?.name ?? '-';
 
+describe('automatic election steps', () => {
+	let match: TestMatch;
+
+	afterEach(async () => {
+		await match.stop();
+	});
+
+	it('lets the team choose the side after a step with a fixed map and side', async () => {
+		match = await TestMatch.create({
+			mapPool: MAP_POOL,
+			electionSteps: [
+				{
+					map: { mode: 'FIXED', fixed: 'de_dust2' },
+					side: { mode: 'FIXED', fixed: 'TEAM_A_CT' },
+				},
+				{
+					map: { mode: 'FIXED', fixed: 'de_nuke' },
+					side: { mode: 'PICK', who: 'TEAM_A' },
+				},
+			],
+		});
+		assert.equal(match.data.state, 'ELECTION');
+		assert.equal(match.data.matchMaps.length, 1);
+		await match.command(alice, 'T');
+		assert.equal(match.data.state, 'MATCH_MAP');
+		assert.deepEqual(
+			match.data.matchMaps.map((map) => [map.name, map.startAsCtTeam]),
+			[
+				['de_dust2', 'TEAM_A'],
+				['de_nuke', 'TEAM_B'],
+			]
+		);
+	});
+
+	it('finishes the election after a restart of TMT if only that was missing', async () => {
+		match = await TestMatch.create({
+			mapPool: MAP_POOL,
+			electionSteps: [
+				{
+					map: { mode: 'FIXED', fixed: 'de_dust2' },
+					side: { mode: 'PICK', who: 'TEAM_A' },
+				},
+			],
+		});
+		await match.command(alice, 'CT');
+		// what is saved after the last step was recorded, but before the election was finished
+		match.data.state = 'ELECTION';
+		match.data.election.state = 'IN_PROGRESS';
+		await match.restartTmt();
+		assert.equal(match.data.election.state, 'FINISHED');
+		assert.equal(match.data.state, 'MATCH_MAP');
+		assert.equal(match.data.matchMaps.length, 1);
+	});
+});
+
 describe('election configuration', () => {
 	it('starts with the first step and all maps in lower case', () => {
 		const election = Election.create(

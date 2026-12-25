@@ -13,13 +13,12 @@ import {
 	TTeamSides,
 } from '../../common';
 import * as commands from './commands';
-import { db } from './database';
+import { db, prepareOnce } from './database';
 import * as Events from './events';
 import { colors, formatMapName } from './gameServer';
 import { getDefined } from './getDefined';
 import { HttpError } from './httpError';
 import * as Match from './match';
-import * as MatchService from './matchService';
 import * as PlayerEvent from './playerEvent';
 
 export const create = (
@@ -153,7 +152,6 @@ export const onRoundEnd = async (
 	if (matchMap.state === 'KNIFE') {
 		matchMap.knifeWinner = winnerTeamAB;
 		matchMap.state = 'AFTER_KNIFE';
-		MatchService.scheduleSave(match);
 		await Match.execRcon(match, 'mp_pause_match');
 		await periodicJob(match, matchMap);
 		match.log(`${winnerTeamAB} (${winnerTeam.name}) won the knife`);
@@ -164,7 +162,6 @@ export const onRoundEnd = async (
 	if (matchMap.state === 'IN_PROGRESS' || matchMap.state === 'PAUSED') {
 		matchMap.score.teamA = magic.currentCtTeamAB === 'TEAM_A' ? ctScore : tScore;
 		matchMap.score.teamB = magic.currentCtTeamAB === 'TEAM_A' ? tScore : ctScore;
-		MatchService.scheduleSave(match);
 		await Match.say(match, `${escapeRconString(winnerTeam.name)} SCORED (${winnerScore})`);
 		await Match.say(match, `${escapeRconString(loserTeam.name)} (${loserScore})`);
 		match.log(`${winnerTeamAB} (${winnerTeam.name}) scored (CT ${ctScore}:${tScore} T)`);
@@ -206,7 +203,6 @@ export const loadMap = async (match: Match.Match, matchMap: IMatchMap, useDefaul
 	match.log(`Change map to ${matchMap.name} (in ${delayInSeconds} seconds)`);
 	match.data.state = 'MATCH_MAP';
 	matchMap.state = 'MAP_CHANGE';
-	MatchService.scheduleSave(match);
 	// drops a map change which is still pending, e.g. if the map is restarted twice
 	match.mapRevision++;
 	Match.runDelayed(match, delayInSeconds * 1000, 'map change', async () => {
@@ -249,14 +245,11 @@ const changeMap = async (match: Match.Match, matchMap: IMatchMap) => {
 	matchMap.knifeWinner = null;
 	matchMap.phaseTimer = null;
 	match.pendingTimeout = null;
-
-	MatchService.scheduleSave(match);
 };
 
 const startMatch = async (match: Match.Match, matchMap: IMatchMap) => {
 	matchMap.phaseTimer = null; // remove timer from warmup or knife round
 	matchMap.state = 'IN_PROGRESS';
-	MatchService.scheduleSave(match);
 
 	match.log('Start match');
 
@@ -302,7 +295,6 @@ const refreshOverTimeEnabled = async (match: Match.Match, matchMap: IMatchMap) =
 	if (matchMap.overTimeEnabled !== overTimeEnabled) {
 		matchMap.overTimeEnabled = overTimeEnabled;
 		match.log(`OverTime: ${overTimeEnabled ? 'on' : 'off'}`);
-		MatchService.scheduleSave(match);
 	}
 };
 
@@ -319,7 +311,6 @@ const refreshOverTimeMaxRounds = async (match: Match.Match, matchMap: IMatchMap)
 	if (matchMap.overTimeMaxRounds !== overTimeMaxRounds) {
 		matchMap.overTimeMaxRounds = overTimeMaxRounds;
 		match.log(`OverTimeMaxRounds: ${overTimeMaxRounds}`);
-		MatchService.scheduleSave(match);
 	}
 };
 
@@ -336,7 +327,6 @@ const refreshMaxRounds = async (match: Match.Match, matchMap: IMatchMap) => {
 	if (matchMap.maxRounds !== maxRounds) {
 		matchMap.maxRounds = maxRounds;
 		match.log(`MaxRounds: ${maxRounds}`);
-		MatchService.scheduleSave(match);
 	}
 };
 
@@ -351,7 +341,6 @@ export const refreshOvertimeAndMaxRoundsSettings = async (
 
 export const onMapEnd = async (match: Match.Match, matchMap: IMatchMap) => {
 	matchMap.state = 'FINISHED';
-	MatchService.scheduleSave(match);
 	Events.onMapEnd(match, matchMap);
 	const mapNumber = match.data.currentMap + 1;
 	const winnerTeamAB = getWinner(matchMap);
@@ -373,7 +362,6 @@ const startKnifeRound = async (match: Match.Match, matchMap: IMatchMap) => {
 	matchMap.knifeRestart.teamA = false;
 	matchMap.knifeRestart.teamB = false;
 	matchMap.knifeWinner = null;
-	MatchService.scheduleSave(match);
 	match.log('Start knife round');
 	await Match.execRconCommands(match, 'knife');
 	await Match.execRcon(match, 'mp_unpause_match');
@@ -424,8 +412,6 @@ const onRestartCommand: commands.CommandHandler = async (e) => {
 		match.log(`${teamAB} (${team.name} - ${player.name}) wants to restart the knife round`);
 		await Match.say(match, `AGREE WITH ${commands.formatFirstIngameCommand('RESTART')}`);
 	}
-
-	MatchService.scheduleSave(match);
 };
 
 const onReadyCommand: commands.CommandHandler = async (e) => {
@@ -466,8 +452,6 @@ const onReadyCommand: commands.CommandHandler = async (e) => {
 			matchMap.state = 'IN_PROGRESS';
 		}
 	}
-
-	MatchService.scheduleSave(match);
 };
 
 const onUnreadyCommand: commands.CommandHandler = async (e) => {
@@ -487,7 +471,6 @@ const onUnreadyCommand: commands.CommandHandler = async (e) => {
 	} else {
 		matchMap.readyTeams.teamB = false;
 	}
-	MatchService.scheduleSave(match);
 };
 
 const onPauseCommand: commands.CommandHandler = async (e) => {
@@ -507,7 +490,6 @@ const onPauseCommand: commands.CommandHandler = async (e) => {
 	matchMap.readyTeams.teamA = false;
 	matchMap.readyTeams.teamB = false;
 	matchMap.state = 'PAUSED';
-	MatchService.scheduleSave(match);
 	await Match.execRcon(match, 'mp_pause_match');
 };
 
@@ -580,7 +562,6 @@ const onSwitchCommand: commands.CommandHandler = async (e) => {
 	match.log(`${teamAB} (${team.name} - ${player.name}) wants to switch sides`);
 	await Match.execRcon(match, 'mp_swapteams');
 	matchMap.startAsCtTeam = getOtherTeamAB(matchMap.startAsCtTeam);
-	MatchService.scheduleSave(match);
 	Events.onKnifeSideChosen(match, matchMap, teamAB);
 	await startMatch(match, matchMap);
 };
@@ -786,8 +767,6 @@ export const update = async (
 		match.log(`Restart map ${matchMap.name}`);
 		await loadMap(match, matchMap, true);
 	}
-
-	MatchService.scheduleSave(match);
 };
 
 export interface IDbMatchMap {
@@ -878,7 +857,7 @@ export const deleteMatchMapsFromDb = (matchId: string, fromIndex: number) => {
 };
 
 export const saveMatchMapToDb = (matchId: string, matchMap: IMatchMap, index: number) => {
-	db.prepare<IDbMatchMap>(
+	prepareOnce(
 		`INSERT INTO matchMap (
 			matchId,
 			"index",

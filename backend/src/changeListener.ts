@@ -1,5 +1,10 @@
 import { isProxy } from 'util/types';
 
+/**
+ * Calls onChange for every change of the object, no matter how deep. Not noticed:
+ * - changes of the original object instead of the returned one
+ * - `delete obj.key`, set the value to null instead
+ */
 export const addChangeListener = <T extends object>(
 	obj: T,
 	onChange: (path: (string | number)[], value: unknown) => void

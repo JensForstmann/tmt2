@@ -347,7 +347,6 @@ const ensureTeamXY = (match: Match.Match, who: TWho, teamAB: TTeamAB) => {
 			match.data.election.teamX = getOtherTeamAB(teamAB);
 			match.data.election.teamY = teamAB;
 		}
-		MatchService.scheduleSave(match);
 	}
 };
 
@@ -469,8 +468,9 @@ const onAgreeCommand: commands.CommandHandler = async (e) => {
 				match.data.election.remainingMaps.splice(matchMap, 1);
 				// both teams agreed, so the team which agreed last is not of interest
 				recordMapStep(match, 'AGREE', match.data.election.currentStepMap, null);
+				advance(match);
 				match.log(`${teamAB} (${team.name} - ${player.name}) accepts map ${map}`);
-				await next(match);
+				await auto(match);
 				await sayWhatIsUp(match);
 			} else {
 				await Match.say(
@@ -483,7 +483,6 @@ const onAgreeCommand: commands.CommandHandler = async (e) => {
 				);
 				match.log(`${teamAB} (${team.name} - ${player.name}) suggests map ${map}`);
 			}
-			MatchService.scheduleSave(match);
 		} else {
 			await Match.say(match, `INVALID MAP: ${map}`);
 			await sayAvailableMaps(match);
@@ -509,11 +508,11 @@ const onBanCommand: commands.CommandHandler = async (e) => {
 				match.data.election.state = 'IN_PROGRESS';
 				const team = Match.getTeamByAB(match, teamAB);
 				recordMapStep(match, 'BAN', foundMap, teamAB);
+				match.data.election.remainingMaps.splice(matchMap, 1);
+				advance(match);
 				await Match.say(match, `MAP ${formatMapName(foundMap)} BANNED`);
 				match.log(`${teamAB} (${team.name} - ${player.name}) bans map ${foundMap}`);
-				match.data.election.remainingMaps.splice(matchMap, 1);
-				MatchService.scheduleSave(match);
-				await next(match);
+				await auto(match);
 				await sayWhatIsUp(match);
 			} else {
 				await Match.say(match, `INVALID MAP: ${map}`);
@@ -551,7 +550,7 @@ const onPickCommand: commands.CommandHandler = async (e) => {
 				match.data.election.currentStepMap = foundMap;
 				recordMapStep(match, 'PICK', match.data.election.currentStepMap, teamAB);
 				match.data.election.remainingMaps.splice(matchMap, 1);
-				MatchService.scheduleSave(match);
+				advance(match);
 				await Match.say(
 					match,
 					`${match.data.matchMaps.length + 1}. MAP: ${formatMapName(
@@ -561,7 +560,7 @@ const onPickCommand: commands.CommandHandler = async (e) => {
 				match.log(
 					`${teamAB} (${team.name} - ${player.name}) picks map ${match.data.election.currentStepMap}`
 				);
-				await next(match);
+				await auto(match);
 				await sayWhatIsUp(match);
 			} else {
 				await Match.say(match, `INVALID MAP: ${map}`);
@@ -589,7 +588,7 @@ const onTCommand: commands.CommandHandler = async (e) => {
 			match.data.election.state = 'IN_PROGRESS';
 			const team = Match.getTeamByAB(match, teamAB);
 			recordSideStep(match, 'PICK', getOtherTeamAB(teamAB), teamAB);
-			MatchService.scheduleSave(match);
+			advance(match);
 			await Match.say(
 				match,
 				`${match.data.matchMaps.length}. MAP: ${formatMapName(
@@ -597,7 +596,7 @@ const onTCommand: commands.CommandHandler = async (e) => {
 				)} (T-SIDE: ${escapeRconString(team.name)})`
 			);
 			match.log(`${teamAB} (${team.name} - ${player.name}) picks t side`);
-			await next(match);
+			await auto(match);
 			await sayWhatIsUp(match);
 		} else {
 			await Match.say(match, `NOT YOUR TURN!`);
@@ -621,7 +620,7 @@ const onCtCommand: commands.CommandHandler = async (e) => {
 			match.data.election.state = 'IN_PROGRESS';
 			const team = Match.getTeamByAB(match, teamAB);
 			recordSideStep(match, 'PICK', teamAB, teamAB);
-			MatchService.scheduleSave(match);
+			advance(match);
 			await Match.say(
 				match,
 				`${match.data.matchMaps.length}. MAP: ${formatMapName(
@@ -629,7 +628,7 @@ const onCtCommand: commands.CommandHandler = async (e) => {
 				)} (CT-SIDE: ${escapeRconString(team.name)})`
 			);
 			match.log(`${teamAB} (${team.name} - ${player.name}) picks ct side`);
-			await next(match);
+			await auto(match);
 			await sayWhatIsUp(match);
 		} else {
 			await Match.say(match, `NOT YOUR TURN!`);
@@ -673,10 +672,14 @@ const onRestartCommand: commands.CommandHandler = async (e) => {
 			`TYPE ${commands.formatFirstIngameCommand('RESTART')} TO CONFIRM AND RESTART`
 		);
 	}
-	MatchService.scheduleSave(match);
 };
 
-const next = async (match: Match.Match) => {
+/**
+ * Moves on to the next (sub) step. Must be called right after the current one was recorded, without
+ * an `await` in between: the match is saved as soon as TMT waits for something, and a step which is
+ * only half done would be repeated after a restart. auto() must be called afterwards.
+ */
+const advance = (match: Match.Match) => {
 	match.data.election.currentRestart.teamA = false;
 	match.data.election.currentRestart.teamB = false;
 
@@ -693,13 +696,7 @@ const next = async (match: Match.Match) => {
 	} else {
 		match.data.election.currentSubStep = 'MAP';
 		match.data.election.currentStep++;
-		if (match.data.election.currentStep >= match.data.electionSteps.length) {
-			match.data.election.state = 'FINISHED';
-			await Match.onElectionFinished(match);
-		}
 	}
-	MatchService.scheduleSave(match);
-	await auto(match);
 };
 
 /**
@@ -730,15 +727,27 @@ export const restart = async (match: Match.Match) => {
 	}
 };
 
+/**
+ * Executes the current step if it needs no player (and all following ones like that).
+ * Finishes the election if there are no more steps.
+ */
 export const auto = async (match: Match.Match) => {
+	if (match.data.election.state === 'FINISHED') {
+		return;
+	}
+	if (match.data.election.currentStep >= match.data.electionSteps.length) {
+		match.data.election.state = 'FINISHED';
+		await Match.onElectionFinished(match);
+		return;
+	}
 	const currentElectionStep = getCurrentElectionStep(match);
-	if (match.data.election.state !== 'FINISHED' && currentElectionStep) {
-		if (match.data.election.currentSubStep === 'MAP') {
-			await autoMap(match, currentElectionStep);
-		}
-		if (match.data.election.currentSubStep === 'SIDE') {
-			await autoSide(match, currentElectionStep);
-		}
+	if (!currentElectionStep) {
+		return;
+	}
+	if (match.data.election.currentSubStep === 'MAP') {
+		await autoMap(match, currentElectionStep);
+	} else {
+		await autoSide(match, currentElectionStep);
 	}
 };
 
@@ -746,38 +755,40 @@ const autoMap = async (match: Match.Match, currentElectionStep: IElectionStep) =
 	if (currentElectionStep.map.mode === 'FIXED') {
 		match.data.election.currentStepMap = currentElectionStep.map.fixed;
 		recordMapStep(match, 'FIXED', match.data.election.currentStepMap, null);
+		advance(match);
 		await Match.say(
 			match,
 			`${match.data.matchMaps.length + 1}. MAP: ${formatMapName(
 				match.data.election.currentStepMap
 			)}`
 		);
-		await next(match);
-		MatchService.scheduleSave(match);
+		await auto(match);
 		return;
 	}
 	if (
 		currentElectionStep.map.mode === 'RANDOM_BAN' ||
 		currentElectionStep.map.mode === 'RANDOM_PICK'
 	) {
-		const matchMap = Math.floor(Math.random() * match.data.election.remainingMaps.length);
+		const numberOfMaps = match.data.election.remainingMaps.length;
+		const matchMap = Math.floor(Math.random() * numberOfMaps);
 		const randomMap = getDefined(match.data.election.remainingMaps[matchMap]);
+		match.data.election.remainingMaps.splice(matchMap, 1);
 		if (currentElectionStep.map.mode === 'RANDOM_PICK') {
 			match.data.election.currentStepMap = randomMap;
 			recordMapStep(match, 'RANDOM_PICK', randomMap, null);
+			advance(match);
 			await Match.say(
 				match,
-				`${match.data.election.remainingMaps.length > 1 ? 'RANDOM ' : ''}${
+				`${numberOfMaps > 1 ? 'RANDOM ' : ''}${
 					match.data.matchMaps.length + 1
 				}. MAP: ${formatMapName(match.data.election.currentStepMap)}`
 			);
 		} else {
 			recordMapStep(match, 'RANDOM_BAN', randomMap, null);
+			advance(match);
 			await Match.say(match, `MAP ${formatMapName(randomMap)} BANNED`);
 		}
-		match.data.election.remainingMaps.splice(matchMap, 1);
-		await next(match);
-		MatchService.scheduleSave(match);
+		await auto(match);
 		return;
 	}
 };
@@ -790,31 +801,34 @@ const autoSide = async (match: Match.Match, currentElectionStep: IElectionStep) 
 	if (currentElectionStep.side.mode === 'FIXED') {
 		if (['TEAM_A_CT', 'TEAM_B_T'].includes(currentElectionStep.side.fixed)) {
 			recordSideStep(match, 'FIXED', 'TEAM_A', null);
+			advance(match);
 			await Match.say(
 				match,
 				`${match.data.matchMaps.length}. MAP: ${formatMapName(
 					match.data.election.currentStepMap
 				)} (CT-SIDE: ${escapeRconString(Match.getTeamByAB(match, 'TEAM_A').name)})`
 			);
-			await next(match);
+			await auto(match);
 			return;
 		}
 
 		if (['TEAM_A_T', 'TEAM_B_CT'].includes(currentElectionStep.side.fixed)) {
 			recordSideStep(match, 'FIXED', 'TEAM_B', null);
+			advance(match);
 			await Match.say(
 				match,
 				`${match.data.matchMaps.length}. MAP: ${formatMapName(
 					match.data.election.currentStepMap
 				)} (CT-SIDE: ${escapeRconString(Match.getTeamByAB(match, 'TEAM_B').name)})`
 			);
-			await next(match);
+			await auto(match);
 			return;
 		}
 
 		if (match.data.election.teamX && match.data.election.teamY) {
 			if (['TEAM_X_CT', 'TEAM_Y_T'].includes(currentElectionStep.side.fixed)) {
 				recordSideStep(match, 'FIXED', match.data.election.teamX, null);
+				advance(match);
 				await Match.say(
 					match,
 					`${match.data.matchMaps.length}. MAP: ${formatMapName(
@@ -823,12 +837,13 @@ const autoSide = async (match: Match.Match, currentElectionStep: IElectionStep) 
 						Match.getTeamByAB(match, match.data.election.teamX).name
 					)})`
 				);
-				await next(match);
+				await auto(match);
 				return;
 			}
 
 			if (['TEAM_X_T', 'TEAM_Y_CT'].includes(currentElectionStep.side.fixed)) {
 				recordSideStep(match, 'FIXED', match.data.election.teamY, null);
+				advance(match);
 				await Match.say(
 					match,
 					`${match.data.matchMaps.length}. MAP: ${formatMapName(
@@ -837,7 +852,7 @@ const autoSide = async (match: Match.Match, currentElectionStep: IElectionStep) 
 						Match.getTeamByAB(match, match.data.election.teamY).name
 					)})`
 				);
-				await next(match);
+				await auto(match);
 				return;
 			}
 		}
@@ -845,26 +860,28 @@ const autoSide = async (match: Match.Match, currentElectionStep: IElectionStep) 
 
 	if (currentElectionStep.side.mode === 'KNIFE') {
 		recordSideStep(match, 'KNIFE', null, null);
+		advance(match);
 		await Match.say(
 			match,
 			`${match.data.matchMaps.length}. MAP: ${formatMapName(
 				match.data.election.currentStepMap
 			)} (KNIFE FOR SIDE)`
 		);
-		await next(match);
+		await auto(match);
 		return;
 	}
 
 	if (currentElectionStep.side.mode === 'RANDOM') {
 		const startAsCtTeam = Math.random() < 0.5 ? 'TEAM_A' : 'TEAM_B';
 		recordSideStep(match, 'RANDOM', startAsCtTeam, null);
+		advance(match);
 		await Match.say(
 			match,
 			`${match.data.matchMaps.length}. MAP: ${formatMapName(
 				match.data.election.currentStepMap
 			)} (RANDOM CT-SIDE: ${escapeRconString(Match.getTeamByAB(match, startAsCtTeam).name)})`
 		);
-		await next(match);
+		await auto(match);
 		return;
 	}
 };

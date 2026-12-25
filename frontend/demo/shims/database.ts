@@ -53,18 +53,30 @@ const prepare = (sql: string) => {
 	};
 };
 
+let isInTransaction = false;
 const transaction = (fn: () => void) => () => {
+	if (isInTransaction) {
+		// part of the outer transaction, an error aborts it completely
+		fn();
+		return;
+	}
 	database.run('BEGIN');
+	isInTransaction = true;
 	try {
 		fn();
 		database.run('COMMIT');
 	} catch (err) {
 		database.run('ROLLBACK');
 		throw err;
+	} finally {
+		isInTransaction = false;
 	}
 };
 
 export const db = { prepare, transaction };
+
+/** All statements are kept anyway, see getStatement(). */
+export const prepareOnce = prepare;
 
 export const exportDatabase = () => {
 	const data = database.export();

@@ -22,9 +22,26 @@ const matches = new Map<string, Match.Match>();
  */
 const startingMatches = new Map<string, IGameServer | null>();
 
-const matchesToSave = new Set<string>();
+/** Unit: ms */
+const SAVE_RETRY_DELAY = 2000;
 
-let timeout: NodeJS.Timeout | undefined;
+const matchesToSave = new Set<string>();
+let isSaveScheduled = false;
+let isShuttingDown = false;
+
+/** Not in the database. Or changed by save() itself, which would result in an endless loop. */
+const NOT_SAVED: readonly (string | number | undefined)[] = [
+	'lastSavedAt',
+	'isLive',
+	'parseIncomingLogs',
+	'serverPassword',
+	'tvPort',
+	'tvPassword',
+	'tvDelay',
+	'tvPort1',
+	'tvPassword1',
+	'tvDelay1',
+] satisfies (keyof IMatch)[];
 
 export const setup = async () => {
 	const matchesFromStorage = getAllMatchesFromDatabase();
@@ -49,8 +66,6 @@ export const setup = async () => {
 			}
 		}
 	}
-
-	periodicSaver();
 };
 
 const loadMatchFromStorage = async (matchData: IMatch, logMessageSuffix?: string) => {
@@ -94,9 +109,10 @@ export const create = async (dto: IMatchCreateDto) => {
 	}
 };
 
-const periodicSaver = () => {
-	if (timeout) {
-		clearTimeout(timeout);
+const saveChangedMatches = () => {
+	isSaveScheduled = false;
+	if (isShuttingDown) {
+		return;
 	}
 	const ids = Array.from(matchesToSave.values());
 	matchesToSave.clear();
@@ -111,11 +127,26 @@ const periodicSaver = () => {
 			}
 		}
 	}
-	timeout = setTimeout(periodicSaver, 2_000);
+	if (matchesToSave.size > 0) {
+		isSaveScheduled = true;
+		setTimeout(saveChangedMatches, SAVE_RETRY_DELAY);
+	}
 };
 
-export const scheduleSave = (match: Match.Match) => {
-	matchesToSave.add(match.data.id);
+/**
+ * Called on every change of the data of a match (see changeListener.ts), so nobody has to think of
+ * saving it. All changes which are made without an `await` in between are saved together.
+ */
+export const onDataChange = (matchId: string, path: (string | number)[]) => {
+	const isPhaseTimer = path[0] === 'matchMaps' && path[2] === 'phaseTimer';
+	if (isShuttingDown || isPhaseTimer || NOT_SAVED.includes(path[0])) {
+		return;
+	}
+	matchesToSave.add(matchId);
+	if (!isSaveScheduled) {
+		isSaveScheduled = true;
+		setImmediate(saveChangedMatches);
+	}
 };
 
 export const get = (id: string) => {
@@ -172,18 +203,21 @@ export const revive = async (id: string): Promise<'REVIVED' | 'NOT_FOUND' | 'ALR
 	return 'REVIVED';
 };
 
+/** Saves the match completely or, if there is an error, not at all. */
 export const save = (matchData: IMatch) => {
 	const previousLastSavedAt = matchData.lastSavedAt;
 	matchData.lastSavedAt = Date.now();
 	try {
-		Match.saveMatchToDb(matchData);
-		matchData.players.forEach((player) => savePlayerToDb(matchData.id, player));
-		matchData.matchMaps.forEach((matchMap, index) => {
-			saveMatchMapToDb(matchData.id, matchMap, index);
-			matchMap.playerStats.forEach((playerStats) =>
-				saveMatchPlayerStatsToDb(matchData.id, index, playerStats)
-			);
-		});
+		db.transaction(() => {
+			Match.saveMatchToDb(matchData);
+			matchData.players.forEach((player) => savePlayerToDb(matchData.id, player));
+			matchData.matchMaps.forEach((matchMap, index) => {
+				saveMatchMapToDb(matchData.id, matchMap, index);
+				matchMap.playerStats.forEach((playerStats) =>
+					saveMatchPlayerStatsToDb(matchData.id, index, playerStats)
+				);
+			});
+		})();
 	} catch (err) {
 		matchData.lastSavedAt = previousLastSavedAt;
 		throw err;
@@ -214,10 +248,8 @@ const saveAllLive = () => {
  * Unlike stopping a match, the matches stay as they are, so they are continued after the restart.
  */
 export const shutdown = async () => {
-	if (timeout) {
-		clearTimeout(timeout);
-		timeout = undefined;
-	}
+	// from now on only saveAllLive() saves, because the database will be closed
+	isShuttingDown = true;
 	matches.forEach((match) => {
 		if (match.periodicJobTimer) {
 			clearTimeout(match.periodicJobTimer);

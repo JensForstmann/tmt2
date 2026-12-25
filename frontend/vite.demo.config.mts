@@ -34,6 +34,7 @@ const REPLACED_PACKAGES: Record<string, string> = {
 const CLOCK_IMPORTS = [
 	'Date',
 	'setTimeout',
+	'setImmediate',
 	'setInterval',
 	'clearTimeout',
 	'clearInterval',

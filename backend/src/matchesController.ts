@@ -188,11 +188,7 @@ export class MatchesController extends Controller {
 			if (match.data.gameServer.hideRconPassword) {
 				checkRconCommands(requestBody.rconCommands, req.user.type === 'GLOBAL');
 			}
-			try {
-				await Match.update(match, requestBody);
-			} finally {
-				MatchService.scheduleSave(match);
-			}
+			await Match.update(match, requestBody);
 			return;
 		}
 

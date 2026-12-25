@@ -104,7 +104,6 @@ export const startBackend = async () => {
 		await restoreWorld(snapshot);
 	} else {
 		setupServices();
-		await MatchService.setup(); // starts to save the matches periodically
 		await createWorld();
 	}
 

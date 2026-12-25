@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Improve WebSocket connection between browser and TMT.
 - Some data is now saved in a SQLite database: `match`, `matchMap`, `matchPlayer`, `event`, `managedGameServer`. Existing data will be migrated from JSON files.
 - Clearer error messages of the HTTP API for invalid election steps, e.g. `"map.who" is required for map mode BAN (one of TEAM_A, TEAM_B, TEAM_X, TEAM_Y)`. When updating a match, each invalid step is reported separately (e.g. `requestBody.electionSteps.$0`) instead of all steps together.
+- Changes of a match are now saved to the database immediately. Before, they were collected and saved every 2 seconds, so the latest changes were lost if TMT crashed or was killed.
 
 ### Fixed
 
@@ -67,6 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix the election being broken by switching the map, renaming the current map or loading a round backup during the election. During the election the HTTP endpoint which updates a match now responds with `409` if `currentMap` is changed, the HTTP endpoint which updates a match map responds with `409` if the name of the current map is changed, and the HTTP endpoint which loads a round backup responds with `409`. The frontend no longer offers "switch to this map" and "load round backup" then.
 - Fix "switch team internals" (`_switchTeamInternals`) not switching the winner of the knife round. Before, the wrong team could choose the starting side after the knife round.
 - Fix long responses of RCON commands (e.g. `cvarlist`) being cut off.
+- Fix the side pick being skipped in the election if the map of this step is fixed, and the map and side of the step before are fixed, too. The side of the step before was used instead.
 
 ## [2.9.1] - 2024-10-08
 

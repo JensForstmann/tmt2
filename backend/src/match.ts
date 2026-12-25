@@ -27,7 +27,7 @@ import {
 import { addChangeListener } from './changeListener';
 import * as commands from './commands';
 import { COMMIT_SHA, IMAGE_BUILD_TIMESTAMP, TMT_LOG_ADDRESS, VERSION } from './config';
-import { db } from './database';
+import { db, prepareOnce } from './database';
 import * as DebugLog from './debugLog';
 import * as Election from './election';
 import * as Events from './events';
@@ -266,6 +266,7 @@ const createLogger = (match: Match) => (msg: string) => {
 };
 
 const createOnDataChangeHandler = (match: Match) => (path: (string | number)[], value: unknown) => {
+	MatchService.onDataChange(match.data.id, path);
 	Events.onMatchUpdate(match, path, value);
 };
 
@@ -342,7 +343,6 @@ const onRconConnectionEnd = async (match: Match, addr: string) => {
 	match.log(`Rcon connection lost: ${addr}`);
 
 	match.data.players.forEach((player) => (player.online = false)); // assume server restart or server change
-	MatchService.scheduleSave(match);
 
 	await sleep(10000);
 	while (!match.data.isStopped) {
@@ -411,7 +411,6 @@ const ensureLogAddressIsRegistered = async (match: Match) => {
 
 	if (!existing) {
 		match.data.parseIncomingLogs = false;
-		MatchService.scheduleSave(match);
 		match.log('Register log address');
 		await execRcon(match, 'logaddress_delall_http');
 		await execRcon(match, `logaddress_add_http "${escapeRconString(logAddress)}"`);
@@ -427,7 +426,6 @@ const ensureLogAddressIsRegistered = async (match: Match) => {
 			if (!match.data.parseIncomingLogs) {
 				match.log('Enable parsing of incoming log');
 				match.data.parseIncomingLogs = true;
-				MatchService.scheduleSave(match);
 				await say(match, 'TMT IS ONLINE');
 				if (match.data.state === 'ELECTION') {
 					await Election.auto(match);
@@ -692,7 +690,6 @@ export const loadRoundBackup = async (match: Match, file: string) => {
 			currentMatchMap.state = 'PAUSED';
 			currentMatchMap.readyTeams.teamA = false;
 			currentMatchMap.readyTeams.teamB = false;
-			MatchService.scheduleSave(match);
 			// the match rcon commands above might have changed them, e.g. after a restart of the
 			// game server (the map is not live, so the settings were not read since then)
 			await MatchMap.refreshOvertimeAndMaxRoundsSettings(match, currentMatchMap);
@@ -795,7 +792,6 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 				);
 				if (playerStats) {
 					playerStats.money = parseInt(getDefined(roundStatsPlayerMatch[2]));
-					MatchService.scheduleSave(match);
 				}
 			}
 			return;
@@ -867,7 +863,6 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 							roundsPlayed
 						);
 					});
-					MatchService.scheduleSave(match);
 					if (match.freezePeriodStarted) {
 						await PhaseTimer.onFreezeTimeStart(
 							match,
@@ -1029,7 +1024,6 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 				currentMatchMap.readyTeams.teamA = false;
 				currentMatchMap.readyTeams.teamB = false;
 				currentMatchMap.state = 'IN_PROGRESS';
-				MatchService.scheduleSave(match);
 			}
 			if (currentMatchMap) {
 				await PhaseTimer.onPauseEnd(match, currentMatchMap, receivedAt);
@@ -1072,7 +1066,6 @@ const updatePlayerSide = (
 			);
 		}
 		player.side = side;
-		MatchService.scheduleSave(match);
 	}
 };
 
@@ -1089,7 +1082,6 @@ export const getOrCreatePlayer = (
 		if (player.name !== name) {
 			match.log(`Player ${player.steamId64} (${player.name}) renamed to: ${name}`);
 			player.name = name;
-			MatchService.scheduleSave(match);
 		}
 		return player;
 	}
@@ -1106,11 +1098,10 @@ export const getOrCreatePlayer = (
 	// return object from match.data to access it via ProxyHandler (changeListener)
 	player = getDefined(match.data.players[match.data.players.length - 1]);
 
-	// not only scheduled: events of the player (e.g. kills) are saved immediately, too
+	// not only with the match: events of the player (e.g. kills) are saved immediately, too
 	Player.savePlayerToDb(match.data.id, player);
 
 	match.log(`Player ${player.steamId64} (${name}) created`);
-	MatchService.scheduleSave(match);
 	return player;
 };
 
@@ -1128,7 +1119,6 @@ const onPlayerLogLine = async (
 	if (player.online !== true && !remainingLine.includes('committed suicide with "world"')) {
 		// "committed suicide" log line comes after "disconnected" log line
 		player.online = true;
-		MatchService.scheduleSave(match);
 	}
 
 	//switched from team <CT> to <TERRORIST>
@@ -1159,7 +1149,6 @@ const onPlayerLogLine = async (
 	if (connectMatch) {
 		match.log(`Player ${player.steamId64} (${player.name}) connected`);
 		player.online = true;
-		MatchService.scheduleSave(match);
 		return;
 	}
 
@@ -1168,7 +1157,6 @@ const onPlayerLogLine = async (
 	if (disconnectMatch) {
 		match.log(`Player ${player.steamId64} (${player.name}) disconnected`);
 		player.online = false;
-		MatchService.scheduleSave(match);
 
 		const currentMatchMap = getCurrentMatchMap(match);
 		if (currentMatchMap) {
@@ -1266,7 +1254,6 @@ const onAdminCommand: commands.CommandHandler = async (e) => {
 	} else {
 		e.match.data.needsAttentionSince = Date.now();
 		Events.onNeedsAttention(e.match, e.player);
-		MatchService.scheduleSave(e.match);
 		await say(e.match, `${GameServer.colors.red}ADMIN NOTIFIED`);
 	}
 
@@ -1404,7 +1391,6 @@ const onTeamCommand: commands.CommandHandler = async ({ match, player, parameter
 			return;
 		}
 		player.team = wantedTeam;
-		MatchService.scheduleSave(match);
 		const team = getTeamByAB(match, player.team);
 		await say(
 			match,
@@ -1444,7 +1430,6 @@ const onMapEnd = async (match: Match) => {
 		await onMatchEnd(match);
 	} else {
 		match.data.currentMap++;
-		MatchService.scheduleSave(match);
 		const nextMap = getCurrentMatchMap(match);
 		if (nextMap) {
 			await MatchMap.loadMap(match, nextMap);
@@ -1497,7 +1482,6 @@ const getTeamWins = (match: Match, teamAB: TTeamAB) => {
 const onMatchEnd = async (match: Match) => {
 	if (match.data.state !== 'FINISHED') {
 		match.data.state = 'FINISHED';
-		MatchService.scheduleSave(match);
 		const wonMapsTeamA = getTeamWins(match, 'TEAM_A');
 		const wonMapsTeamB = getTeamWins(match, 'TEAM_B');
 		Events.onMatchEnd(match, wonMapsTeamA, wonMapsTeamB);
@@ -1545,7 +1529,6 @@ const onMatchEnd = async (match: Match) => {
 export const stop = async (match: Match) => {
 	match.log(`Stop match`);
 	match.data.isStopped = true;
-	MatchService.scheduleSave(match);
 	if (match.periodicJobTimer) {
 		clearTimeout(match.periodicJobTimer);
 	}
@@ -1981,7 +1964,7 @@ export const matchFromDb = (
 };
 
 export const saveMatchToDb = (match: IMatch) => {
-	db.prepare<IDbMatch>(
+	prepareOnce(
 		`INSERT INTO match (
 				id,
 				state,

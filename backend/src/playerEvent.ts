@@ -9,11 +9,10 @@ import {
 	PlayerEventSuicide,
 	PlayerStats,
 } from '../../common';
-import { db } from './database';
+import { db, prepareOnce } from './database';
 import { getDefined } from './getDefined';
 import * as Match from './match';
 import * as MatchMap from './matchMap';
-import * as MatchService from './matchService';
 import * as PhaseTimer from './phaseTimer';
 import * as Player from './player';
 
@@ -437,7 +436,7 @@ export const saveMatchPlayerStatsToDb = (
 	mapIndex: number,
 	playerStats: PlayerStats
 ) => {
-	db.prepare<IDbPlayerStats>(
+	prepareOnce(
 		`INSERT INTO matchPlayerStats (
 			matchId,
 			mapIndex,
@@ -617,7 +616,6 @@ export const onPlayerLogLine = async (
 				playerStats.utilityDamage += damage;
 			}
 		}
-		MatchService.scheduleSave(match);
 		return;
 	}
 
@@ -677,7 +675,6 @@ export const onPlayerLogLine = async (
 				playerStats.headshots++;
 			}
 		}
-		MatchService.scheduleSave(match);
 		return;
 	}
 
@@ -708,7 +705,6 @@ export const onPlayerLogLine = async (
 		playerStats.state = 'DEAD';
 		playerStats.deaths++;
 		playerStats.items = [];
-		MatchService.scheduleSave(match);
 		return;
 	}
 
@@ -723,7 +719,6 @@ export const onPlayerLogLine = async (
 	// 	playerStats.armor = 0;
 	// 	playerStats.state = 'DEAD';
 	// 	playerStats.deaths++;
-	// 	MatchService.scheduleSave(match);
 	// 	return;
 	// }
 
@@ -758,7 +753,6 @@ export const onPlayerLogLine = async (
 		if (!isFriendlyFire) {
 			playerStats.assists++;
 		}
-		MatchService.scheduleSave(match);
 		return;
 	}
 
@@ -805,7 +799,6 @@ export const onPlayerLogLine = async (
 		if (!isFriendlyFire) {
 			attackerStats.enemiesFlashed++;
 		}
-		MatchService.scheduleSave(match);
 		return;
 	}
 
@@ -820,7 +813,6 @@ export const onPlayerLogLine = async (
 	if (moneyMatch) {
 		const money = parseInt(getDefined(moneyMatch[4]));
 		MatchMap.getOrCreatePlayerStats(match, currentMatchMap, player).money = money;
-		MatchService.scheduleSave(match);
 		return;
 	}
 
@@ -880,7 +872,6 @@ export const onPlayerLogLine = async (
 		if (x === 'Planted_The_Bomb') {
 			await PhaseTimer.onBombPlanted(match, currentMatchMap, receivedAt);
 		}
-		MatchService.scheduleSave(match);
 		return;
 	}
 
@@ -902,7 +893,6 @@ export const onPlayerLogLine = async (
 			// a helmet always comes with full kevlar
 			playerStats.armor = 100;
 		}
-		MatchService.scheduleSave(match);
 		return;
 	}
 
@@ -923,7 +913,6 @@ export const onPlayerLogLine = async (
 		);
 		if (index !== -1) {
 			playerStats.items.splice(index, 1);
-			MatchService.scheduleSave(match);
 		}
 		return;
 	}
