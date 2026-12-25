@@ -29,6 +29,16 @@ const defaultOptions = {
 	maxPending: 1,
 };
 
+/**
+ * Long responses are split over several packets, without any information if more will follow. But
+ * then the first packet is large: only after such a packet the client waits for more.
+ * (The usual trick, an additional empty packet to find the end, isn't handled well by every game.)
+ * Unit: bytes
+ */
+const MIN_SIZE_OF_SPLIT_RESPONSE = 1000;
+/** The response is complete if no other packet arrives within this time. Unit: ms */
+const NEXT_PACKET_TIMEOUT = 200;
+
 /** event name -> listener arguments */
 interface Events {
 	connect: [];
@@ -192,21 +202,40 @@ export class Rcon {
 			this.socket.write(encodePacket({ id, type, payload }));
 
 			return new Promise<Packet>((resolve, reject) => {
-				const onEnd = () => {
+				const payloads: Buffer[] = [];
+
+				const cleanUp = () => {
 					clearTimeout(timeout);
+					this.off('end', onEnd);
+					this.callbacks.delete(id);
+				};
+				const onEnd = () => {
+					cleanUp();
 					reject(new Error('Connection closed'));
 				};
 				this.on('end', onEnd);
 
-				const timeout = setTimeout(() => {
-					this.off('end', onEnd);
+				let timeout = setTimeout(() => {
+					cleanUp();
 					reject(new Error(`Timeout for packet id ${id}`));
 				}, this.config.timeout);
 
 				this.callbacks.set(id, (packet) => {
-					this.off('end', onEnd);
+					payloads.push(packet.payload);
+					const finish = () => {
+						cleanUp();
+						// joined before it is decoded: a character can be split, too
+						resolve({ ...packet, payload: Buffer.concat(payloads) });
+					};
+					if (
+						payloads.length === 1 &&
+						packet.payload.length < MIN_SIZE_OF_SPLIT_RESPONSE
+					) {
+						finish();
+						return;
+					}
 					clearTimeout(timeout);
-					resolve(packet);
+					timeout = setTimeout(finish, NEXT_PACKET_TIMEOUT);
 				});
 			});
 		};
@@ -231,11 +260,7 @@ export class Rcon {
 			id = this.requestId - 1;
 		}
 
-		const handler = this.callbacks.get(id);
-
-		if (handler) {
-			handler(packet);
-			this.callbacks.delete(id);
-		}
+		// there is none if the response comes too late
+		this.callbacks.get(id)?.(packet);
 	}
 }

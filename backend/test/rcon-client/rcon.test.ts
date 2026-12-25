@@ -113,6 +113,53 @@ describe('Rcon', () => {
 			slow.resolve('late response');
 			assert.equal(await rcon.send('next'), 'next response');
 		});
+
+		/** Number of commands the client still waits for. */
+		const getPendingCount = (rcon: Rcon) =>
+			(rcon as unknown as { callbacks: Map<number, unknown> }).callbacks.size;
+
+		it('forgets a command after its response or its timeout', async () => {
+			const rcon = createRcon();
+			await rcon.connect();
+			await rcon.send('fast');
+			assert.equal(getPendingCount(rcon), 0);
+
+			server.respond = () => null;
+			const result = rcon.send('no answer');
+			await server.waitForCommands(2);
+			assert.equal(getPendingCount(rcon), 1);
+			mock.timers.tick(TIMEOUT);
+			await assert.rejects(result, { message: /^Timeout for packet id/ });
+			assert.equal(getPendingCount(rcon), 0);
+		});
+
+		it('joins a response which is split over several packets', async () => {
+			mock.timers.reset(); // real time: the packets are really sent
+			const rcon = createRcon();
+			await rcon.connect();
+			const response = `${'a'.repeat(4000)}ü${'b'.repeat(4000)} end`;
+			const bytes = Buffer.from(response);
+			// the first cut is in the middle of the ü
+			const packets = [
+				bytes.subarray(0, 4001),
+				bytes.subarray(4001, 8000),
+				bytes.subarray(8000),
+			];
+			server.respond = (command) => (command === 'long' ? packets : 'short');
+
+			const results = Promise.all([rcon.send('long'), rcon.send('next')]);
+			assert.deepEqual(await results, [response, 'short']);
+			assert.equal(getPendingCount(rcon), 0);
+		});
+
+		it('returns a large response which is not split', async () => {
+			mock.timers.reset();
+			const rcon = createRcon();
+			await rcon.connect();
+			const response = 'a'.repeat(3000);
+			server.respond = () => response;
+			assert.equal(await rcon.send('large'), response);
+		});
 	});
 
 	describe('lost connection', () => {

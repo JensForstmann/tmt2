@@ -8,8 +8,11 @@ export class FakeRconServer {
 	/** All commands received so far (without the login). */
 	readonly commands: string[] = [];
 
-	/** Creates the response for a command. With null the server doesn't answer. */
-	respond: (command: string) => string | null | Promise<string> = (command) =>
+	/**
+	 * Creates the response for a command. With null the server doesn't answer, an array is sent as
+	 * several packets.
+	 */
+	respond: (command: string) => string | Buffer[] | null | Promise<string> = (command) =>
 		`response to ${command}`;
 
 	/** Set to false to not answer login attempts. */
@@ -75,9 +78,9 @@ export class FakeRconServer {
 		// the client may close the connection at any time
 		socket.on('error', () => socket.destroy());
 
-		const send = (id: number, type: PacketType, text: string) => {
+		const send = (id: number, type: PacketType, data: string | Buffer) => {
 			if (socket.writable) {
-				socket.write(encodePacket({ id, type, payload: Buffer.from(text) }));
+				socket.write(encodePacket({ id, type, payload: Buffer.from(data) }));
 			}
 		};
 
@@ -86,7 +89,10 @@ export class FakeRconServer {
 			this.commands.push(command);
 			this.events.emit('command');
 			if (response !== null) {
-				send(id, PacketType.CommandResponse, await response);
+				const packets = Array.isArray(response) ? response : [await response];
+				packets.forEach((packet) => {
+					send(id, PacketType.CommandResponse, packet);
+				});
 			}
 		};
 
