@@ -428,7 +428,7 @@ const models: TsoaRoute.Models = {
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "EventType": {
         "dataType": "refAlias",
-        "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["CHAT"]},{"dataType":"enum","enums":["ELECTION_MAP_STEP"]},{"dataType":"enum","enums":["ELECTION_SIDE_STEP"]},{"dataType":"enum","enums":["MAP_ELECTION_END"]},{"dataType":"enum","enums":["KNIFE_END"]},{"dataType":"enum","enums":["KNIFE_SIDE_CHOSEN"]},{"dataType":"enum","enums":["ROUND_END"]},{"dataType":"enum","enums":["MAP_START"]},{"dataType":"enum","enums":["MAP_END"]},{"dataType":"enum","enums":["MATCH_END"]},{"dataType":"enum","enums":["LOG"]},{"dataType":"enum","enums":["MATCH_CREATE"]},{"dataType":"enum","enums":["MATCH_STOP"]}],"validators":{}},
+        "type": {"dataType":"union","subSchemas":[{"dataType":"enum","enums":["CHAT"]},{"dataType":"enum","enums":["ELECTION_MAP_STEP"]},{"dataType":"enum","enums":["ELECTION_SIDE_STEP"]},{"dataType":"enum","enums":["MAP_ELECTION_END"]},{"dataType":"enum","enums":["KNIFE_END"]},{"dataType":"enum","enums":["KNIFE_SIDE_CHOSEN"]},{"dataType":"enum","enums":["ROUND_END"]},{"dataType":"enum","enums":["MAP_START"]},{"dataType":"enum","enums":["MAP_END"]},{"dataType":"enum","enums":["MATCH_END"]},{"dataType":"enum","enums":["LOG"]},{"dataType":"enum","enums":["MATCH_CREATE"]},{"dataType":"enum","enums":["MATCH_STOP"]},{"dataType":"enum","enums":["NEEDS_ATTENTION"]}],"validators":{}},
     },
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "ChatEvent": {
@@ -621,9 +621,22 @@ const models: TsoaRoute.Models = {
         "additionalProperties": false,
     },
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+    "NeedsAttentionEvent": {
+        "dataType": "refObject",
+        "properties": {
+            "timestamp": {"dataType":"string","required":true},
+            "matchId": {"dataType":"string","required":true},
+            "matchPassthrough": {"dataType":"union","subSchemas":[{"dataType":"string"},{"dataType":"enum","enums":[null]}],"required":true},
+            "type": {"dataType":"enum","enums":["NEEDS_ATTENTION"],"required":true},
+            "player": {"dataType":"union","subSchemas":[{"ref":"IPlayer"},{"dataType":"enum","enums":[null]}],"required":true},
+            "playerTeam": {"dataType":"union","subSchemas":[{"ref":"ITeam"},{"dataType":"enum","enums":[null]}],"required":true},
+        },
+        "additionalProperties": false,
+    },
+    // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "Event": {
         "dataType": "refAlias",
-        "type": {"dataType":"union","subSchemas":[{"ref":"ChatEvent"},{"ref":"ElectionEndEvent"},{"ref":"RoundEndEvent"},{"ref":"MapEndEvent"},{"ref":"MatchEndEvent"},{"ref":"KnifeRoundEndEvent"},{"ref":"KnifeSideChosenEvent"},{"ref":"MapStartEvent"},{"ref":"LogEvent"},{"ref":"ElectionMapStep"},{"ref":"ElectionSideStep"},{"ref":"MatchCreateEvent"},{"ref":"MatchStopEvent"}],"validators":{}},
+        "type": {"dataType":"union","subSchemas":[{"ref":"ChatEvent"},{"ref":"ElectionEndEvent"},{"ref":"RoundEndEvent"},{"ref":"MapEndEvent"},{"ref":"MatchEndEvent"},{"ref":"KnifeRoundEndEvent"},{"ref":"KnifeSideChosenEvent"},{"ref":"MapStartEvent"},{"ref":"LogEvent"},{"ref":"ElectionMapStep"},{"ref":"ElectionSideStep"},{"ref":"MatchCreateEvent"},{"ref":"MatchStopEvent"},{"ref":"NeedsAttentionEvent"}],"validators":{}},
     },
     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
     "TLogSecret": {

@@ -29,6 +29,8 @@ try {
 	const { DemoPanel } = await import('./Panel');
 	// so the button of the demo never hides the end of the page
 	document.body.style.paddingBottom = '4rem';
+	// on small screens there is no space for messages next to the button: show them above it
+	document.documentElement.classList.add('max-sm:[--toast-bottom:4.5rem]');
 	const container = document.createElement('div');
 	document.body.append(container);
 	render(() => <DemoPanel isFirstVisit={getItem(VISITED_KEY) === null} />, container);

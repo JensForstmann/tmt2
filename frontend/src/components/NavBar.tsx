@@ -1,6 +1,5 @@
 import { A, AnchorProps } from '@solidjs/router';
-import { Component, Match, Show, Switch } from 'solid-js';
-import { getVisibleMatches } from '../App';
+import { Component, For, Match, Show, Switch } from 'solid-js';
 import {
 	SvgCheck,
 	SvgInfo,
@@ -10,9 +9,19 @@ import {
 	SvgServer,
 	SvgSettings,
 	SvgTheme,
+	SvgVolumeOff,
+	SvgVolumeUp,
 } from '../assets/Icons';
 import logo from '../assets/logo.svg';
 import { MatchesNeedingAttention } from '../pages/matches';
+import {
+	alertSoundOptions,
+	currentAlertSound,
+	getMatchesNeedingAttention,
+	isSoundBlocked,
+	playSound,
+	setAlertSound,
+} from '../utils/attentionAlert';
 import { isLoggedIn } from '../utils/auth';
 import { t } from '../utils/locale';
 import { currentTheme, setTheme } from '../utils/theme';
@@ -29,8 +38,6 @@ const NavLink = (props: AnchorProps) => {
 };
 
 export const NavBar: Component = () => {
-	const matchesNeedingAttention = () =>
-		getVisibleMatches()?.filter((m) => m.data.isLive && m.data.needsAttentionSince);
 	return (
 		<nav class="navbar bg-base-100/90 border-base-content/10 border-b px-4 backdrop-blur lg:px-8">
 			<div class="navbar-start">
@@ -55,17 +62,28 @@ export const NavBar: Component = () => {
 				</Show>
 			</div>
 			<div class="navbar-end gap-1">
+				<Show when={isSoundBlocked()}>
+					<button
+						class="btn btn-ghost btn-circle text-warning"
+						title={t('Alert sound is blocked by the browser. Click to enable it.')}
+						aria-label={t('Alert sound is blocked by the browser. Click to enable it.')}
+						onClick={playSound}
+					>
+						<SvgVolumeOff />
+					</button>
+				</Show>
 				<A
 					tabindex="0"
 					role="button"
 					class="btn btn-ghost btn-circle"
+					aria-label={t('Matches needing Attention')}
 					href={'/matches?filter=' + encodeURIComponent(MatchesNeedingAttention.filter)}
 				>
 					<div class="indicator">
 						<SvgNotifications />
-						<Show when={matchesNeedingAttention()?.length}>
+						<Show when={getMatchesNeedingAttention().length}>
 							<span class="badge badge-sm badge-error text-error-content indicator-item">
-								{matchesNeedingAttention()?.length}
+								{getMatchesNeedingAttention().length}
 							</span>
 						</Show>
 					</div>
@@ -76,7 +94,7 @@ export const NavBar: Component = () => {
 					</div>
 					<ul
 						tabindex="-1"
-						class="menu dropdown-content bg-base-100 rounded-box border-base-content/10 z-1 mt-3 w-52 border p-2 shadow-lg"
+						class="menu dropdown-content bg-base-100 rounded-box border-base-content/10 z-1 mt-3 max-h-[calc(100dvh-5rem)] w-52 flex-nowrap overflow-y-auto border p-2 shadow-lg"
 					>
 						<li>
 							<details>
@@ -115,6 +133,32 @@ export const NavBar: Component = () => {
 											</Show>
 										</a>
 									</li>
+								</ul>
+							</details>
+						</li>
+						<li>
+							<details>
+								<summary title={t('Play a sound when a match needs attention')}>
+									<SvgVolumeUp />
+									{t('Alert sound')}
+								</summary>
+								<ul>
+									<For each={alertSoundOptions}>
+										{(option) => (
+											<li>
+												<a onClick={() => setAlertSound(option.value)}>
+													{t(option.label)}
+													<Show
+														when={currentAlertSound() === option.value}
+													>
+														<span class="justify-self-end">
+															<SvgCheck />
+														</span>
+													</Show>
+												</a>
+											</li>
+										)}
+									</For>
 								</ul>
 							</details>
 						</li>

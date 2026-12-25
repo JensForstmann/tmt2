@@ -234,6 +234,11 @@ Every command can be used with `.` or `!` as prefix (e.g. `.ready` or `!ready`).
 
 After the knife round only its winner can select the side.
 
+`.admin` alerts everybody who has the web frontend open in a browser tab, no matter on which page: with a message, a marked tab and optionally a sound.
+Logged-in users are alerted for all matches, others only for the matches which were created or opened in their browser.
+The tab must stay open. The sound is off by default, select one in the settings menu (saved per browser).
+Browsers usually block it until you click or press a key on the page once after loading it.
+
 Players need to choose a team with `.team` before they can execute most of the other commands.
 It's not needed for `.pause`, `.tac`, `.admin` and `.version`, or if the Steam ID of the player is already configured for a team.
 Check the response in the chat to be sure you've joined the right team,
@@ -738,6 +743,7 @@ Each event is sent as a separate HTTP POST request with a JSON body:
 | `MAP_END`           | a map is over |
 | `MATCH_END`         | the match is over, contains the results of all finished maps |
 | `MATCH_STOP`        | TMT stops supervising the match (stopped manually, or some time after `MATCH_END` if loop mode is not used) |
+| `NEEDS_ATTENTION`   | a player calls an admin with `.admin`, or `needsAttentionSince` is set via the API. Not sent again until it is reset. Contains the player and the team (both `null` if set via the API, the team is also `null` if the player has not joined one) |
 | `CHAT`              | a chat message is written by a player (including ingame commands) or the server console |
 
 Example (`ROUND_END`):

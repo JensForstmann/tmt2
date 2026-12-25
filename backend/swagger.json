@@ -1449,7 +1449,8 @@
 					"MATCH_END",
 					"LOG",
 					"MATCH_CREATE",
-					"MATCH_STOP"
+					"MATCH_STOP",
+					"NEEDS_ATTENTION"
 				],
 				"description": "see `LiveEvent` for events which are only sent live"
 			},
@@ -2150,6 +2151,57 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"NeedsAttentionEvent": {
+				"description": "`needsAttentionSince` of the match was set. Not sent again until it was reset.",
+				"properties": {
+					"timestamp": {
+						"type": "string",
+						"description": "ISO"
+					},
+					"matchId": {
+						"type": "string"
+					},
+					"matchPassthrough": {
+						"type": "string",
+						"nullable": true
+					},
+					"type": {
+						"type": "string",
+						"enum": [
+							"NEEDS_ATTENTION"
+						],
+						"nullable": false
+					},
+					"player": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/IPlayer"
+							}
+						],
+						"nullable": true,
+						"description": "player who called an admin, `null` if it was set via the API"
+					},
+					"playerTeam": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/ITeam"
+							}
+						],
+						"nullable": true,
+						"description": "`null` if it was set via the API or if the player is not assigned to a team"
+					}
+				},
+				"required": [
+					"timestamp",
+					"matchId",
+					"matchPassthrough",
+					"type",
+					"player",
+					"playerTeam"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"Event": {
 				"anyOf": [
 					{
@@ -2190,6 +2242,9 @@
 					},
 					{
 						"$ref": "#/components/schemas/MatchStopEvent"
+					},
+					{
+						"$ref": "#/components/schemas/NeedsAttentionEvent"
 					}
 				],
 				"description": "Saved in the database, available via HTTP and (some of them) sent as webhook."

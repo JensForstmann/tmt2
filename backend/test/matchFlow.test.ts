@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { AddressInfo } from 'node:net';
 import { afterEach, describe, it } from 'node:test';
 import { getKnifeWinnerSide, IElectionStep, IMatchCreateDto, TTeamAB } from '../../common';
 import { db } from '../src/database';
@@ -81,6 +84,75 @@ describe('match flow', () => {
 
 	afterEach(async () => {
 		await match.stop();
+	});
+
+	describe('needs attention', () => {
+		const getAttentionEvents = () =>
+			match.events.flatMap((event) => (event.type === 'NEEDS_ATTENTION' ? event : []));
+
+		it('sends an event when a player calls an admin, but not again until it is reset', async () => {
+			await startWarmup();
+			await bob('.admin');
+			assert.notEqual(match.data.needsAttentionSince, null);
+			await alice('.admin');
+			const events = getAttentionEvents();
+			assert.equal(events.length, 1);
+			assert.deepEqual(
+				[events[0]?.player?.name, events[0]?.playerTeam?.name],
+				['Bob', 'Beta']
+			);
+
+			await match.update({ needsAttentionSince: null });
+			assert.equal(getAttentionEvents().length, 1);
+			await alice('.admin');
+			assert.deepEqual(
+				getAttentionEvents().map((event) => event.player?.name),
+				['Bob', 'Alice']
+			);
+		});
+
+		it('sends an event without a player when it is set via the API', async () => {
+			await startWarmup();
+			await match.update({ needsAttentionSince: null });
+			assert.deepEqual(getAttentionEvents(), []);
+			await match.update({ needsAttentionSince: 1000 });
+			await match.update({ needsAttentionSince: 2000 });
+			await match.update({ passthrough: 'other' });
+			const events = getAttentionEvents();
+			assert.equal(events.length, 1);
+			assert.deepEqual([events[0]?.player, events[0]?.playerTeam], [null, null]);
+		});
+
+		it('sends the event as webhook', async () => {
+			const bodies: string[] = [];
+			const received = Promise.withResolvers<undefined>();
+			const server = createServer((req, res) => {
+				let body = '';
+				req.on('data', (chunk: Buffer) => (body += chunk.toString()));
+				req.on('end', () => {
+					bodies.push(body);
+					res.end();
+					if (body.includes('NEEDS_ATTENTION')) {
+						received.resolve(undefined);
+					}
+				});
+			}).listen(0, '127.0.0.1');
+			await once(server, 'listening');
+			try {
+				const { port } = server.address() as AddressInfo;
+				await startWarmup({ webhookUrl: `http://127.0.0.1:${port}` });
+				await alice('.admin');
+				await received.promise;
+				const events = bodies.map((body) => JSON.parse(body) as unknown);
+				assert.deepEqual(
+					events.filter((e) => (e as { type: string }).type === 'NEEDS_ATTENTION'),
+					getAttentionEvents()
+				);
+			} finally {
+				server.closeAllConnections();
+				server.close();
+			}
+		});
 	});
 
 	describe('warmup', () => {

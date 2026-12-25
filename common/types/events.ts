@@ -19,7 +19,8 @@ export type EventType =
 	| 'MATCH_END'
 	| 'LOG'
 	| 'MATCH_CREATE'
-	| 'MATCH_STOP';
+	| 'MATCH_STOP'
+	| 'NEEDS_ATTENTION';
 
 export interface BaseEvent {
 	/** ISO */
@@ -152,6 +153,15 @@ export interface MatchStopEvent extends BaseEvent {
 	type: 'MATCH_STOP';
 }
 
+/** `needsAttentionSince` of the match was set. Not sent again until it was reset. */
+export interface NeedsAttentionEvent extends BaseEvent {
+	type: 'NEEDS_ATTENTION';
+	/** player who called an admin, `null` if it was set via the API */
+	player: IPlayer | null;
+	/** `null` if it was set via the API or if the player is not assigned to a team */
+	playerTeam: ITeam | null;
+}
+
 /** Saved in the database, available via HTTP and (some of them) sent as webhook. */
 export type Event =
 	| ChatEvent
@@ -166,4 +176,5 @@ export type Event =
 	| ElectionMapStep
 	| ElectionSideStep
 	| MatchCreateEvent
-	| MatchStopEvent;
+	| MatchStopEvent
+	| NeedsAttentionEvent;

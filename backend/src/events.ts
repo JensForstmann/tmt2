@@ -22,6 +22,7 @@ import {
 	MatchEndEvent,
 	MatchStopEvent,
 	MatchUpdateEvent,
+	NeedsAttentionEvent,
 	RoundEndEvent,
 	TMapMode,
 	TSideMode,
@@ -303,6 +304,16 @@ export const onMatchUpdate = (match: Match.Match, path: (string | number)[], val
 
 export const onMatchStop = (match: Match.Match) => {
 	const data: MatchStopEvent = getBaseEvent(match, 'MATCH_STOP');
+	send(match, data);
+};
+
+/** @param player player who called an admin, `null` if it was set via the API */
+export const onNeedsAttention = (match: Match.Match, player: IPlayer | null) => {
+	const data: NeedsAttentionEvent = {
+		...getBaseEvent(match, 'NEEDS_ATTENTION'),
+		player: player,
+		playerTeam: player?.team ? Match.getTeamByAB(match, player.team) : null,
+	};
 	send(match, data);
 };
 

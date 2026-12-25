@@ -9,6 +9,7 @@ import {
 	TTeamSides,
 } from '../../../common';
 import { SvgDelete, SvgNavigateNext } from '../assets/Icons';
+import { needsAttention } from '../utils/attentionAlert';
 import { createServerClock, formatDuration } from '../utils/duration';
 import { t } from '../utils/locale';
 import { mapStateLabel, matchStateLabel } from '../utils/stateLabels';
@@ -64,8 +65,6 @@ const Since: Component<{ timestamp: number | null; now: number }> = (props) => (
 		)}
 	</Show>
 );
-
-const needsAttention = (match: IMatch) => match.isLive && match.needsAttentionSince !== null;
 
 /** Live dot, match state and a badge if an admin was called. */
 const MatchStatus: Component<{ match: IMatch }> = (props) => (

@@ -13,10 +13,12 @@ import {
 	LogEvent,
 	getErrorMessage,
 } from '../../common';
+import { AttentionToasts } from './components/AttentionToasts';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { ConnectionBanner } from './components/ConnectionBanner';
 import { ErrorComponent } from './components/ErrorComponent';
 import { NavBar } from './components/NavBar';
+import { startAttentionAlerts } from './utils/attentionAlert';
 import { getToken, isLoggedIn } from './utils/auth';
 import { onKillFeedEvent } from './utils/killFeed';
 import { forgetMatchesNotFound, isMyMatch, myMatches } from './utils/myMatches';
@@ -201,6 +203,7 @@ const loadMatches = (state: 'AUTHED' | 'ANONYMOUS') => {
 
 export const App: Component<RouteSectionProps> = (props) => {
 	onMount(updateDarkClasses);
+	startAttentionAlerts();
 
 	// sticky elements below the header need its height, which changes with the connection banner
 	let header!: HTMLElement;
@@ -267,6 +270,7 @@ export const App: Component<RouteSectionProps> = (props) => {
 				<ErrorComponent errorMessage={errorMessage()} />
 				{props.children}
 			</main>
+			<AttentionToasts />
 			<ConfirmDialog />
 			<footer class="pt-8" />
 		</>

@@ -217,7 +217,7 @@ export const DemoPanel: Component<{ isFirstVisit: boolean }> = (props) => {
 	return (
 		<>
 			<Show when={isIntroShown()}>
-				<div class="bg-base-100 border-base-content/10 rounded-box fixed right-4 bottom-16 z-20 w-80 max-w-[calc(100vw-2rem)] border p-4 text-sm shadow-lg">
+				<div class="bg-base-100 border-base-content/10 rounded-box fixed bottom-16 left-4 z-20 w-80 max-w-[calc(100vw-2rem)] border p-4 text-sm shadow-lg">
 					<p class="font-semibold">Welcome to the TMT demo</p>
 					<p class="pt-1">
 						Everything runs in your browser, the matches and players are simulated. Try
@@ -242,7 +242,7 @@ export const DemoPanel: Component<{ isFirstVisit: boolean }> = (props) => {
 				fallback={
 					<button
 						ref={openButton.ref}
-						class="btn btn-primary fixed right-4 bottom-4 z-20 touch-none shadow-lg"
+						class="btn btn-primary fixed bottom-4 left-4 z-20 touch-none shadow-lg"
 						style={openButton.style()}
 						title="Drag to move"
 						onPointerDown={openButton.onPointerDown}
@@ -255,7 +255,7 @@ export const DemoPanel: Component<{ isFirstVisit: boolean }> = (props) => {
 				<section
 					ref={consoleWindow.ref}
 					aria-label="Game console of the demo"
-					class="bg-base-100 border-base-content/10 rounded-box fixed right-4 bottom-4 z-20 flex max-h-[calc(100dvh-1rem)] w-md max-w-[calc(100vw-1rem)] flex-col gap-2 overflow-y-auto border p-3 text-sm shadow-lg *:shrink-0"
+					class="bg-base-100 border-base-content/10 rounded-box fixed bottom-4 left-4 z-20 flex max-h-[calc(100dvh-1rem)] w-md max-w-[calc(100vw-1rem)] flex-col gap-2 overflow-y-auto border p-3 text-sm shadow-lg *:shrink-0"
 					style={consoleWindow.style()}
 				>
 					<div

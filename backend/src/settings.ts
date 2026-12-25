@@ -20,6 +20,7 @@ export const Settings = {
 		'MAP_START',
 		'MATCH_END',
 		'MATCH_STOP',
+		'NEEDS_ATTENTION',
 		'ROUND_END',
 	] satisfies EventType[] as EventType[],
 };

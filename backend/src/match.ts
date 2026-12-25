@@ -1262,6 +1262,7 @@ const onAdminCommand: commands.CommandHandler = async (e) => {
 		await say(e.match, 'ADMIN WAS ALREADY NOTIFIED');
 	} else {
 		e.match.data.needsAttentionSince = Date.now();
+		Events.onNeedsAttention(e.match, e.player);
 		MatchService.scheduleSave(e.match);
 		await say(e.match, `${GameServer.colors.red}ADMIN NOTIFIED`);
 	}
@@ -1769,7 +1770,11 @@ export const update = async (match: Match, dto: IMatchUpdateDto) => {
 	}
 
 	if (dto.needsAttentionSince !== undefined) {
+		const isNew = match.data.needsAttentionSince === null && dto.needsAttentionSince !== null;
 		match.data.needsAttentionSince = dto.needsAttentionSince;
+		if (isNew) {
+			Events.onNeedsAttention(match, null);
+		}
 	}
 
 	if (dto._restartElection) {

@@ -10,12 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Add scoreboard with live stats and a timer for the current phase (freeze time, pause, tactical timeout, round, bomb) on match detail page.
-- Add `.admin` ingame command which sets the new `needsAttentionSince` property on the match data.
+- Add `.admin` ingame command: players can call an admin, the match is then marked as needing attention.
+    - A notification bell in the frontend indicates how many matches need attention. New ones are also announced with a message, a marked browser tab and optionally a sound (off by default, selectable in the settings menu) while TMT is open in the browser.
+    - The new `needsAttentionSince` property on the match data is set. It can also be set and reset with the HTTP endpoint which updates a match.
+    - The new `NEEDS_ATTENTION` event (also sent as webhook) contains the player and the team.
 - Show users who are not logged in the matches which were created or opened in the same browser in the match list of the frontend. They can be removed from the list.
 - Add an about page to the frontend (replaces the info page): what TMT is, its version, commit and image build time with links to GitHub. Logged-in users also see the configuration and the WebSocket connections.
 - Add `tmtVersion`, `tmtCommitSha` and `tmtImageBuildTimestamp` to the HTTP `config` endpoint (no access token needed).
 - Add predefined match list filter to frontend to show all live matches which needs attention.
-- Add notification bell to frontend to indicate how many matches need attention.
 - Show the CSTV connection info (join link, connect command and delay) in the game server card on the match detail and game server page.
 - Show a summary of the election on the match detail page: who picked or banned which map, who chose which side, and who won the knife round and which side they chose.
 - Add `election.history` to the match data in the API: one entry per map step of the election with the team which picked or banned the map and the result of the side step. Matches created before this version have an empty history.
