@@ -915,6 +915,37 @@ describe('match flow', () => {
 		});
 	});
 
+	describe('map change after a restart of TMT', () => {
+		const getMapChanges = () =>
+			match.rconCommands.filter((command) => command.startsWith('changelevel'));
+
+		(['MAP_CHANGE', 'PENDING'] as const).forEach((state) => {
+			it(`is started again if the state was ${state}`, async () => {
+				match = await TestMatch.createElection(TEAMS);
+				await match.tick(5000);
+				// PENDING: TMT was killed after the election was finished, but before the announcement
+				match.matchMap.state = state;
+				match.clearCommands();
+
+				await match.restartTmt();
+				assert.equal(match.matchMap.state, 'MAP_CHANGE');
+				assert.deepEqual(getMapChanges(), []);
+
+				await match.tick(60_000);
+				assert.equal(match.matchMap.state, 'WARMUP');
+				assert.equal(getMapChanges().length, 1);
+			});
+		});
+
+		it('is not done again if the map was already changed', async () => {
+			await startWarmup();
+			await match.restartTmt();
+			await match.tick(60_000);
+			assert.equal(match.matchMap.state, 'WARMUP');
+			assert.deepEqual(getMapChanges(), []);
+		});
+	});
+
 	describe('log during a delay', () => {
 		const getChat = () =>
 			match.events.flatMap((event) => (event.type === 'CHAT' ? event.message : []));

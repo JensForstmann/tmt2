@@ -335,6 +335,12 @@ const init = async (match: Match) => {
 		const currentMatchMap = getCurrentMatchMap(match);
 		if (currentMatchMap?.state === 'IN_PROGRESS' || currentMatchMap?.state === 'PAUSED') {
 			await MatchMap.refreshOvertimeAndMaxRoundsSettings(match, currentMatchMap);
+		} else if (
+			currentMatchMap?.state === 'PENDING' ||
+			currentMatchMap?.state === 'MAP_CHANGE'
+		) {
+			// the delayed map change is only known in memory, so it was lost
+			await MatchMap.loadMap(match, currentMatchMap, true);
 		}
 	}
 };

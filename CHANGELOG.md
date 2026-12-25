@@ -69,6 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix "switch team internals" (`_switchTeamInternals`) not switching the winner of the knife round. Before, the wrong team could choose the starting side after the knife round.
 - Fix long responses of RCON commands (e.g. `cvarlist`) being cut off.
 - Fix the side pick being skipped in the election if the map of this step is fixed, and the map and side of the step before are fixed, too. The side of the step before was used instead.
+- Fix the map never being changed if TMT was restarted during the delay before the map change.
 
 ## [2.9.1] - 2024-10-08
 
