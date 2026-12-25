@@ -62,13 +62,7 @@ const restoreWorld = async (snapshot: Snapshot) => {
 	await MatchService.setup();
 
 	for (const data of MatchService.getAllMatchesFromDatabase()) {
-		const match = MatchService.get(data.id);
-		const matchMap = match && Match.getCurrentMatchMap(match);
-		if (match && matchMap?.state === 'MAP_CHANGE') {
-			// the map change is only scheduled in the memory of TMT
-			await MatchMap.loadMap(match, matchMap, true);
-		}
-		if (!match && !data.isStopped) {
+		if (!MatchService.get(data.id) && !data.isStopped) {
 			// finished, but the page was closed before the match was stopped
 			MatchService.removeStopped(data.id);
 			ManagedGameServers.free(data.gameServer, data.id);
