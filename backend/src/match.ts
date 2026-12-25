@@ -1106,6 +1106,9 @@ export const getOrCreatePlayer = (
 	// return object from match.data to access it via ProxyHandler (changeListener)
 	player = getDefined(match.data.players[match.data.players.length - 1]);
 
+	// not only scheduled: events of the player (e.g. kills) are saved immediately, too
+	Player.savePlayerToDb(match.data.id, player);
+
 	match.log(`Player ${player.steamId64} (${name}) created`);
 	MatchService.scheduleSave(match);
 	return player;

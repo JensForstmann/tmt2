@@ -12,6 +12,8 @@ import { TestBackend, waitFor } from './testBackend';
 const RCON_PASSWORD = 'secret';
 const GLOBAL = `Bearer ${TestBackend.TOKEN}`;
 const ALICE = { name: 'Alice', steamId64: '76561197960278073' };
+const BOB = { name: 'Bob', steamId64: '76561197960278074' };
+const CHANGED = 'changed';
 const RESTART_MESSAGE = 'say [TMT] TMT IS RESTARTING, THE MATCH CONTINUES';
 
 describe('shutdown', () => {
@@ -33,12 +35,12 @@ describe('shutdown', () => {
 		return backend;
 	};
 
-	const createMatch = async () => {
+	const createMatch = async (electionSteps?: IMatchCreateDto['electionSteps']) => {
 		const dto: IMatchCreateDto = {
 			mapPool: ['de_dust2'],
 			teamA: { name: 'Alpha' },
 			teamB: { name: 'Beta' },
-			electionSteps: [{ map: { mode: 'AGREE' }, side: { mode: 'KNIFE' } }],
+			electionSteps: electionSteps ?? [{ map: { mode: 'AGREE' }, side: { mode: 'KNIFE' } }],
 			gameServer: { ip: '127.0.0.1', port: gameServer.port, rconPassword: RCON_PASSWORD },
 		};
 		const response = await getBackend().request('POST', '/api/matches', {
@@ -56,32 +58,60 @@ describe('shutdown', () => {
 		(await getBackend().request('GET', `/api/matches/${id}`, { token: GLOBAL })).body as IMatch;
 
 	/** Changes the match in memory only: it's saved every two seconds, but time is mocked. */
-	const connectAlice = async (match: IMatch) => {
-		const line = `12/22/2026 - 20:00:00.000 - "${ALICE.name}<2><[U:1:12345]><>" connected, address "127.0.0.1:27005"`;
+	const changeMatch = async (match: IMatch) => {
+		const response = await getBackend().request('PATCH', `/api/matches/${match.id}`, {
+			token: GLOBAL,
+			body: { passthrough: CHANGED },
+		});
+		assert.equal(response.status, 204);
+	};
+
+	const sendLog = async (match: IMatch, ...lines: string[]) => {
+		const body = lines.map((line) => `12/22/2026 - 20:00:00.000 - ${line}\n`).join('');
 		const response = await getBackend().request(
 			'POST',
 			`/api/matches/${match.id}/server/log/${match.logSecret}`,
-			{ body: `${line}\n` }
+			{ body }
 		);
 		assert.equal(response.status, 200);
+	};
+
+	const connectAlice = async (match: IMatch) => {
+		await sendLog(
+			match,
+			`"${ALICE.name}<2><[U:1:12345]><>" connected, address "127.0.0.1:27005"`
+		);
 		await waitFor(async () =>
 			(await getMatch(match.id)).players.some((p) => p.name === ALICE.name) ? true : undefined
 		);
 	};
 
-	const getSavedPlayers = (storageFolder: string, matchId: string) => {
+	const readDb = <T>(storageFolder: string, sql: string, matchId: string) => {
 		const db = new Database(path.join(storageFolder, 'sqlite3.db'), { readonly: true });
 		try {
-			return db
-				.prepare<[string], { steamId64: string }>(
-					'SELECT steamId64 FROM matchPlayer WHERE matchId = ?'
-				)
-				.all(matchId)
-				.map((row) => row.steamId64);
+			return db.prepare<[string], T>(sql).all(matchId);
 		} finally {
 			db.close();
 		}
 	};
+	const getSavedPlayers = (storageFolder: string, matchId: string) =>
+		readDb<{ steamId64: string }>(
+			storageFolder,
+			'SELECT steamId64 FROM matchPlayer WHERE matchId = ? ORDER BY steamId64',
+			matchId
+		).map((row) => row.steamId64);
+	const isChangeSaved = (storageFolder: string, matchId: string) =>
+		readDb<{ passthrough: string | null }>(
+			storageFolder,
+			'SELECT passthrough FROM match WHERE id = ?',
+			matchId
+		)[0]?.passthrough === CHANGED;
+	const getSavedKills = (storageFolder: string, matchId: string) =>
+		readDb<{ from: string; to: string }>(
+			storageFolder,
+			'SELECT "from", "to" FROM matchPlayerEventKill WHERE matchId = ?',
+			matchId
+		);
 
 	const getSaid = () =>
 		gameServer.commands.filter((c) => c.startsWith('say ')).map((c) => removeColors(c));
@@ -89,11 +119,13 @@ describe('shutdown', () => {
 	it('saves the matches and continues them after the restart', async () => {
 		const match = await createMatch();
 		await connectAlice(match);
+		await changeMatch(match);
 		const { storageFolder } = getBackend();
 
 		assert.equal(await getBackend().stop(), 0);
 		// the database is closed properly: the WAL file was merged into the database
 		assert.equal(existsSync(path.join(storageFolder, 'sqlite3.db-wal')), false);
+		assert.equal(isChangeSaved(storageFolder, match.id), true);
 		assert.deepEqual(getSavedPlayers(storageFolder, match.id), [ALICE.steamId64]);
 
 		backend = await TestBackend.start(storageFolder);
@@ -116,15 +148,14 @@ describe('shutdown', () => {
 
 	it('saves before it waits for a game server which does not answer', async () => {
 		const match = await createMatch();
-		await connectAlice(match);
+		await changeMatch(match);
 		const { storageFolder } = getBackend();
+		assert.equal(isChangeSaved(storageFolder, match.id), false);
 		gameServer.respond = (command) =>
 			command.startsWith('say ') ? null : `response to ${command}`;
 
 		const exitCode = getBackend().stop();
-		await waitFor(() =>
-			getSavedPlayers(storageFolder, match.id).length > 0 ? true : undefined
-		);
+		await waitFor(() => (isChangeSaved(storageFolder, match.id) ? true : undefined));
 		// the rcon command times out after 2 seconds
 		await getBackend().tick(2000);
 		assert.equal(await exitCode, 0);
@@ -133,11 +164,55 @@ describe('shutdown', () => {
 
 	it('does not save the matches if TMT is killed', async () => {
 		const match = await createMatch();
-		await connectAlice(match);
+		await changeMatch(match);
 		const { storageFolder } = getBackend();
 		await getBackend().kill();
 		backend = undefined;
-		assert.deepEqual(getSavedPlayers(storageFolder, match.id), []);
+		assert.equal(isChangeSaved(storageFolder, match.id), false);
+	});
+
+	it('knows the players of all saved events if TMT is killed', async () => {
+		const match = await createMatch([
+			{
+				map: { mode: 'FIXED', fixed: 'de_dust2' },
+				side: { mode: 'FIXED', fixed: 'TEAM_A_CT' },
+			},
+		]);
+		const { storageFolder } = getBackend();
+		const waitForMapState = (state: string) =>
+			waitFor(async () =>
+				(await getMatch(match.id)).matchMaps[0]?.state === state ? true : undefined
+			);
+		await waitForMapState('MAP_CHANGE');
+		await getBackend().tick(15_000);
+		await waitForMapState('WARMUP');
+		const response = await getBackend().request(
+			'PATCH',
+			`/api/matches/${match.id}/matchMap/0`,
+			{ token: GLOBAL, body: { state: 'IN_PROGRESS' } }
+		);
+		assert.equal(response.status, 204);
+		await getBackend().tick(2000); // saves the map
+
+		// both players are new
+		await sendLog(
+			match,
+			'Starting Freeze period',
+			'MatchStatus: Score: 0:0 on map "de_dust2" RoundsPlayed: 0',
+			'World triggered "Round_Start"',
+			`"${ALICE.name}<2><[U:1:12345]><CT>" [0 0 0] killed "${BOB.name}<3><[U:1:12346]><TERRORIST>" [1 1 1] with "awp"`
+		);
+		await waitFor(() => (getSavedKills(storageFolder, match.id).length > 0 ? true : undefined));
+		await getBackend().kill();
+		backend = undefined;
+
+		assert.deepEqual(getSavedKills(storageFolder, match.id), [
+			{ from: ALICE.steamId64, to: BOB.steamId64 },
+		]);
+		assert.deepEqual(getSavedPlayers(storageFolder, match.id), [
+			ALICE.steamId64,
+			BOB.steamId64,
+		]);
 	});
 });
 
