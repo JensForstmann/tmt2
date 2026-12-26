@@ -55,6 +55,7 @@ const send = (match: Match.Match, data: Event) => {
 				'Content-Type': 'application/json',
 			},
 			body: JSON.stringify(data),
+			signal: AbortSignal.timeout(Settings.WEBHOOK_TIMEOUT),
 		}).catch((err: unknown) => {
 			console.warn(
 				`Sending ${data.type} webhook for match ${match.data.id} to ${url} failed: ${String(err)}`

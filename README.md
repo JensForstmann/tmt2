@@ -772,7 +772,8 @@ The first four properties are part of every event. Use the `passthrough` propert
 to store the ids of your own system, so you can assign the events to your data.
 All events are described in [`common/types/events.ts`](common/types/events.ts).
 
-Events are sent only once: the response is ignored and failed requests are not repeated.
+Events are sent only once: the response is ignored and failed requests
+(e.g. connection errors, error status codes or no response within 10 seconds) are not repeated.
 Missed events can be requested with `GET /api/matches/{id}/events` (returns the last 1000 events of the match,
 including types which are not sent as webhook).
 

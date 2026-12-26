@@ -11,6 +11,10 @@ export const Settings = {
 	 * Unit: ms
 	 */
 	MATCH_END_ACTION_DELAY: 60000,
+	/**
+	 * Unit: ms
+	 */
+	WEBHOOK_TIMEOUT: 10000,
 	WEBHOOK_EVENTS: [
 		'CHAT',
 		'KNIFE_END',

@@ -7,6 +7,7 @@ import { getKnifeWinnerSide, IElectionStep, IMatchCreateDto, TTeamAB } from '../
 import { db } from '../src/database';
 import { getDefined } from '../src/getDefined';
 import * as MatchService from '../src/matchService';
+import { Settings } from '../src/settings';
 import { TestMatch } from './testMatch';
 
 // Alice is always in team Alpha, Bob always in team Beta
@@ -152,6 +153,42 @@ describe('match flow', () => {
 				server.closeAllConnections();
 				server.close();
 			}
+		});
+
+		it('cancels the webhook request after the timeout and does not repeat it', async (t) => {
+			t.mock.property(Settings, 'WEBHOOK_TIMEOUT', 100);
+			const warn = t.mock.method(console, 'warn', () => undefined);
+			let requestCount = 0;
+			const closed = Promise.withResolvers<undefined>();
+			// never sends a response
+			const server = createServer((req, res) => {
+				let body = '';
+				req.on('data', (chunk: Buffer) => (body += chunk.toString()));
+				req.on('end', () => {
+					if (body.includes('NEEDS_ATTENTION')) {
+						requestCount++;
+						res.on('close', () => closed.resolve(undefined));
+					}
+				});
+			}).listen(0, '127.0.0.1');
+			// also closes the server if the request is never canceled
+			t.after(() => {
+				server.closeAllConnections();
+				server.close();
+			});
+			await once(server, 'listening');
+			const { port } = server.address() as AddressInfo;
+			await startWarmup({ webhookUrl: `http://127.0.0.1:${port}` });
+			await alice('.admin');
+			await closed.promise;
+			// enough time for another request (setTimeout is mocked)
+			await once(AbortSignal.timeout(300), 'abort');
+			assert.equal(requestCount, 1);
+			const warnings = warn.mock.calls
+				.map((call) => String(call.arguments[0]))
+				.filter((warning) => warning.includes('NEEDS_ATTENTION webhook'));
+			assert.equal(warnings.length, 1);
+			assert.match(getDefined(warnings[0]), /TimeoutError/);
 		});
 	});
 
