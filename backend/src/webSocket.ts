@@ -37,6 +37,12 @@ const CLIENTS = new Map<WebSocket, Client>();
  */
 const PING_INTERVAL_MS = 30_000;
 
+/**
+ * Maximum size of a message from a client (bytes), the connection is closed if it's exceeded.
+ * The largest message of the frontend is GET_MATCHES with the ids and secrets of 100 matches (about 7 KB).
+ */
+const MAX_PAYLOAD = 100 * 1024;
+
 class FatalError extends Error {}
 
 class ResponseError extends Error {}
@@ -59,6 +65,7 @@ export const setup = (httpServer: http.Server) => {
 	wsServer = new WebSocket.Server({
 		server: httpServer,
 		path: '/ws',
+		maxPayload: MAX_PAYLOAD,
 	});
 	wsServer.on('connection', (webSocket: WebSocket, req) => {
 		CLIENTS.set(webSocket, {
@@ -82,6 +89,14 @@ export const setup = (httpServer: http.Server) => {
 
 		webSocket.on('message', (data) => {
 			onMessage(webSocket, data);
+		});
+
+		// e.g. message too large or invalid frame: without a listener the error would crash TMT.
+		// The connection is closed automatically.
+		webSocket.on('error', (err) => {
+			console.warn(
+				`Error in webSocket connection from ${req.socket.remoteAddress ?? 'unknown'}: ${String(err)}`
+			);
 		});
 
 		webSocket.on('close', () => CLIENTS.delete(webSocket));

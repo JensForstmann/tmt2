@@ -281,6 +281,22 @@ describe('HTTP API', () => {
 				ws.close();
 			}
 		});
+
+		it('closes the connection if a message is too large, but keeps running', async () => {
+			const ws = new WebSocket(backend.url.replace('http', 'ws') + '/ws');
+			await new Promise((resolve, reject) => {
+				ws.onopen = resolve;
+				ws.onerror = reject;
+			});
+			const closeCode = new Promise<number>((resolve) => {
+				ws.onclose = (ev) => {
+					resolve(ev.code);
+				};
+			});
+			ws.send('x'.repeat(100 * 1024 + 1));
+			assert.equal(await closeCode, 1009);
+			await get('/api/debug');
+		});
 	});
 
 	describe('create', () => {
