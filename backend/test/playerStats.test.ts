@@ -444,6 +444,16 @@ describe('player stats', () => {
 		assertRows('Suicide', [{ to: STEAM_IDS[CAROL], weapon: 'world' }]);
 	});
 
+	it('counts the rounds before a player joined for the average damage, same as ingame', async () => {
+		await match.log(attack(ALICE, BOB, { damage: 60, health: 40 }));
+		await match.endRound('CT', 1, 0);
+		await match.startRound(1, 0);
+		await match.log(attack(CAROL, BOB, { damage: 40, health: 60 }));
+		await match.endRound('CT', 2, 0);
+		assertStats(ALICE, { damage: 60, averageDamagePerRound: 30 });
+		assertStats(CAROL, { damage: 40, averageDamagePerRound: 20 });
+	});
+
 	it('calculates the average damage per round again after a loaded round backup', async () => {
 		await match.log(attack(ALICE, BOB, { damage: 60, health: 40 }));
 		await match.endRound('CT', 1, 0);

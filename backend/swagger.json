@@ -860,7 +860,8 @@
 					},
 					"averageDamagePerRound": {
 						"type": "number",
-						"format": "double"
+						"format": "double",
+						"description": "Damage divided by all finished rounds of the map (same as ingame), also the ones before the player joined."
 					},
 					"health": {
 						"type": "number",

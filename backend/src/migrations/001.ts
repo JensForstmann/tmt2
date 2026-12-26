@@ -540,17 +540,6 @@ const migrateLogs = () => {
 
 const createMatchPlayerEventTables = () => {
 	db.prepare(
-		`CREATE TABLE IF NOT EXISTS matchPlayerEventRound (
-            timestamp TEXT NOT NULL,
-            matchId TEXT NOT NULL,
-            mapIndex INTEGER NOT NULL,
-            roundNumber INTEGER NOT NULL,
-            playerSteamId64 TEXT NOT NULL,
-            PRIMARY KEY (matchId, mapIndex, roundNumber, playerSteamId64)
-            FOREIGN KEY (matchId, mapIndex) REFERENCES matchMap (matchId, "index") ON UPDATE CASCADE ON DELETE CASCADE
-        ) STRICT`
-	).run();
-	db.prepare(
 		`CREATE TABLE IF NOT EXISTS matchPlayerEventAttack (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             timestamp TEXT NOT NULL,

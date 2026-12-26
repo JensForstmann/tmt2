@@ -11,6 +11,7 @@ export interface PlayerStats {
 	damage: number;
 	utilityDamage: number;
 	enemiesFlashed: number;
+	/** Damage divided by all finished rounds of the map (same as ingame), also the ones before the player joined. */
 	averageDamagePerRound: number;
 	/** Health (could be lower in game, because the server doesn't send data for fall damage) */
 	health: number;

@@ -654,19 +654,7 @@ export const getWinner = (matchMap: IMatchMap) => {
 	return matchMap.score.teamA > matchMap.score.teamB ? 'TEAM_A' : 'TEAM_B';
 };
 
-export const getOrCreatePlayerStats = (
-	match: Match.Match,
-	matchMap: IMatchMap,
-	player: IPlayer
-): PlayerStats => {
-	PlayerEvent.savePlayerEventRoundToDb({
-		timestamp: new Date().toISOString(),
-		matchId: match.data.id,
-		mapIndex: match.data.currentMap,
-		roundNumber: matchMap.score.teamA + matchMap.score.teamB,
-		playerSteamId64: player.steamId64,
-	});
-
+export const getOrCreatePlayerStats = (matchMap: IMatchMap, player: IPlayer): PlayerStats => {
 	let playerStats = matchMap.playerStats.find((ps) => ps.steamId64 === player.steamId64);
 	if (playerStats) {
 		return playerStats;

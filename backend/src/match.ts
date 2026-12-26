@@ -916,12 +916,6 @@ const onLogLine = async (match: Match, line: string, receivedAt: number) => {
 					deletedRows += result.changes;
 				});
 				if (deletedRows > 0) {
-					const result = db
-						.prepare(
-							'DELETE FROM matchPlayerEventRound WHERE matchId = :matchId AND mapIndex = :mapIndex AND roundNumber >= :roundNumber'
-						)
-						.run(params);
-					deletedRows += result.changes;
 					match.log(
 						`Deleted ${deletedRows} old player events from database. Assuming round backup was loaded. Recalculate player stats.`
 					);
@@ -1141,7 +1135,7 @@ const onPlayerLogLine = async (
 		updatePlayerSide(match, player, toTeam, false, true);
 		const currentMatchMap = getCurrentMatchMap(match);
 		if (currentMatchMap) {
-			MatchMap.getOrCreatePlayerStats(match, currentMatchMap, player).side = player.side;
+			MatchMap.getOrCreatePlayerStats(currentMatchMap, player).side = player.side;
 		}
 		teamString = toTeam;
 		await checkPlayerTeamAssignment(match, player, teamString);
@@ -1166,7 +1160,7 @@ const onPlayerLogLine = async (
 
 		const currentMatchMap = getCurrentMatchMap(match);
 		if (currentMatchMap) {
-			MatchMap.getOrCreatePlayerStats(match, currentMatchMap, player).state = 'DISCONNECTED';
+			MatchMap.getOrCreatePlayerStats(currentMatchMap, player).state = 'DISCONNECTED';
 		}
 
 		// a finished match starts again after the match end delay anyway (see onMatchEnd)

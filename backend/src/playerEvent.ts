@@ -5,7 +5,6 @@ import {
 	PlayerEventAttack,
 	PlayerEventBlind,
 	PlayerEventKill,
-	PlayerEventRound,
 	PlayerEventSuicide,
 	PlayerStats,
 } from '../../common';
@@ -25,10 +24,6 @@ interface BasePlayerEvent {
 
 type BasePlayerEventWithTime = BasePlayerEvent & {
 	roundTimeMs: number;
-};
-
-export type TDbPlayerEventRound = BasePlayerEvent & {
-	playerSteamId64: string;
 };
 
 export type TDbPlayerEventAttack = BasePlayerEventWithTime & {
@@ -269,24 +264,6 @@ export const playerStatsFromDb = (dbRow: IDbPlayerStats): PlayerStats => {
 	};
 };
 
-export const savePlayerEventRoundToDb = (pe: PlayerEventRound) => {
-	db.prepare<TDbPlayerEventRound>(
-		`INSERT INTO matchPlayerEventRound (
-            timestamp,
-            matchId,
-            mapIndex,
-            roundNumber,
-            playerSteamId64
-        ) VALUES (
-            :timestamp,
-            :matchId,
-            :mapIndex,
-            :roundNumber,
-            :playerSteamId64
-        ) ON CONFLICT (matchId, mapIndex, roundNumber, playerSteamId64) DO NOTHING`
-	).run(pe);
-};
-
 export const savePlayerEventAttackToDb = (pe: PlayerEventAttack) => {
 	db.prepare<TDbPlayerEventAttack>(
 		`INSERT INTO matchPlayerEventAttack (
@@ -519,7 +496,7 @@ export const onPlayerLogLine = async (
 
 	const roundTimeMs = Date.now() - currentMatchMap.lastRoundStart;
 
-	const playerStats = MatchMap.getOrCreatePlayerStats(match, currentMatchMap, player);
+	const playerStats = MatchMap.getOrCreatePlayerStats(currentMatchMap, player);
 
 	const xyzPattern = /\[(-?\d+) (-?\d+) (-?\d+)\]/;
 	const playerPattern = /"(.*?)<(\d+)><(.*?)><(CT|TERRORIST)>"/;
@@ -553,7 +530,7 @@ export const onPlayerLogLine = async (
 		const victimTeamString = attackMatch[7] as 'CT' | 'TERRORIST';
 		const victimSide = Player.getSideFromTeamString(victimTeamString);
 		const victim = Match.getOrCreatePlayer(match, victimName, victimSteamId, victimTeamString);
-		const victimStats = MatchMap.getOrCreatePlayerStats(match, currentMatchMap, victim);
+		const victimStats = MatchMap.getOrCreatePlayerStats(currentMatchMap, victim);
 		const victimHealthPost = Number.parseInt(getDefined(attackMatch[14]));
 		const victimArmorPost = Number.parseInt(getDefined(attackMatch[15]));
 		const weapon = getDefined(attackMatch[11]);
@@ -645,7 +622,7 @@ export const onPlayerLogLine = async (
 		const victimTeamString = killMatch[7] as 'CT' | 'TERRORIST';
 		const victimSide = Player.getSideFromTeamString(victimTeamString);
 		const victim = Match.getOrCreatePlayer(match, victimName, victimSteamId, victimTeamString);
-		const victimStats = MatchMap.getOrCreatePlayerStats(match, currentMatchMap, victim);
+		const victimStats = MatchMap.getOrCreatePlayerStats(currentMatchMap, victim);
 		const isFriendlyFire = player.side === victimSide;
 		const headShot = killMatch[12]?.includes('headshot') ?? false;
 		savePlayerEventKillToDb({
@@ -738,7 +715,7 @@ export const onPlayerLogLine = async (
 		const victimTeamString = assistMatch[4] as 'CT' | 'TERRORIST';
 		const victimSide = Player.getSideFromTeamString(victimTeamString);
 		const victim = Match.getOrCreatePlayer(match, victimName, victimSteamId, victimTeamString);
-		MatchMap.getOrCreatePlayerStats(match, currentMatchMap, victim);
+		MatchMap.getOrCreatePlayerStats(currentMatchMap, victim);
 		const isFriendlyFire = player.side === victimSide;
 		savePlayerEventAssistToDb({
 			timestamp: new Date().toISOString(),
@@ -782,8 +759,8 @@ export const onPlayerLogLine = async (
 			attackerSteamId,
 			attackerTeamString
 		);
-		const attackerStats = MatchMap.getOrCreatePlayerStats(match, currentMatchMap, attacker);
-		MatchMap.getOrCreatePlayerStats(match, currentMatchMap, player);
+		const attackerStats = MatchMap.getOrCreatePlayerStats(currentMatchMap, attacker);
+		MatchMap.getOrCreatePlayerStats(currentMatchMap, player);
 		const isFriendlyFire = player.side === attackerSide;
 		savePlayerEventBlindToDb({
 			timestamp: new Date().toISOString(),
@@ -812,7 +789,7 @@ export const onPlayerLogLine = async (
 	}
 	if (moneyMatch) {
 		const money = parseInt(getDefined(moneyMatch[4]));
-		MatchMap.getOrCreatePlayerStats(match, currentMatchMap, player).money = money;
+		MatchMap.getOrCreatePlayerStats(currentMatchMap, player).money = money;
 		return;
 	}
 

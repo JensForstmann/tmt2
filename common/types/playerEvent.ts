@@ -13,11 +13,6 @@ interface BasePlayerEventWithTime extends BasePlayerEvent {
 	roundTimeMs: number;
 }
 
-/** Player took part in a specific round. */
-export interface PlayerEventRound extends BasePlayerEvent {
-	playerSteamId64: string;
-}
-
 /** One player attacks/damages another player. */
 export interface PlayerEventAttack extends BasePlayerEventWithTime {
 	from: string;
