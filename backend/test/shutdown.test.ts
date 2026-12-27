@@ -156,13 +156,17 @@ describe('shutdown', () => {
 		const { storageFolder } = getBackend();
 		const lastSavedAt = getLastSavedAt(storageFolder, match.id);
 		await getBackend().tick(1);
+		// only this command: an earlier message might still be on its way, and would block the next ones
+		const isRestartMessage = (command: string) => removeColors(command) === RESTART_MESSAGE;
 		gameServer.respond = (command) =>
-			command.startsWith('say ') ? null : `response to ${command}`;
+			isRestartMessage(command) ? null : `response to ${command}`;
 
 		const exitCode = getBackend().stop();
 		await waitFor(() =>
 			getLastSavedAt(storageFolder, match.id) > lastSavedAt ? true : undefined
 		);
+		// the time must not pass before the command is sent, otherwise it never times out
+		await waitFor(() => (gameServer.commands.some(isRestartMessage) ? true : undefined));
 		// the rcon command times out after 2 seconds
 		await getBackend().tick(2000);
 		assert.equal(await exitCode, 0);
