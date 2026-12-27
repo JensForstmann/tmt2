@@ -472,6 +472,18 @@ export const saveMatchPlayerStatsToDb = (
 	).run(playerStatsToDb(matchId, mapIndex, playerStats));
 };
 
+/** Log lines with these texts should be recognized by `onPlayerLogLine`. */
+const EVENT_KEYWORDS = [
+	'attacked',
+	'killed "', // not: killed other "prop_dynamic<436>"
+	'suicide',
+	'assisted',
+	'blinded',
+	'money',
+	'buyzone',
+	'triggered',
+];
+
 export const onPlayerLogLine = async (
 	match: Match.Match,
 	player: IPlayer,
@@ -519,11 +531,6 @@ export const onPlayerLogLine = async (
 			.join('')
 	);
 	const attackMatch = remainingLine.match(attackPattern);
-	if (remainingLine.includes('attacked') && !attackMatch) {
-		console.log('found "attacked" but got no regexp match:');
-		console.log('line', remainingLine);
-		console.log('pattern', attackPattern.source);
-	}
 	if (attackMatch) {
 		const victimName = getDefined(attackMatch[4]);
 		const victimSteamId = getDefined(attackMatch[6]);
@@ -611,11 +618,6 @@ export const onPlayerLogLine = async (
 			.join('')
 	);
 	const killMatch = remainingLine.match(killPattern);
-	if (remainingLine.includes('killed "') && !killMatch) {
-		console.log('found "killed" but got no regexp match:');
-		console.log('line', remainingLine);
-		console.log('pattern', killPattern.source);
-	}
 	if (killMatch) {
 		const victimName = getDefined(killMatch[4]);
 		const victimSteamId = getDefined(killMatch[6]);
@@ -662,11 +664,6 @@ export const onPlayerLogLine = async (
 		[/^/, xyzPattern, / committed suicide with "(.*)"/].map((x) => x.source).join('')
 	);
 	const suicideMatch = remainingLine.match(suicidePattern);
-	if (remainingLine.includes('suicide') && !suicideMatch) {
-		console.log('found "suicide" but got no regexp match:');
-		console.log('line', remainingLine);
-		console.log('pattern', suicidePattern.source);
-	}
 	if (suicideMatch) {
 		savePlayerEventSuicideToDb({
 			timestamp: new Date().toISOString(),
@@ -700,15 +697,11 @@ export const onPlayerLogLine = async (
 	// }
 
 	// assisted killing "Skullhead<4><BOT><CT>"
+	// flash-assisted killing "Skullhead<4><BOT><CT>" (CS2 counts it as an assist, too)
 	const assistPattern = new RegExp(
-		[/^assisted killing /, playerPattern].map((x) => x.source).join('')
+		[/^(?:flash-)?assisted killing /, playerPattern].map((x) => x.source).join('')
 	);
 	const assistMatch = remainingLine.match(assistPattern);
-	if (remainingLine.includes('assisted') && !assistMatch) {
-		console.log('found "assisted" but got no regexp match:');
-		console.log('line', remainingLine);
-		console.log('pattern', assistPattern.source);
-	}
 	if (assistMatch) {
 		const victimName = getDefined(assistMatch[1]);
 		const victimSteamId = getDefined(assistMatch[3]);
@@ -743,11 +736,6 @@ export const onPlayerLogLine = async (
 			.join('')
 	);
 	const blindMatch = remainingLine.match(blindPattern);
-	if (remainingLine.includes('blinded') && !blindMatch) {
-		console.log('found "blinded" but got no regexp match:');
-		console.log('line', remainingLine);
-		console.log('pattern', blindPattern.source);
-	}
 	if (blindMatch) {
 		const attackerName = getDefined(blindMatch[2]);
 		const attackerSteamId = getDefined(blindMatch[4]);
@@ -782,11 +770,6 @@ export const onPlayerLogLine = async (
 	// money change 6500+300 = $6800
 	const moneyPattern = new RegExp(/^money change (\d+)(\+|-)(\d+) = \$(\d+)/);
 	const moneyMatch = moneyPattern.exec(remainingLine);
-	if (remainingLine.includes('money') && !moneyMatch) {
-		console.log('found "money" but got no regexp match:');
-		console.log('line', remainingLine);
-		console.log('pattern', moneyPattern.source);
-	}
 	if (moneyMatch) {
 		const money = parseInt(getDefined(moneyMatch[4]));
 		MatchMap.getOrCreatePlayerStats(currentMatchMap, player).money = money;
@@ -798,11 +781,6 @@ export const onPlayerLogLine = async (
 	// left buyzone with [ ]
 	const leftBuyzonePattern = new RegExp(/^left buyzone with \[(.*)\]/);
 	const leftBuyzoneMatch = leftBuyzonePattern.exec(remainingLine);
-	if (remainingLine.includes('buyzone') && !leftBuyzoneMatch) {
-		console.log('found "buyzone" but got no regexp match:');
-		console.log('line', remainingLine);
-		console.log('pattern', leftBuyzonePattern.source);
-	}
 	if (leftBuyzoneMatch) {
 		const items = getDefined(leftBuyzoneMatch[1])
 			.split(' ')
@@ -823,6 +801,7 @@ export const onPlayerLogLine = async (
 		if (!armorUpdated) {
 			playerStats.armor = 0;
 		}
+		return;
 	}
 
 	// triggered "Dropped_The_Bomb"
@@ -833,11 +812,6 @@ export const onPlayerLogLine = async (
 	// triggered "Begin_Bomb_Defuse_With_Kit"
 	const triggerPattern = new RegExp(/^triggered "(.*)"(?: at bombsite (A|B))?/);
 	const triggerMatch = triggerPattern.exec(remainingLine);
-	if (remainingLine.includes('triggered') && !triggerMatch) {
-		console.log('found "triggered" but got no regexp match:');
-		console.log('line', remainingLine);
-		console.log('pattern', triggerPattern.source);
-	}
 	if (triggerMatch) {
 		const x = getDefined(triggerMatch[1]);
 		if (x === 'Dropped_The_Bomb' || x === 'Planted_The_Bomb') {
@@ -902,6 +876,13 @@ export const onPlayerLogLine = async (
 	// sv_throw_flashgrenade -1281.259 -1255.228 -296.628 0.000 0.000 0.000 -648.757 177.601 56.548 600.000 449.000 0.000 43
 	// sv_throw_smokegrenade -1281.543 -1258.424 -301.078 0.000 0.000 0.000 -660.748 42.787 -131.172 600.000 -614.000 0.000 45 2
 	// sv_throw_molotov -1280.607 -1253.184 -298.146 0.000 0.000 0.000 -621.258 263.834 -7.461 600.000 675.000 0.000 46
+
+	// probably the format of the log line was changed by an update of the game
+	if (EVENT_KEYWORDS.some((keyword) => remainingLine.includes(keyword))) {
+		match.log(
+			`Unrecognized log line of player ${player.steamId64} (${player.name}): ${remainingLine}`
+		);
+	}
 };
 
 export const getAverageDamagePerRound = (damage: number, roundsPlayed: number) => {

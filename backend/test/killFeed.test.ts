@@ -142,7 +142,7 @@ describe('kill feed', () => {
 		]);
 	});
 
-	it('contains assists, flash assists do not count for the stats', async () => {
+	it('contains assists and flash assists, both count for the stats', async () => {
 		await connect(await TestMatch.createLive());
 		await match.log(
 			kill(ALICE, BOB, 'ak47'),
@@ -161,7 +161,7 @@ describe('kill feed', () => {
 		const stats = match.matchMap.playerStats.find(
 			(ps) => ps.steamId64 === PLAYERS.bot.steamId64
 		);
-		assert.equal(stats?.assists, 1);
+		assert.equal(stats?.assists, 2);
 	});
 
 	it('contains deaths without a killer only once', async () => {

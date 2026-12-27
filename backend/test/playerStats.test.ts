@@ -59,6 +59,11 @@ describe('player stats', () => {
 			)
 			.all(match.data.id);
 
+	const getUnrecognizedLines = () =>
+		match.events.flatMap((event) =>
+			event.type === 'LOG' && event.message.startsWith('Unrecognized') ? event.message : []
+		);
+
 	beforeEach(async () => {
 		match = await TestMatch.createLive();
 	});
@@ -184,6 +189,31 @@ describe('player stats', () => {
 			);
 			assertStats(ALICE, { assists: 1, kills: 0 });
 		});
+
+		it('counts flash assists like normal assists', async () => {
+			await match.log(
+				`${ALICE} flash-assisted killing ${BOB}`,
+				`${ALICE} flash-assisted killing ${CAROL}`
+			);
+			assertStats(ALICE, { assists: 1, kills: 0 });
+			assert.equal(getRows('Assist').length, 2);
+			assert.deepEqual(getUnrecognizedLines(), []);
+		});
+	});
+
+	it('writes unrecognized log lines into the match log', async () => {
+		await match.log(
+			`${ALICE} assisted in killing ${BOB}`,
+			// these are fine
+			`${ALICE} purchased "hegrenade"`,
+			`${ALICE} ${POSITION} killed other "prop_dynamic<436>" ${POSITION} with "knife_t"`,
+			`${ALICE} left buyzone with [ weapon_knife ]`,
+			kill(ALICE, '"attacked<6><BOT><TERRORIST>"')
+		);
+		assert.deepEqual(getUnrecognizedLines(), [
+			`Unrecognized log line of player ${getDefined(STEAM_IDS[ALICE])} (Alice): assisted in killing ${BOB}`,
+		]);
+		assertStats(ALICE, { assists: 0, kills: 1 });
 	});
 
 	it('counts flashed enemies, but not flashed teammates', async () => {
