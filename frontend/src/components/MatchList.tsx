@@ -8,11 +8,25 @@ import {
 	TTeamAB,
 	TTeamSides,
 } from '../../../common';
-import { SvgDelete, SvgNavigateNext } from '../assets/Icons';
+import {
+	SvgDelete,
+	SvgKeyboardArrowDown,
+	SvgKeyboardArrowUp,
+	SvgNavigateNext,
+} from '../assets/Icons';
 import { needsAttention } from '../utils/attentionAlert';
 import { createServerClock, formatDuration } from '../utils/duration';
 import { t } from '../utils/locale';
 import { hasMapScore } from '../utils/mapScore';
+import {
+	getCurrentMap,
+	getNextSort,
+	getOnlinePlayerCount,
+	IMatchSort,
+	isSortableColumn,
+	sortMatches,
+	TSortableColumn,
+} from '../utils/matchSort';
 import { mapStateLabel, matchStateLabel } from '../utils/stateLabels';
 
 export const MatchTableColumns = [
@@ -83,8 +97,6 @@ const MatchStatus: Component<{ match: IMatch }> = (props) => (
 	</div>
 );
 
-const currentMap = (match: IMatch) => match.matchMaps[match.currentMap] as IMatchMap | undefined;
-
 /** Color of the dot: green while played, orange while paused, blue while getting ready, otherwise grey. */
 const mapStatusClass = (match: IMatch, map: IMatchMap) => {
 	if (!match.isLive) {
@@ -118,7 +130,7 @@ const MapStatus: Component<{ match: IMatch; map: IMatchMap }> = (props) => (
 /** Score of the current map, while it is played each team's score has the color of its side. */
 const MapScore: Component<{ match: IMatch }> = (props) => {
 	const side = (team: TTeamAB): TTeamSides | null => {
-		const map = currentMap(props.match);
+		const map = getCurrentMap(props.match);
 		if (
 			!map ||
 			props.match.state !== 'MATCH_MAP' ||
@@ -141,15 +153,52 @@ const MapScore: Component<{ match: IMatch }> = (props) => {
 	);
 	return (
 		<span class="inline-flex items-center gap-0.5 font-semibold whitespace-nowrap tabular-nums">
-			<Score team="TEAM_A" score={currentMap(props.match)?.score.teamA ?? 0} />:
-			<Score team="TEAM_B" score={currentMap(props.match)?.score.teamB ?? 0} />
+			<Score team="TEAM_A" score={getCurrentMap(props.match)?.score.teamA ?? 0} />:
+			<Score team="TEAM_B" score={getCurrentMap(props.match)?.score.teamB ?? 0} />
 		</span>
+	);
+};
+
+/** Title of a column, a click changes the order of the matches. */
+const SortableHeader: Component<{
+	column: TSortableColumn;
+	sort: IMatchSort | undefined;
+	onSort: (sort: IMatchSort | undefined) => void;
+}> = (props) => {
+	const direction = () =>
+		props.sort?.column !== props.column
+			? undefined
+			: props.sort.descending
+				? 'descending'
+				: 'ascending';
+	return (
+		<th aria-sort={direction()}>
+			<button
+				class="hover:text-base-content relative cursor-pointer"
+				classList={{ 'text-base-content': direction() !== undefined }}
+				onClick={() => props.onSort(getNextSort(props.sort, props.column))}
+			>
+				{matchTableColumnLabel(props.column)}
+				{/* between the columns, so that they keep their width */}
+				<span class="absolute top-1/2 left-full -translate-y-1/2">
+					<Show when={direction() === 'ascending'}>
+						<SvgKeyboardArrowUp class="h-5 w-5" />
+					</Show>
+					<Show when={direction() === 'descending'}>
+						<SvgKeyboardArrowDown class="h-5 w-5" />
+					</Show>
+				</span>
+			</button>
+		</th>
 	);
 };
 
 export const MatchList: Component<{
 	matches: IMatch[];
 	columnsToShow: TColumnsToShow;
+	/** undefined: newest first */
+	sort: IMatchSort | undefined;
+	onSort: (sort: IMatchSort | undefined) => void;
 	/** Adds the secret to the links, needed for users who are not logged in. */
 	linkWithSecret?: boolean;
 	/** Adds a button to remove a match from the list. */
@@ -163,25 +212,26 @@ export const MatchList: Component<{
 			<thead>
 				<tr>
 					<th>{t('#')}</th>
-					{cts().TEAM_A && <th>{matchTableColumnLabel('TEAM_A')}</th>}
-					{cts().TEAM_B && <th>{matchTableColumnLabel('TEAM_B')}</th>}
-					{cts().ONLINE_PLAYER_COUNT && (
-						<th>{matchTableColumnLabel('ONLINE_PLAYER_COUNT')}</th>
-					)}
-					{cts().AGE && <th>{matchTableColumnLabel('AGE')}</th>}
-					{cts().NEEDS_ATTENTION && <th>{matchTableColumnLabel('NEEDS_ATTENTION')}</th>}
-					{cts().BEST_OF && <th>{matchTableColumnLabel('BEST_OF')}</th>}
-					{cts().MATCH_STATE && <th>{matchTableColumnLabel('MATCH_STATE')}</th>}
-					{cts().CURRENT_MAP && <th>{matchTableColumnLabel('CURRENT_MAP')}</th>}
-					{cts().MAP_STATE && <th>{matchTableColumnLabel('MAP_STATE')}</th>}
-					{cts().MAP_SCORE && <th>{matchTableColumnLabel('MAP_SCORE')}</th>}
-					{cts().GAME_SERVER && <th>{matchTableColumnLabel('GAME_SERVER')}</th>}
-					{cts().DETAILS && <th>{matchTableColumnLabel('DETAILS')}</th>}
+					<For each={MatchTableColumns}>
+						{(column) => (
+							<Show when={cts()[column]}>
+								{isSortableColumn(column) ? (
+									<SortableHeader
+										column={column}
+										sort={props.sort}
+										onSort={props.onSort}
+									/>
+								) : (
+									<th>{matchTableColumnLabel(column)}</th>
+								)}
+							</Show>
+						)}
+					</For>
 					{props.onRemove && <th />}
 				</tr>
 			</thead>
 			<tbody>
-				<For each={[...props.matches].sort((a, b) => b.createdAt - a.createdAt)}>
+				<For each={sortMatches(props.matches, props.sort)}>
 					{(match, i) => (
 						<tr
 							class="hover:bg-base-200"
@@ -190,15 +240,7 @@ export const MatchList: Component<{
 							<td class="text-base-content/60 tabular-nums">{i() + 1}</td>
 							{cts().TEAM_A && <td class="font-medium">{match.teamA.name}</td>}
 							{cts().TEAM_B && <td class="font-medium">{match.teamB.name}</td>}
-							{cts().ONLINE_PLAYER_COUNT && (
-								<td>
-									{match.isStopped || match.state === 'FINISHED'
-										? ''
-										: match.players.filter(
-												(player) => player.online && !player.isBot
-											).length}
-								</td>
-							)}
+							{cts().ONLINE_PLAYER_COUNT && <td>{getOnlinePlayerCount(match)}</td>}
 							{cts().AGE && (
 								<td>
 									<Since timestamp={match.createdAt} now={now()} />
@@ -229,14 +271,14 @@ export const MatchList: Component<{
 							)}
 							{cts().MAP_STATE && (
 								<td>
-									<Show when={match.state !== 'ELECTION' && currentMap(match)}>
+									<Show when={match.state !== 'ELECTION' && getCurrentMap(match)}>
 										{(map) => <MapStatus match={match} map={map()} />}
 									</Show>
 								</td>
 							)}
 							{cts().MAP_SCORE && (
 								<td>
-									<Show when={hasMapScore(currentMap(match))}>
+									<Show when={hasMapScore(getCurrentMap(match))}>
 										<MapScore match={match} />
 									</Show>
 								</td>

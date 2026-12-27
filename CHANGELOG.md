@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add `tmtVersion`, `tmtCommitSha` and `tmtImageBuildTimestamp` to the HTTP `config` endpoint (no access token needed).
 - Add predefined match list filter to frontend to show all live matches which needs attention.
 - Add a search for team names and the filter "All Matches" to the match list of the frontend.
+- The match list of the frontend can be sorted by clicking on the title of a column.
 - Show the CSTV connection info (join link, connect command and delay) in the game server card on the match detail and game server page.
 - Show a summary of the election on the match detail page: who picked or banned which map, who chose which side, and who won the knife round and which side they chose.
 - Add `election.history` to the match data in the API: one entry per map step of the election with the team which picked or banned the map and the result of the side step. Matches created before this version have an empty history.

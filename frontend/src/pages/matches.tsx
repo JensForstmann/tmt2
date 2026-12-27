@@ -13,6 +13,7 @@ import {
 } from '../components/MatchList';
 import { isLoggedIn } from '../utils/auth';
 import { t } from '../utils/locale';
+import { formatSort, parseSort } from '../utils/matchSort';
 import { forgetMatch } from '../utils/myMatches';
 import { getItem, setItem } from '../utils/storage';
 
@@ -123,6 +124,7 @@ export const MatchesPage: Component = () => {
 		filter?: string;
 		search?: string;
 		columns?: string;
+		sort?: string;
 	}>();
 
 	const getCurrentFilterOption = () =>
@@ -183,6 +185,12 @@ export const MatchesPage: Component = () => {
 		}
 		const fromStorage = getItem('columns');
 		return fromStorage ? parseColumns(fromStorage) : { ...defaultColumns };
+	};
+
+	/** Ignored if the column is hidden: nobody would see why the matches are in this order. */
+	const sort = () => {
+		const fromUrl = parseSort(searchParams.sort);
+		return fromUrl && columnsToShow()[fromUrl.column] ? fromUrl : undefined;
 	};
 
 	const updateColumnsSearchParam = (columnsToShow: TColumnsToShow) => {
@@ -296,6 +304,13 @@ export const MatchesPage: Component = () => {
 							<MatchList
 								matches={matches().map((m) => m.data)}
 								columnsToShow={columnsToShow()}
+								sort={sort()}
+								onSort={(newSort) =>
+									setSearchParams(
+										{ sort: formatSort(newSort) },
+										{ replace: true }
+									)
+								}
 								linkWithSecret={isLoggedIn() !== true}
 								onRemove={isLoggedIn() !== true ? forgetMatch : undefined}
 							/>
