@@ -10,11 +10,14 @@
 		"dev:demo": "vite -c vite.demo.config.mts",
 		"check:demo": "tsc -p demo --noEmit --noUncheckedIndexedAccess false",
 		"build:demo": "npm run check:demo && vite build -c vite.demo.config.mts",
-		"serve": "vite preview"
+		"serve": "vite preview",
+		"check:e2e": "tsc -p e2e",
+		"test:e2e": "vite build && vite build -c vite.demo.config.mts && playwright test"
 	},
 	"devDependencies": {
 		"@fontsource-variable/inter": "^5.3.1",
 		"@formkit/auto-animate": "^0.9.0",
+		"@playwright/test": "^1.66.0",
 		"@solid-primitives/scheduled": "^1.5.3",
 		"@solidjs/router": "^0.16.1",
 		"@tailwindcss/typography": "^0.5.19",

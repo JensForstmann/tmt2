@@ -49,13 +49,13 @@ export class TestBackend {
 
 	/**
 	 * @param storageFolder of a previous backend to simulate a restart, by default a new one
-	 * @param env additional environment variables
+	 * @param env additional environment variables, by default a free port is used
 	 */
 	static async start(
 		storageFolder = TestBackend.createStorageFolder(),
 		env: Record<string, string> = {}
 	) {
-		const port = await getFreePort();
+		const port = Number(env['TMT_PORT'] ?? (await getFreePort()));
 		const url = `http://127.0.0.1:${port}`;
 		const child = spawn(
 			process.execPath,

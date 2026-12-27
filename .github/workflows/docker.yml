@@ -47,6 +47,10 @@ jobs:
         working-directory: frontend
         run: npm run check:demo
 
+      - name: Type check (browser tests)
+        working-directory: frontend
+        run: npm run check:e2e
+
       - name: Lint (eslint)
         run: npm run lint
 
@@ -57,6 +61,19 @@ jobs:
       - name: Test (backend)
         working-directory: backend
         run: npm run test:coverage
+
+      # uses the installed Chrome, see frontend/playwright.config.ts
+      - name: Test (browser)
+        working-directory: frontend
+        run: npm run test:e2e
+
+      - name: Upload traces of failed browser tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-traces
+          path: frontend/test-results
+          if-no-files-found: ignore
 
   build:
     needs: test

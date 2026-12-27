@@ -1,0 +1,10 @@
+{
+	// the tests start the backend with the helpers of the backend tests
+	"extends": "../../backend/tsconfig.json",
+	"compilerOptions": {
+		"noEmit": true,
+		"lib": ["ES2025", "DOM"],
+		"types": ["node"]
+	},
+	"include": [".", "../playwright.config.ts"]
+}
