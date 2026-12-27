@@ -354,17 +354,17 @@ export const getAllMatchesFromDatabase = () => {
 		.prepare<[], IDbPlayerStats>('SELECT * FROM matchPlayerStats ORDER BY mapIndex')
 		.all();
 
-	const matches: IMatch[] = [];
+	// only once for all matches: searching the rows of each match gets very slow with many matches
+	const mapsByMatch = Map.groupBy(matchMapRows, (row) => row.matchId);
+	const playersByMatch = Map.groupBy(matchPlayerRows, (row) => row.matchId);
+	const statsByMatch = Map.groupBy(matchPlayerStats, (row) => row.matchId);
 
-	for (const matchRow of matchRows) {
-		const match = Match.matchFromDb(
+	return matchRows.map((matchRow) =>
+		Match.matchFromDb(
 			matchRow,
-			matchMapRows.filter((row) => row.matchId === matchRow.id),
-			matchPlayerRows.filter((row) => row.matchId === matchRow.id),
-			matchPlayerStats.filter((row) => row.matchId === matchRow.id)
-		);
-		matches.push(match);
-	}
-
-	return matches;
+			mapsByMatch.get(matchRow.id) ?? [],
+			playersByMatch.get(matchRow.id) ?? [],
+			statsByMatch.get(matchRow.id) ?? []
+		)
+	);
 };

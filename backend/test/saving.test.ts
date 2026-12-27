@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
+import { IMatch } from '../../common';
 import { db } from '../src/database';
 import { getDefined } from '../src/getDefined';
 import * as MatchService from '../src/matchService';
@@ -96,6 +97,64 @@ describe('saving', () => {
 		await match.tick(2000);
 		assert.equal(getSaved().teamA.name, 'Gamma');
 		assert.equal(getSaved().matchMaps[0]?.score.teamA, 7);
+	});
+
+	it('loads all matches with their own maps, players and stats', async () => {
+		await match.log(`${ALICE} left buyzone with [ weapon_knife ]`);
+		await setImmediate();
+		const saved = getSaved();
+		const map = getDefined(saved.matchMaps[0]);
+		const stats = getDefined(map.playerStats[0]);
+
+		/** @param maps kills of the players (by their steam id) on each map */
+		const saveMatch = (id: string, steamIds: string[], maps: Record<string, number>[]) => {
+			MatchService.save({
+				...saved,
+				id,
+				players: steamIds.map((steamId64) => ({ ...createPlayer(id, null), steamId64 })),
+				matchMaps: maps.map((killsByPlayer, i) => ({
+					...map,
+					name: `${id}-${i}`,
+					playerStats: Object.entries(killsByPlayer).map(([steamId64, kills]) => ({
+						...stats,
+						steamId64,
+						kills,
+					})),
+				})),
+			});
+		};
+		saveMatch('first', ['1', '2'], [{ 1: 10, 2: 20 }, { 1: 11 }]);
+		saveMatch('empty', [], []);
+		saveMatch('second', ['2', '3'], [{ 2: 30, 3: 40 }]);
+
+		const all = MatchService.getAllMatchesFromDatabase();
+		const getOverview = (id: string) => {
+			const { players, matchMaps }: IMatch = getDefined(all.find((m) => m.id === id));
+			return {
+				players: players.map((player) => player.steamId64),
+				maps: matchMaps.map((m) => [
+					m.name,
+					...m.playerStats.map((ps) => [ps.steamId64, ps.kills]),
+				]),
+			};
+		};
+		assert.deepEqual(getOverview('first'), {
+			players: ['1', '2'],
+			maps: [
+				['first-0', ['1', 10], ['2', 20]],
+				['first-1', ['1', 11]],
+			],
+		});
+		assert.deepEqual(getOverview('empty'), { players: [], maps: [] });
+		assert.deepEqual(getOverview('second'), {
+			players: ['2', '3'],
+			maps: [['second-0', ['2', 30], ['3', 40]]],
+		});
+		// the same as if they are loaded one by one
+		assert.deepEqual(
+			all,
+			all.map((m) => MatchService.getMatchFromDatabase(m.id))
+		);
 	});
 });
 
