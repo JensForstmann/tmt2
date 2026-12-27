@@ -3,6 +3,7 @@ import {
 	Controller,
 	Delete,
 	Get,
+	Middlewares,
 	NoSecurity,
 	Patch,
 	Post,
@@ -12,6 +13,7 @@ import {
 	Security,
 	SuccessResponse,
 } from '@tsoa/runtime';
+import express, { RequestHandler } from 'express';
 import { Event, IMatch, IMatchCreateDto, IMatchMapUpdateDto, IMatchUpdateDto } from '../../common';
 import { ExpressRequest, IAuthResponse, IAuthResponseOptional } from './auth';
 import * as DebugLog from './debugLog';
@@ -42,6 +44,46 @@ const checkRconCommands = (
 			'not allowed to set rcon_password (text "rcon_password" found in rcon commands)'
 		);
 	}
+};
+
+type TLogRequestHandler = RequestHandler<{ id: string; secret: string }>;
+
+/**
+ * Must be called before the body is read: the endpoint needs no login, so otherwise anybody could
+ * fill up the memory of TMT.
+ */
+const checkLogSecret: TLogRequestHandler = (req, res, next) => {
+	const { id, secret } = req.params;
+	if (MatchService.get(id)?.data.logSecret === secret || MatchService.isStartingMatch(id)) {
+		next();
+		return;
+	}
+	// 410 tells the cs2 server to stop send logs
+	console.info(`Return 410 to game server (match id: ${id})`);
+	res.status(410).end();
+};
+
+/**
+ * Unit: bytes. Usually a request has only a few KB, but the first ones of a new match might be much
+ * larger, because the game server sends its old lines, too.
+ */
+const MAX_LOG_SIZE = 10 * 1024 * 1024;
+
+const parseLogBody: TLogRequestHandler = express.text({ type: 'text/plain', limit: MAX_LOG_SIZE });
+
+/** The body is a string afterwards. */
+const readLogBody: TLogRequestHandler = (req, res, next) => {
+	parseLogBody(req, res, (err?: unknown) => {
+		if (err instanceof Error && 'status' in err && err.status === 413) {
+			MatchService.get(req.params.id)?.log(
+				`Ignore log data of the game server: request is too large (max. ${MAX_LOG_SIZE} bytes)`
+			);
+			// the game server would send the same data again and again without a 200
+			res.status(200).end();
+			return;
+		}
+		next(err);
+	});
 };
 
 @Route('/api/matches')
@@ -283,19 +325,20 @@ export class MatchesController extends Controller {
 	 */
 	@NoSecurity()
 	@Post('{id}/server/log/{secret}')
+	@Middlewares(checkLogSecret, readLogBody)
 	receiveLog(id: string, secret: string, @Body() requestBody: unknown): void {
-		// text/plain bodies are wrapped in an object, see index.ts
-		const raw = (requestBody as { raw?: unknown } | null | undefined)?.raw;
-		if (typeof raw === 'string') {
-			// before the checks below: also written while the match is starting (the debug log
-			// checks the secret itself)
-			DebugLog.writeGameLines(id, secret, raw);
+		if (typeof requestBody !== 'string') {
+			throw new HttpError(400, 'log data must be sent as text/plain');
 		}
+		// before the checks below: also written while the match is starting (the debug log
+		// checks the secret itself)
+		DebugLog.writeGameLines(id, secret, requestBody);
+		// check again: the match might have been stopped while the body was read
 		const match = MatchService.get(id);
 		if (match?.data.logSecret === secret) {
 			this.setStatus(200);
 			// async, so game server does not have to wait for processing (it will resend data if it takes too long)
-			Match.onLog(match, raw as string).catch((err: unknown) => {
+			Match.onLog(match, requestBody).catch((err: unknown) => {
 				// console.error(err);
 				match.log(`Error in Match.onLog(): ${String(err)}`);
 			});

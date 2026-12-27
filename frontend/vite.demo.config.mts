@@ -25,6 +25,7 @@ const REPLACED_FILES: Record<string, string> = {
 };
 const REPLACED_PACKAGES: Record<string, string> = {
 	'better-sqlite3': inDemo('shims/betterSqlite3.ts'),
+	express: inDemo('shims/express.ts'),
 	'node:fs': inDemo('shims/fs.ts'),
 	'node:path': inDemo('shims/path.ts'),
 	'util/types': inDemo('shims/utilTypes.ts'),

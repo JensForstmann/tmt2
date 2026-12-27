@@ -40,20 +40,6 @@ app.use((req, res, next) => {
 	next();
 });
 
-app.use((req, res, next) => {
-	if (req.is('text/plain')) {
-		const body = { raw: '' };
-		req.body = body;
-		req.setEncoding('utf8');
-		req.on('data', (chunk: string) => {
-			body.raw += chunk;
-		});
-		req.on('end', next);
-	} else {
-		next();
-	}
-});
-
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 

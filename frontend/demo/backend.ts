@@ -89,7 +89,7 @@ export const startBackend = async () => {
 	Election.registerCommandHandlers();
 	registerRoutes();
 	World.setLogReceiver(async (url, body) => {
-		const response = await handleRequest('POST', new URL(url), new Headers(), { raw: body });
+		const response = await handleRequest('POST', new URL(url), new Headers(), body);
 		return response.statusCode;
 	});
 

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import http, { IncomingMessage } from 'node:http';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import {
 	Event,
@@ -1030,6 +1032,49 @@ describe('HTTP API', () => {
 			assert.equal(await sendLog(address, say('hi')), 200);
 			assert.equal(await getStatus('DELETE', `/api/matches/${id}`), 204);
 			assert.equal(await sendLog(address, say('hi')), 410);
+		});
+
+		it('is not read with a wrong secret or if it is sent to another address', async (t) => {
+			const { id } = await createMatch();
+			/** Sends only the first part of the body, so there is no response if TMT waits for the rest. */
+			const sendIncomplete = async (address: string) => {
+				const req = http.request(backend.url + address, {
+					method: 'POST',
+					headers: { 'Content-Type': 'text/plain' },
+				});
+				req.on('error', () => undefined);
+				t.after(() => req.destroy());
+				const response = once(req, 'response') as Promise<[IncomingMessage]>;
+				req.write(say('hi'));
+				return (await response)[0].statusCode;
+			};
+			assert.equal(await sendIncomplete(`/api/matches/${id}/server/log/wrong`), 410);
+			assert.equal(await sendIncomplete('/api/login'), 401);
+		});
+
+		it('is ignored if it is too large', async () => {
+			const { id } = await createMatch();
+			const address = getLogAddress();
+			await backend.tick(2000);
+			const tooLarge = say('too large') + 'x'.repeat(10 * 1024 * 1024);
+			// everything else than 200 tells the game server to send the same data again
+			assert.equal(await sendLog(address, tooLarge), 200);
+			assert.equal(await sendLog(address, say('hello')), 200);
+
+			const events = await waitFor(async () => {
+				const events = await getEvents(id);
+				return events.some((event) => event.type === 'CHAT') ? events : undefined;
+			});
+			assert.deepEqual(
+				events.flatMap((event) => (event.type === 'CHAT' ? event.message : [])),
+				['hello']
+			);
+			assert.ok(
+				events.some(
+					(event) =>
+						event.type === 'LOG' && event.message.includes('request is too large')
+				)
+			);
 		});
 	});
 });

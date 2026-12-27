@@ -53,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fix rcon command injection: map names, the log secret and round backup file names were sent to the game server unescaped. Everybody who could create or change a match (also without an admin token, e.g. on a managed game server) could execute any rcon command, including changing `rcon_password`. Now they are escaped, also for matches which were saved before.
 - Fix TMT crashing if a client sent an invalid or too large (more than 100 MB) WebSocket message, which was possible without an access token. Now only the connection of this client is closed. The maximum size of a message sent to TMT is now 100 KB.
+- Fix TMT crashing or running out of memory if somebody sent it a huge `text/plain` request, which was possible without an access token. Now such requests are only read by the log endpoint for the game servers, only with the correct log secret and only up to 10 MiB. Larger ones are ignored.
 - Fix the match page of the frontend sending thousands of requests per second to TMT if the secret in the link was wrong, and loading forever if the link had no secret. Now it shows an error message.
 - Fix the match list of the frontend not showing all matches after logging in, if matches were loaded before without a login, and still showing all matches after logging out.
 - Fix the match being finished by changing `canClinch` during the election.
