@@ -389,5 +389,11 @@
 	"Ship horn": "Schiffshorn",
 	"Play a sound when a match needs attention": "Ton abspielen, wenn ein Match Hilfe braucht",
 	"Alert sound is blocked by the browser. Click to enable it.": "Der Browser blockiert den Alarmton. Klicke hier, um ihn zu aktivieren.",
-	"Close": "Schließen"
+	"Close": "Schließen",
+	"Settings": "Einstellungen",
+	"Link": "Link",
+	"Copy link": "Link kopieren",
+	"Delete step": "Schritt löschen",
+	"Move step up": "Schritt nach oben",
+	"Move step down": "Schritt nach unten"
 }

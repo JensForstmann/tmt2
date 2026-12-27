@@ -389,5 +389,11 @@
 	"Ship horn": "Corne de navire",
 	"Play a sound when a match needs attention": "Jouer un son lorsqu'un match nécessite une attention",
 	"Alert sound is blocked by the browser. Click to enable it.": "Le son d'alerte est bloqué par le navigateur. Cliquez pour l'activer.",
-	"Close": "Fermer"
+	"Close": "Fermer",
+	"Settings": "Paramètres",
+	"Link": "Lien",
+	"Copy link": "Copier le lien",
+	"Delete step": "Supprimer l'étape",
+	"Move step up": "Monter l'étape",
+	"Move step down": "Descendre l'étape"
 }

@@ -49,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING:** HTTP endpoints now respond with a fitting status code (`400`, `403`, `404` or `409`) instead of `500` if the request cannot be fulfilled (e.g. invalid election steps, game server already in use or no free game server available). Error messages no longer start with `Error: `.
 - Move some navbar buttons to a new settings menu in the frontend: Login/logout, theme selection and hyperlink to info page.
 - Improve WebSocket connection between browser and TMT.
+- Improve accessibility of the frontend: buttons which only have an icon and the chat and RCON fields now have a name for screen readers, and the settings menu can be used with the keyboard.
 - Some data is now saved in a SQLite database: `match`, `matchMap`, `matchPlayer`, `event`, `managedGameServer`. Existing data will be migrated from JSON files.
 - Clearer error messages of the HTTP API for invalid election steps, e.g. `"map.who" is required for map mode BAN (one of TEAM_A, TEAM_B, TEAM_X, TEAM_Y)`. When updating a match, each invalid step is reported separately (e.g. `requestBody.electionSteps.$0`) instead of all steps together.
 - Changes of a match are now saved to the database immediately. Before, they were collected and saved every 2 seconds, so the latest changes were lost if TMT crashed or was killed.
@@ -64,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix TMT crashing or running out of memory if somebody sent it a huge `text/plain` request, which was possible without an access token. Now such requests are only read by the log endpoint for the game servers, only with the correct log secret and only up to 10 MiB. Larger ones are ignored.
 - Fix the match page of the frontend sending thousands of requests per second to TMT if the secret in the link was wrong, and loading forever if the link had no secret. Now it shows an error message.
 - Fix the match list of the frontend not showing all matches after logging in, if matches were loaded before without a login, and still showing all matches after logging out.
+- Fix the theme "System" of the frontend not following the system until the page was reloaded.
 - Fix the match being finished by changing `canClinch` during the election.
 - Fix matches being saved although they could not be created (e.g. because the game server was already in use or not reachable). They were returned by the HTTP API as stopped matches, e.g. when searching by `passthrough`. Now a match is only saved and returned after it was created successfully. Failed attempts of previous versions stay in the database.
 - Fix changing the match `mode` (`SINGLE` or `LOOP`) being ignored by the HTTP endpoint which updates a match (and the edit page of the frontend). The new mode is used at the end of the current match.

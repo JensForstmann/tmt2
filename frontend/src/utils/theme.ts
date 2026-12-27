@@ -16,32 +16,9 @@ const [currentTheme, setCurrentTheme] = createSignal<Theme>(
 );
 export { currentTheme };
 
-const systemWantsDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-// if system wants dark:  system -> light -> dark  ->
-// if system wants light: system -> dark  -> light ->
-export const cycleTheme = () => {
-	const swd = systemWantsDark();
-	let next: Theme;
-	const ct = currentTheme();
-
-	if (swd && ct === 'system') {
-		next = 'light';
-	} else if (swd && ct === 'light') {
-		next = 'dark';
-	} else if (swd && ct === 'dark') {
-		next = 'system';
-	} else if (!swd && ct === 'system') {
-		next = 'dark';
-	} else if (!swd && ct === 'dark') {
-		next = 'light';
-	} else if (!swd && ct === 'light') {
-		next = 'system';
-	} else {
-		next = 'system';
-	}
-	setTheme(next);
-};
+const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
+// e.g. if the device switches to dark in the evening
+systemDarkMode.addEventListener('change', updateDarkClasses);
 
 export const setTheme = (theme: Theme) => {
 	setCurrentTheme(theme);
@@ -50,10 +27,9 @@ export const setTheme = (theme: Theme) => {
 };
 
 const currentMode = () => {
-	const swd = systemWantsDark();
 	const ct = currentTheme();
 	if (ct === 'system') {
-		return swd ? 'dark' : 'light';
+		return systemDarkMode.matches ? 'dark' : 'light';
 	}
 	return ct;
 };

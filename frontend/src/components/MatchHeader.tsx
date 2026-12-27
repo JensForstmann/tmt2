@@ -201,9 +201,12 @@ export const MatchHeader: Component<{
 							value={shareLink()}
 							class="bg-base-300 w-full"
 							containerClass="w-full"
+							aria-label={t('Link')}
 						/>
 						<button
 							class="btn ml-4"
+							title={t('Copy link')}
+							aria-label={t('Copy link')}
 							onClick={() => {
 								copyToClipboard(shareLink(), divRef).catch((err: unknown) =>
 									setGlobalErrorMessage(getErrorMessage(err))

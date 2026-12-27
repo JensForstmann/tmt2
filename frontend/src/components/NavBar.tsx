@@ -38,7 +38,29 @@ const NavLink = (props: AnchorProps) => {
 	);
 };
 
+/** One of several options of a submenu. A button, so that it can be reached with the keyboard. */
+const MenuOption: Component<{
+	label: string;
+	isSelected: boolean;
+	onSelect: () => void;
+}> = (props) => (
+	<li>
+		<button aria-pressed={props.isSelected} onClick={() => props.onSelect()}>
+			{props.label}
+			<Show when={props.isSelected}>
+				<span class="justify-self-end">
+					<SvgCheck />
+				</span>
+			</Show>
+		</button>
+	</li>
+);
+
 export const NavBar: Component = () => {
+	const attentionLabel = () => {
+		const count = getMatchesNeedingAttention().length;
+		return t('Matches needing Attention') + (count > 0 ? `: ${count}` : '');
+	};
 	return (
 		<nav class="navbar bg-base-100/90 border-base-content/10 border-b px-4 backdrop-blur lg:px-8">
 			<div class="navbar-start">
@@ -77,7 +99,8 @@ export const NavBar: Component = () => {
 					tabindex="0"
 					role="button"
 					class="btn btn-ghost btn-circle"
-					aria-label={t('Matches needing Attention')}
+					title={attentionLabel()}
+					aria-label={attentionLabel()}
 					href={'/matches?filter=' + encodeURIComponent(MatchesNeedingAttention.filter)}
 				>
 					<div class="indicator">
@@ -90,7 +113,13 @@ export const NavBar: Component = () => {
 					</div>
 				</A>
 				<div class="dropdown dropdown-end">
-					<div tabindex="0" role="button" class="btn btn-ghost btn-circle">
+					<div
+						tabindex="0"
+						role="button"
+						class="btn btn-ghost btn-circle"
+						title={t('Settings')}
+						aria-label={t('Settings')}
+					>
 						<SvgSettings />
 					</div>
 					<ul
@@ -104,36 +133,21 @@ export const NavBar: Component = () => {
 									{t('Theme')}
 								</summary>
 								<ul>
-									<li>
-										<a onClick={() => setTheme('system')}>
-											{t('System')}
-											<Show when={currentTheme() === 'system'}>
-												<span class="justify-self-end">
-													<SvgCheck />
-												</span>
-											</Show>
-										</a>
-									</li>
-									<li>
-										<a onClick={() => setTheme('light')}>
-											{t('Light')}
-											<Show when={currentTheme() === 'light'}>
-												<span class="justify-self-end">
-													<SvgCheck />
-												</span>
-											</Show>
-										</a>
-									</li>
-									<li>
-										<a onClick={() => setTheme('dark')}>
-											{t('Dark')}
-											<Show when={currentTheme() === 'dark'}>
-												<span class="justify-self-end">
-													<SvgCheck />
-												</span>
-											</Show>
-										</a>
-									</li>
+									<For
+										each={[
+											{ value: 'system' as const, label: 'System' },
+											{ value: 'light' as const, label: 'Light' },
+											{ value: 'dark' as const, label: 'Dark' },
+										]}
+									>
+										{(option) => (
+											<MenuOption
+												label={t(option.label)}
+												isSelected={currentTheme() === option.value}
+												onSelect={() => setTheme(option.value)}
+											/>
+										)}
+									</For>
 								</ul>
 							</details>
 						</li>
@@ -151,16 +165,11 @@ export const NavBar: Component = () => {
 										]}
 									>
 										{(option) => (
-											<li>
-												<a onClick={() => setLocale(option.value)}>
-													{option.label}
-													<Show when={localeSetting() === option.value}>
-														<span class="justify-self-end">
-															<SvgCheck />
-														</span>
-													</Show>
-												</a>
-											</li>
+											<MenuOption
+												label={option.label}
+												isSelected={localeSetting() === option.value}
+												onSelect={() => setLocale(option.value)}
+											/>
 										)}
 									</For>
 								</ul>
@@ -175,18 +184,11 @@ export const NavBar: Component = () => {
 								<ul>
 									<For each={alertSoundOptions}>
 										{(option) => (
-											<li>
-												<a onClick={() => setAlertSound(option.value)}>
-													{t(option.label)}
-													<Show
-														when={currentAlertSound() === option.value}
-													>
-														<span class="justify-self-end">
-															<SvgCheck />
-														</span>
-													</Show>
-												</a>
-											</li>
+											<MenuOption
+												label={t(option.label)}
+												isSelected={currentAlertSound() === option.value}
+												onSelect={() => setAlertSound(option.value)}
+											/>
 										)}
 									</For>
 								</ul>

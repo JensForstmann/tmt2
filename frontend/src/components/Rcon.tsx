@@ -135,6 +135,7 @@ const RconCard: Component<{
 								}
 							)}
 							placeholder={t('Execute RCON command...')}
+							aria-label={t('Execute RCON command...')}
 						/>
 						<button
 							class="btn"

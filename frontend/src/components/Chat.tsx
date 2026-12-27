@@ -56,6 +56,7 @@ export const Chat: Component<{
 							onInput={(e) => setChatMessage(e.currentTarget.value)}
 							onKeyDown={onEnter(() => sendChatMessage())}
 							placeholder={t('Send chat message...')}
+							aria-label={t('Send chat message...')}
 						/>
 						<button class="btn" onClick={() => sendChatMessage()}>
 							<SvgSend />

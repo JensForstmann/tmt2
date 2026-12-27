@@ -1,5 +1,6 @@
 import { Component, For, JSX, Show } from 'solid-js';
 import { SvgThreeDotsVertical } from '../assets/Icons';
+import { t } from '../utils/locale';
 
 export const CardMenu: Component<{
 	show: boolean;
@@ -8,7 +9,12 @@ export const CardMenu: Component<{
 	return (
 		<Show when={props.show}>
 			<div class="dropdown dropdown-end">
-				<button tabindex="0" class="btn btn-ghost btn-sm btn-square">
+				<button
+					tabindex="0"
+					class="btn btn-ghost btn-sm btn-square"
+					title={t('Actions')}
+					aria-label={t('Actions')}
+				>
 					<SvgThreeDotsVertical />
 				</button>
 				<ul

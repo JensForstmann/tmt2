@@ -107,6 +107,8 @@ export const MapsSection: Component<SectionProps> = (props) => {
 								<div class="join leading-none">
 									<button
 										class="btn btn-square btn-xs join-item"
+										title={t('Delete step')}
+										aria-label={t('Delete step')}
 										onClick={() => {
 											const newSteps = props.dto.electionSteps.filter(
 												(step, stepIndex) => stepIndex !== index()
@@ -118,6 +120,8 @@ export const MapsSection: Component<SectionProps> = (props) => {
 									</button>
 									<button
 										class="btn btn-square btn-xs join-item"
+										title={t('Move step up')}
+										aria-label={t('Move step up')}
 										disabled={index() === 0}
 										onClick={() => {
 											const newSteps = [...props.dto.electionSteps];
@@ -130,6 +134,8 @@ export const MapsSection: Component<SectionProps> = (props) => {
 									</button>
 									<button
 										class="btn btn-square btn-xs join-item"
+										title={t('Move step down')}
+										aria-label={t('Move step down')}
 										disabled={index() === props.dto.electionSteps.length - 1}
 										onClick={() => {
 											const newSteps = [...props.dto.electionSteps];
@@ -143,6 +149,7 @@ export const MapsSection: Component<SectionProps> = (props) => {
 									<div class="tooltip" data-tip={t('Add new step')}>
 										<button
 											class="btn btn-square btn-xs join-item"
+											aria-label={t('Add new step')}
 											onClick={() => {
 												addElectionStepIndex = index() + 1;
 												electionStepModalRef?.showModal();
@@ -162,6 +169,8 @@ export const MapsSection: Component<SectionProps> = (props) => {
 				<Show when={props.dto.electionSteps.length === 0}>
 					<button
 						class="btn btn-square btn-xs join-item"
+						title={t('Add new step')}
+						aria-label={t('Add new step')}
 						onClick={() => {
 							addElectionStepIndex = 1;
 							electionStepModalRef?.showModal();
