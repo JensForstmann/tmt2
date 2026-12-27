@@ -1,20 +1,24 @@
 import { createSignal } from 'solid-js';
 import de from '../locales/de.json';
-import en from '../locales/en.json';
 import fr from '../locales/fr.json';
 import { getItem, setItem } from './storage';
 
+/** The key is the English text, so there is no translation file for English. */
 export const t = (key: string) => {
-	const value = TEXTS[currentLocale()][key];
+	const locale = currentLocale();
+	if (locale === 'en') {
+		return key;
+	}
+	const value = TEXTS[locale][key];
 	if (!value) {
-		console.debug(`No entry for "${key}" in locale "${currentLocale()}"`);
+		console.debug(`No entry for "${key}" in locale "${locale}"`);
 	}
 	return value ?? key;
 };
 
 type Locale = 'en' | 'de' | 'fr';
 
-const TEXTS: Record<Locale, Record<string, string | undefined>> = { en, de, fr };
+const TEXTS: Record<Exclude<Locale, 'en'>, Record<string, string | undefined>> = { de, fr };
 
 /** Not translated, so that everybody finds the own language. */
 export const localeOptions: { value: Locale; label: string }[] = [
