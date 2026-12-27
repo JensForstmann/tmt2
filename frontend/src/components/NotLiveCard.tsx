@@ -33,6 +33,7 @@ export const NotLiveCard: Component<{
 
 	const [stopErrorMessage, setStopErrorMessage] = createSignal('');
 	const stop = () => {
+		setStopErrorMessage('');
 		fetcher('DELETE', `/api/matches/${props.match.id}`)
 			.then(refetch)
 			.catch((err: unknown) => setStopErrorMessage(getErrorMessage(err)));

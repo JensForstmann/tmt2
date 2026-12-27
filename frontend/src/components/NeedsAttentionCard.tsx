@@ -16,6 +16,7 @@ export const NeedsAttentionCard: Component<{
 
 	const [errorMessage, setErrorMessage] = createSignal('');
 	const unsetNeedsAttention = () => {
+		setErrorMessage('');
 		fetcher('PATCH', `/api/matches/${props.match.id}`, {
 			needsAttentionSince: null,
 		} satisfies IMatchUpdateDto).catch((err: unknown) => setErrorMessage(getErrorMessage(err)));

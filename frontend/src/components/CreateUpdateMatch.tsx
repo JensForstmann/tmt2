@@ -116,6 +116,7 @@ export const CreateUpdateMatch: Component<
 				<button
 					class="btn btn-primary"
 					onClick={() => {
+						setErrorMessage('');
 						let dtoFromJson: IMatchUpdateDto;
 						try {
 							dtoFromJson = JSON.parse(json()) as IMatchUpdateDto;
