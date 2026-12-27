@@ -8,6 +8,7 @@ COPY common common
 COPY backend/src backend/src
 COPY backend/tsconfig.json backend/tsoa.json backend/
 COPY frontend/src frontend/src
+COPY frontend/public frontend/public
 COPY frontend/index.html frontend/tsconfig.json frontend/vite.config.mts frontend/
 RUN npm run build
 # reinstall without dev dependencies for the final image

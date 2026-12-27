@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add a language selection to the settings menu of the frontend. By default the language of the browser is used.
 - Add a German translation to the frontend.
 - Use the same column names as in game in the scoreboard, in all languages.
+- The frontend can be installed as an app with the browser, if TMT is reachable via HTTPS (or on `localhost`).
 - Show the CSTV connection info (join link, connect command and delay) in the game server card on the match detail and game server page.
 - Show a summary of the election on the match detail page: who picked or banned which map, who chose which side, and who won the knife round and which side they chose.
 - Add `election.history` to the match data in the API: one entry per map step of the election with the team which picked or banned the map and the result of the side step. Matches created before this version have an empty history.
@@ -83,6 +84,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix long responses of RCON commands (e.g. `cvarlist`) being cut off.
 - Fix the side pick being skipped in the election if the map of this step is fixed, and the map and side of the step before are fixed, too. The side of the step before was used instead.
 - Fix the map never being changed if TMT was restarted during the delay before the map change.
+- Fix the app icons of the frontend not being found (used when it is added to the home screen of a phone), and the black browser bar on phones.
 
 ## [2.9.1] - 2024-10-08
 
