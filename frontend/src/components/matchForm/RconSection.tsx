@@ -21,7 +21,7 @@ const COMMAND_LISTS = [
 export const RconSection: Component<SectionProps> = (props) => (
 	<Card title={t('RCON Commands')} class="grid gap-4">
 		<p class="text-base-content/70 flex flex-wrap items-center gap-1 text-sm">
-			Available placeholders:
+			{t('Available placeholders:')}
 			<For each={PLACEHOLDERS}>
 				{(placeholder) => <code class="badge badge-ghost font-mono">{placeholder}</code>}
 			</For>

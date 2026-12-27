@@ -150,7 +150,8 @@ export const MatchHeader: Component<{
 						{' : '}
 						{getMapScore(props.match, 'TEAM_B')}
 					</div>
-					<div class="text-base-content/60 text-xs">
+					{/* on phones it wraps below the score instead of taking space from the team names */}
+					<div class="text-base-content/60 text-xs max-sm:w-0 max-sm:min-w-full">
 						{t('Map Wins')}
 						<Show when={getMapDraws(props.match) > 0}>
 							{` (${getMapDraws(props.match)} ${t('draws')})`}

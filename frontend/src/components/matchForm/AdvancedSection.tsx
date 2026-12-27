@@ -125,7 +125,7 @@ export const AdvancedSection: Component<
 									const colonIndex = line.indexOf(':');
 									if (colonIndex === -1) {
 										setWebhookHeadersErrorMessage(
-											'Headers must be in the format of "key: value"'
+											t('Headers must be in the format of "key: value"')
 										);
 										return;
 									}
@@ -133,7 +133,9 @@ export const AdvancedSection: Component<
 									const value = line.substring(colonIndex + 1).trimStart();
 									if (Object.hasOwn(newWebhookHeaders, key)) {
 										setWebhookHeadersErrorMessage(
-											'Multiple headers with the same key are not possible.'
+											t(
+												'Multiple headers with the same key are not possible.'
+											)
 										);
 										return;
 									}

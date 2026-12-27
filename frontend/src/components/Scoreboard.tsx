@@ -29,7 +29,7 @@ import {
 	SvgStats,
 	SvgTLogo,
 } from '../assets/Cs2Icons';
-import { t } from '../utils/locale';
+import { currentLocale, t } from '../utils/locale';
 import { Equipment } from './Equipment';
 import { getVisiblePhaseTimer, PhaseTimer } from './PhaseTimer';
 import { ScrollX } from './ScrollX';
@@ -50,8 +50,9 @@ export const hasScoreboard = (map: IMatchMap) =>
 	(['IN_PROGRESS', 'PAUSED', 'FINISHED'] as TMatchMapSate[]).includes(map.state);
 
 interface IColumn {
+	/** English text, translated when shown */
 	label: string;
-	/** explanation shown on hover */
+	/** explanation shown on hover (English text), not shown if it is the same as the label */
 	title: string;
 	value: (ps: PlayerStats) => string | number;
 }
@@ -59,31 +60,42 @@ interface IColumn {
 const headshotPercentage = (ps: PlayerStats) =>
 	ps.kills === 0 ? 0 : Math.round((100 * ps.headshots) / ps.kills);
 
+/** The dollar sign is at the same place as in game. */
+const formatMoney = (money: number) => (currentLocale() === 'en' ? `$${money}` : `${money}\u00a0$`);
+
+// same names as in game, in all languages
 const COLUMNS: Record<TStatsView, IColumn[]> = {
 	OVERVIEW: [
-		{ label: 'Money', title: 'Money', value: (ps) => `$${ps.money}` },
-		{ label: 'K', title: 'Kills', value: (ps) => ps.kills },
-		{ label: 'D', title: 'Deaths', value: (ps) => ps.deaths },
-		{ label: 'A', title: 'Assists', value: (ps) => ps.assists },
-		{ label: 'HS%', title: 'Headshot percentage', value: headshotPercentage },
+		{ label: 'Money', title: 'Money', value: (ps) => formatMoney(ps.money) },
+		// lower case: the short names of the game need an explanation in some languages
+		{ label: 'Kills', title: 'kills', value: (ps) => ps.kills },
+		{ label: 'Deaths', title: 'deaths', value: (ps) => ps.deaths },
+		{ label: 'Assists', title: 'assists', value: (ps) => ps.assists },
+		{ label: 'HS%', title: 'Headshot Percentage', value: headshotPercentage },
 	],
 	MORE: [
-		{ label: 'UD', title: 'Utility damage', value: (ps) => ps.utilityDamage },
-		{ label: 'EF', title: 'Enemies flashed', value: (ps) => ps.enemiesFlashed },
+		{ label: 'UD', title: 'Utility Damage', value: (ps) => ps.utilityDamage },
+		{ label: 'EF', title: 'Enemies Flashed', value: (ps) => ps.enemiesFlashed },
 		{
 			label: 'KDR',
-			title: 'Kills per death',
+			title: 'Kill-Death Ratio',
 			value: (ps) => (ps.kills / Math.max(1, ps.deaths)).toFixed(2),
 		},
 		{
 			label: 'ADR',
-			title: 'Average damage per round',
+			title: 'Average Damage per Round',
 			value: (ps) => ps.averageDamagePerRound.toFixed(0),
 		},
 	],
 };
 /** always the last column, as in game */
 const DAMAGE_COLUMN: IColumn = { label: 'DMG', title: 'Damage', value: (ps) => ps.damage };
+
+/** Explanation of a column, undefined if it is the same as the name of the column. */
+const columnTitle = (column: IColumn) => {
+	const title = t(column.title);
+	return title.toLowerCase() === t(column.label).toLowerCase() ? undefined : title;
+};
 
 /**
  * Scoreboard of a map, laid out like the one in game: the CT team on top, the T team below,
@@ -153,7 +165,8 @@ export const Scoreboard: Component<{
 			</div>
 			{/* on phones the columns scroll sideways, a fade at the edge shows that there is more */}
 			<ScrollX>
-				<table class="table-sm table tabular-nums">
+				{/* less space between the columns than usual, so that all of them are visible on a laptop */}
+				<table class="table-sm table tabular-nums [&_td]:px-2 [&_th]:px-2">
 					<thead>
 						<tr>
 							<th class="w-0">{/* team */}</th>
@@ -170,9 +183,9 @@ export const Scoreboard: Component<{
 									<th
 										class="text-right"
 										classList={{ 'bg-base-200': column === DAMAGE_COLUMN }}
-										title={t(column.title)}
+										title={columnTitle(column)}
 									>
-										{column.label}
+										{t(column.label)}
 									</th>
 								)}
 							</For>
