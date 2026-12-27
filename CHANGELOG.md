@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Clearer error messages of the HTTP API for invalid election steps, e.g. `"map.who" is required for map mode BAN (one of TEAM_A, TEAM_B, TEAM_X, TEAM_Y)`. When updating a match, each invalid step is reported separately (e.g. `requestBody.electionSteps.$0`) instead of all steps together.
 - Changes of a match are now saved to the database immediately. Before, they were collected and saved every 2 seconds, so the latest changes were lost if TMT crashed or was killed.
 - Webhook requests are now canceled if there is no response within 10 seconds. Like all failed webhook requests, they are not repeated.
+- Add indexes to the event tables of the database, so TMT does not get slower with every stored match (e.g. at the start of each round or when opening a match in the frontend).
 
 ### Fixed
 
