@@ -86,9 +86,7 @@ Table of Contents:
     - [Anonymous Access](#anonymous-access)
   - [Troubleshooting](#troubleshooting)
 - [Development](#development)
-  - [Docker](#docker)
-  - [Install dependencies and run application in development mode](#install-dependencies-and-run-application-in-development-mode)
-  - [Build docker image](#build-docker-image)
+- [Project Status](#project-status)
 
 
 
@@ -892,70 +890,34 @@ Remove the passwords and secrets first: the file contains every RCON command TMT
 
 # Development
 
-After starting the dev processes you can reach the backend & frontend at:
+You need Node.js 26. Install the dependencies once with `npm ci` in the root folder
+(backend and frontend are npm workspaces, so one install is enough).
 
-- Backend: http://localhost:8080
-- Frontend: http://localhost:5173
-
-
-
-## Docker
-
-Docker is recommended as it's easy to use and doesn't require any other software to be installed
-(if docker is already set up).
-
-> *Note for Windows users:*
-> 
-> For better performance it's recommended to have docker (and this repo)
-> installed **directly within** WSL (not using Windows Docker from WSL) or to run a Linux VM.
-
-```shell
-# Linux:
-./dev-container.sh
-```
-
-```powershell
-# Windows
-.\dev-container.ps1
-```
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the backend (http://localhost:8080) and the frontend (http://localhost:5173) with hot reloading. |
+| `npm test` | Run the backend tests. |
+| `npm run test:e2e -w frontend` | Run the browser tests, need Chrome or Chromium. |
+| `npm run lint`, `npm run prettier-check` | Check the code. |
+| `npm run clean` | Format the code. |
+| `npm run dev:demo -w frontend` | Start the [demo](frontend/demo/README.md), which runs completely in the browser. |
+| `docker build -t tmt2 .` | Build the docker image. |
 
 
 
-## Install dependencies and run application in development mode
-
-Install dependencies (backend and frontend are npm workspaces, so one install in the root folder is enough):
-
-```sh
-npm install
-```
-
-Run backend with hot reloading:
-
-```sh
-npm run dev -w backend
-```
-
-Run frontend with hot reloading:
-
-```sh
-npm run dev -w frontend
-```
-
-Run both backend and frontend with hot reloading:
-
-```sh
-npm run dev
-```
+---
 
 
 
-## Build docker image
+# Project Status
 
-To build a docker image locally:
+TMT is feature complete: it does what it was made for, and no bigger changes are planned.
 
-```sh
-docker build -t tmt2 .
-```
+- **Found a bug?** Please [open an issue](https://github.com/JensForstmann/tmt2/issues),
+  see "Reporting a bug" in [Troubleshooting](#troubleshooting).
+- **Have an idea for a feature?** You're welcome to open an issue for it, too,
+  but there is no guarantee that it will be added.
+- **Want to build your own ideas?** Fork the repository and make it your own, the [MIT license](LICENSE) allows that.
 
 
 
