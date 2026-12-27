@@ -3,6 +3,7 @@ import { Component, For, Match, Show, Switch } from 'solid-js';
 import { areMatchesLoaded, getVisibleMatches } from '../App';
 import { SvgAdd, SvgSettings } from '../assets/Icons';
 import { Card } from '../components/Card';
+import { TextInput } from '../components/Inputs';
 import { Loader } from '../components/Loader';
 import {
 	MatchList,
@@ -57,16 +58,28 @@ const filterOptions: FilterOption[] = [
 		label: 'Only show offline matches which have not been properly stopped',
 	},
 	MatchesNeedingAttention,
+	{
+		title: 'All Matches',
+		// unknown to the filter, so nothing is filtered (an empty filter would be the default one)
+		filter: 'all=true',
+		label: 'Show all matches, also finished and stopped ones',
+	},
 ];
 const DEFAULT_FILTER = filterOptions[0];
 
 /** Shown instead of the list if there is no match to show, tells why. */
-const EmptyList: Component<{ hiddenByFilter: number; isAttentionFilter: boolean }> = (props) => (
+const EmptyList: Component<{
+	hasMatches: boolean;
+	isSearching: boolean;
+	/** Matches which would be shown (e.g. because they match the search) without the filter. */
+	hiddenByFilter: number;
+	isAttentionFilter: boolean;
+}> = (props) => (
 	<Switch>
 		<Match when={!areMatchesLoaded()}>
 			<Loader />
 		</Match>
-		<Match when={props.hiddenByFilter === 0}>
+		<Match when={!props.hasMatches}>
 			<div class="flex flex-col items-center gap-3 px-5 py-12 text-center">
 				<p class="font-semibold">
 					{isLoggedIn() === true
@@ -77,6 +90,16 @@ const EmptyList: Component<{ hiddenByFilter: number; isAttentionFilter: boolean 
 					<SvgAdd />
 					{t('Create new Match')}
 				</A>
+			</div>
+		</Match>
+		<Match when={props.isSearching}>
+			<div class="flex flex-col items-center gap-1 px-5 py-12 text-center">
+				<p class="font-semibold">{t('No matches for this search.')}</p>
+				<Show when={props.hiddenByFilter > 0}>
+					<p class="text-base-content/60 text-sm">
+						{t('Matches hidden by this filter:')} {props.hiddenByFilter}
+					</p>
+				</Show>
 			</div>
 		</Match>
 		<Match when={props.isAttentionFilter}>
@@ -98,6 +121,7 @@ const EmptyList: Component<{ hiddenByFilter: number; isAttentionFilter: boolean 
 export const MatchesPage: Component = () => {
 	const [searchParams, setSearchParams] = useSearchParams<{
 		filter?: string;
+		search?: string;
 		columns?: string;
 	}>();
 
@@ -111,6 +135,17 @@ export const MatchesPage: Component = () => {
 		return filterOption ? t(filterOption.label) : t('A custom filter from the URL is used');
 	};
 
+	const searchText = () => (searchParams.search ?? '').trim().toLowerCase();
+
+	const matchesFound = () => {
+		const text = searchText();
+		return getVisibleMatches()?.filter(
+			(m) =>
+				m.data.teamA.name.toLowerCase().includes(text) ||
+				m.data.teamB.name.toLowerCase().includes(text)
+		);
+	};
+
 	const matchesToShow = () => {
 		const filter = new URLSearchParams(searchParams.filter ?? DEFAULT_FILTER.filter);
 		const wantedStates = filter.get('states')?.split(',') ?? [];
@@ -120,7 +155,7 @@ export const MatchesPage: Component = () => {
 		const isLive = convertToBoolean(filter.get('isLive'));
 		const isStopped = convertToBoolean(filter.get('isStopped'));
 		const needsAttention = convertToBoolean(filter.get('needsAttention'));
-		return getVisibleMatches()?.filter((m) => {
+		return matchesFound()?.filter((m) => {
 			return (
 				(wantedStates.length === 0 || wantedStates.includes(m.data.state)) &&
 				(isLive === undefined || m.data.isLive === isLive) &&
@@ -188,6 +223,16 @@ export const MatchesPage: Component = () => {
 						)}
 					</For>
 				</select>
+				<TextInput
+					type="search"
+					containerClass="w-full sm:w-56"
+					value={searchParams.search ?? ''}
+					onInput={(e) =>
+						setSearchParams({ search: e.currentTarget.value }, { replace: true })
+					}
+					placeholder={t('Search for a team...')}
+					aria-label={t('Search for a team...')}
+				/>
 				<span class="text-base-content/60 text-sm">{filterLabel()}</span>
 				<div class="grow" />
 				<div class="dropdown dropdown-end">
@@ -236,9 +281,10 @@ export const MatchesPage: Component = () => {
 						when={matchesToShow()?.length ? matchesToShow() : undefined}
 						fallback={
 							<EmptyList
+								hasMatches={!!getVisibleMatches()?.length}
+								isSearching={searchText() !== ''}
 								hiddenByFilter={
-									(getVisibleMatches()?.length ?? 0) -
-									(matchesToShow()?.length ?? 0)
+									(matchesFound()?.length ?? 0) - (matchesToShow()?.length ?? 0)
 								}
 								isAttentionFilter={
 									getCurrentFilterOption() === MatchesNeedingAttention
