@@ -106,16 +106,16 @@ describe('saving', () => {
 		const map = getDefined(saved.matchMaps[0]);
 		const stats = getDefined(map.playerStats[0]);
 
-		/** @param maps kills of the players (by their steam id) on each map */
-		const saveMatch = (id: string, steamIds: string[], maps: Record<string, number>[]) => {
+		/** @param maps steam ids and kills of the players on each map */
+		const saveMatch = (id: string, steamIds: string[], maps: [string, number][][]) => {
 			MatchService.save({
 				...saved,
 				id,
 				players: steamIds.map((steamId64) => ({ ...createPlayer(id, null), steamId64 })),
-				matchMaps: maps.map((killsByPlayer, i) => ({
+				matchMaps: maps.map((players, i) => ({
 					...map,
 					name: `${id}-${i}`,
-					playerStats: Object.entries(killsByPlayer).map(([steamId64, kills]) => ({
+					playerStats: players.map(([steamId64, kills]) => ({
 						...stats,
 						steamId64,
 						kills,
@@ -123,9 +123,29 @@ describe('saving', () => {
 				})),
 			});
 		};
-		saveMatch('first', ['1', '2'], [{ 1: 10, 2: 20 }, { 1: 11 }]);
+		// not sorted by steam id: the order must be kept
+		saveMatch(
+			'first',
+			['2', '1'],
+			[
+				[
+					['2', 20],
+					['1', 10],
+				],
+				[['1', 11]],
+			]
+		);
 		saveMatch('empty', [], []);
-		saveMatch('second', ['2', '3'], [{ 2: 30, 3: 40 }]);
+		saveMatch(
+			'second',
+			['3', '2'],
+			[
+				[
+					['3', 40],
+					['2', 30],
+				],
+			]
+		);
 
 		const all = MatchService.getAllMatchesFromDatabase();
 		const getOverview = (id: string) => {
@@ -139,16 +159,16 @@ describe('saving', () => {
 			};
 		};
 		assert.deepEqual(getOverview('first'), {
-			players: ['1', '2'],
+			players: ['2', '1'],
 			maps: [
-				['first-0', ['1', 10], ['2', 20]],
+				['first-0', ['2', 20], ['1', 10]],
 				['first-1', ['1', 11]],
 			],
 		});
 		assert.deepEqual(getOverview('empty'), { players: [], maps: [] });
 		assert.deepEqual(getOverview('second'), {
-			players: ['2', '3'],
-			maps: [['second-0', ['2', 30], ['3', 40]]],
+			players: ['3', '2'],
+			maps: [['second-0', ['3', 40], ['2', 30]]],
 		});
 		// the same as if they are loaded one by one
 		assert.deepEqual(

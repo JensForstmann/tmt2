@@ -210,15 +210,24 @@ const auth = (c: Client, req: Message, payload: AuthRequest) => {
 	sendResponse(c, req, { type: 'ACK' });
 };
 
-const getMatches = (c: Client, req: Message, payload: GetMatchesRequest) => {
-	const allMatches = MatchService.getAll();
+/** Loads only what is needed, because there might be many matches in the database. */
+const loadRequestedMatches = (c: Client, requested: GetMatchesRequest['matches']): IMatch[] => {
+	if (!requested) {
+		// without a login the secret of each match is needed
+		return c.isGlobalAdmin ? MatchService.getAll() : [];
+	}
+	const ids = new Set(requested.map((m) => m.id));
+	return [...ids]
+		.map((id) => MatchService.get(id)?.data ?? MatchService.getMatchFromDatabase(id))
+		.filter((match) => match !== undefined);
+};
 
+const getMatches = (c: Client, req: Message, payload: GetMatchesRequest) => {
 	const matches: IMatch[] = [];
-	for (const match of allMatches) {
+	for (const match of loadRequestedMatches(c, payload.matches)) {
 		const requestEntry = payload.matches?.find((m) => m.id === match.id);
 		const hasAccess = c.isGlobalAdmin || requestEntry?.secret === match.tmtSecret;
-		const wanted = requestEntry !== undefined || !payload.matches;
-		if (hasAccess && wanted) {
+		if (hasAccess) {
 			matches.push(MatchService.hideRconPassword(match, c.isGlobalAdmin));
 			if (!c.isGlobalAdmin) {
 				c.matches.add(match.id);

@@ -4,12 +4,15 @@ import http, { IncomingMessage } from 'node:http';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import {
 	Event,
+	GetMatchesRequest,
+	GetMatchesResponse,
 	IDebugResponse,
 	IManagedGameServer,
 	IMatch,
 	IMatchCreateDto,
 	IPreset,
 	Message,
+	Payload,
 	PingRequest,
 	PingResponse,
 } from '../../common';
@@ -298,6 +301,79 @@ describe('HTTP API', () => {
 			ws.send('x'.repeat(100 * 1024 + 1));
 			assert.equal(await closeCode, 1009);
 			await get('/api/debug');
+		});
+
+		it('only returns the requested matches, without a login only with the correct secret', async () => {
+			/** @param token log in before the request */
+			const requestMatches = async (
+				matches: GetMatchesRequest['matches'],
+				token?: string
+			) => {
+				const ws = new WebSocket(backend.url.replace('http', 'ws') + '/ws');
+				await new Promise((resolve, reject) => {
+					ws.onopen = resolve;
+					ws.onerror = reject;
+				});
+				const request = async (payload: Payload) => {
+					const response = new Promise<Message>((resolve) => {
+						ws.onmessage = (ev) => {
+							const msg = JSON.parse(String(ev.data)) as Message;
+							// there might also be events
+							if (msg.type === 'RESPONSE') {
+								resolve(msg);
+							}
+						};
+					});
+					ws.send(
+						JSON.stringify({ type: 'REQUEST', msgId: 1, payload } satisfies Message)
+					);
+					const { error, payload: responsePayload } = await response;
+					assert.equal(error, undefined);
+					return responsePayload;
+				};
+				try {
+					if (token) {
+						await request({ request: 'AUTH', token });
+					}
+					const response = await request({ request: 'GET_MATCHES', matches });
+					return (response as GetMatchesResponse).matches.map((m) => ({
+						id: m.id,
+						isLive: m.isLive,
+					}));
+				} finally {
+					ws.close();
+				}
+			};
+
+			const first = await createMatch();
+			assert.equal(await getStatus('DELETE', `/api/matches/${first.id}`), 204);
+			const second = await createMatch();
+			const stopped = { id: first.id, isLive: false };
+			const live = { id: second.id, isLive: true };
+			const stoppedEntry = { id: first.id, secret: first.tmtSecret };
+			const liveEntry = { id: second.id, secret: second.tmtSecret };
+			const unknownEntry = { id: 'unknown', secret: 'unknown' };
+
+			assert.deepEqual(await requestMatches([liveEntry, unknownEntry, liveEntry]), [live]);
+			assert.deepEqual(await requestMatches([stoppedEntry, liveEntry]), [stopped, live]);
+			assert.deepEqual(
+				await requestMatches([
+					{ id: first.id },
+					{ id: second.id, secret: first.tmtSecret },
+				]),
+				[]
+			);
+			assert.deepEqual(await requestMatches([]), []);
+			assert.deepEqual(await requestMatches(undefined), []);
+
+			assert.deepEqual(await requestMatches([{ id: first.id }], GLOBAL), [stopped]);
+			assert.deepEqual(await requestMatches([], GLOBAL), []);
+			// also those of the other tests
+			const all = await requestMatches(undefined, GLOBAL);
+			assert.deepEqual(
+				all.filter((m) => m.id === first.id || m.id === second.id),
+				[live, stopped]
+			);
 		});
 	});
 

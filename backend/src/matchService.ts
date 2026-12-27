@@ -1,6 +1,6 @@
 import { generate as shortUuid } from 'short-uuid';
 import { IGameServer, IMatch, IMatchCreateDto } from '../../common';
-import { db } from './database';
+import { db, prepareOnce } from './database';
 import * as DebugLog from './debugLog';
 import * as Events from './events';
 import * as ManagedGameServers from './managedGameServers';
@@ -320,27 +320,21 @@ export const getMatchesByGameServer = (
 };
 
 export const getMatchFromDatabase = (id: string): IMatch | undefined => {
-	const matchRow = db
-		.prepare<{ id: string }, Match.IDbMatch>('SELECT * FROM match WHERE id = :id')
-		.get({ id: id });
+	const matchRow = prepareOnce('SELECT * FROM match WHERE id = :id').get({ id: id }) as
+		Match.IDbMatch | undefined;
 	if (!matchRow) {
 		return undefined;
 	}
-	const matchMapRows = db
-		.prepare<{ matchId: string }, IDbMatchMap>(
-			'SELECT * FROM matchMap WHERE matchId = :matchId ORDER BY "index"'
-		)
-		.all({ matchId: id });
-	const matchPlayerRows = db
-		.prepare<{ matchId: string }, IDbMatchPlayer>(
-			'SELECT * FROM matchPlayer WHERE matchId = :matchId'
-		)
-		.all({ matchId: id });
-	const matchPlayerStats = db
-		.prepare<{ matchId: string }, IDbPlayerStats>(
-			'SELECT * FROM matchPlayerStats WHERE matchId = :matchId ORDER BY mapIndex'
-		)
-		.all({ matchId: id });
+	const matchMapRows = prepareOnce(
+		'SELECT * FROM matchMap WHERE matchId = :matchId ORDER BY "index"'
+	).all({ matchId: id }) as IDbMatchMap[];
+	// ORDER BY rowid: same order as in getAllMatchesFromDatabase, otherwise it's sorted by steam id
+	const matchPlayerRows = prepareOnce(
+		'SELECT * FROM matchPlayer WHERE matchId = :matchId ORDER BY rowid'
+	).all({ matchId: id }) as IDbMatchPlayer[];
+	const matchPlayerStats = prepareOnce(
+		'SELECT * FROM matchPlayerStats WHERE matchId = :matchId ORDER BY mapIndex, rowid'
+	).all({ matchId: id }) as IDbPlayerStats[];
 	return Match.matchFromDb(matchRow, matchMapRows, matchPlayerRows, matchPlayerStats);
 };
 
@@ -349,9 +343,11 @@ export const getAllMatchesFromDatabase = () => {
 	const matchMapRows = db
 		.prepare<[], IDbMatchMap>('SELECT * FROM matchMap ORDER BY "index"')
 		.all();
-	const matchPlayerRows = db.prepare<[], IDbMatchPlayer>('SELECT * FROM matchPlayer').all();
+	const matchPlayerRows = db
+		.prepare<[], IDbMatchPlayer>('SELECT * FROM matchPlayer ORDER BY rowid')
+		.all();
 	const matchPlayerStats = db
-		.prepare<[], IDbPlayerStats>('SELECT * FROM matchPlayerStats ORDER BY mapIndex')
+		.prepare<[], IDbPlayerStats>('SELECT * FROM matchPlayerStats ORDER BY mapIndex, rowid')
 		.all();
 
 	// only once for all matches: searching the rows of each match gets very slow with many matches
