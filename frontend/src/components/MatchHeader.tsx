@@ -28,8 +28,11 @@ export const MatchHeader: Component<{
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
 	const fetcher = createFetcher(() => props.match.tmtSecret);
-	const patchMatch = (dto: IMatchUpdateDto) =>
-		fetcher('PATCH', `/api/matches/${props.match.id}`, dto);
+	const patchMatch = (dto: IMatchUpdateDto) => {
+		fetcher('PATCH', `/api/matches/${props.match.id}`, dto).catch((err: unknown) =>
+			setGlobalErrorMessage(getErrorMessage(err))
+		);
+	};
 	const stop = () => {
 		fetcher('DELETE', `/api/matches/${props.match.id}`)
 			// stopping a live match changes isStopped and isLive, which arrive as events anyway
@@ -37,9 +40,7 @@ export const MatchHeader: Component<{
 			.catch((err: unknown) => setGlobalErrorMessage(getErrorMessage(err)));
 	};
 	const restartElection = () => {
-		patchMatch({ _restartElection: true }).catch((err: unknown) =>
-			setGlobalErrorMessage(getErrorMessage(err))
-		);
+		patchMatch({ _restartElection: true });
 	};
 	// not the address of the browser: it still belongs to the previous page while this one is created
 	const shareLink = () =>

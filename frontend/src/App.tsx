@@ -1,5 +1,5 @@
 import { RouteSectionProps } from '@solidjs/router';
-import { Component, createEffect, createSignal, onCleanup, onMount, untrack } from 'solid-js';
+import { Component, createEffect, createSignal, on, onCleanup, onMount, untrack } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import {
 	AuthRequest,
@@ -16,8 +16,9 @@ import {
 import { AttentionToasts } from './components/AttentionToasts';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { ConnectionBanner } from './components/ConnectionBanner';
-import { ErrorComponent } from './components/ErrorComponent';
+import { ErrorToast } from './components/ErrorToast';
 import { NavBar } from './components/NavBar';
+import { Toasts } from './components/Toasts';
 import { startAttentionAlerts } from './utils/attentionAlert';
 import { getToken, isLoggedIn } from './utils/auth';
 import { onKillFeedEvent } from './utils/killFeed';
@@ -205,6 +206,15 @@ export const App: Component<RouteSectionProps> = (props) => {
 	onMount(updateDarkClasses);
 	startAttentionAlerts();
 
+	// the error belongs to the previous page
+	createEffect(
+		on(
+			() => props.location.pathname,
+			() => setErrorMessage(''),
+			{ defer: true }
+		)
+	);
+
 	// sticky elements below the header need its height, which changes with the connection banner
 	let header!: HTMLElement;
 	onMount(() => {
@@ -266,11 +276,11 @@ export const App: Component<RouteSectionProps> = (props) => {
 				<NavBar />
 				<ConnectionBanner />
 			</header>
-			<main class="container mx-auto px-4 pt-8">
-				<ErrorComponent errorMessage={errorMessage()} />
-				{props.children}
-			</main>
-			<AttentionToasts />
+			<main class="container mx-auto px-4 pt-8">{props.children}</main>
+			<Toasts>
+				<ErrorToast errorMessage={errorMessage()} onClose={() => setErrorMessage('')} />
+				<AttentionToasts />
+			</Toasts>
 			<ConfirmDialog />
 			<footer class="pt-8" />
 		</>
