@@ -23,7 +23,7 @@ websites or others via a REST API and webhooks to send real time notifications.
 - REST API to fully control TMT from another system
 - Webhooks to receive real time updates (see section [Webhooks](#webhooks))
 - Loop Mode (TMT starts over after the match ends, useful for public servers)
-- Web frontend
+- Web frontend (available in English, German and French)
   - create new matches
   - create presets for common match configurations
   - list all matches
@@ -47,46 +47,6 @@ _Example screenshot: Banning a map from the map pool in the ingame chat:_
 
 
 ---
-
-
-
-Table of Contents:
-
-- [TMT - Tournament Match Tracker](#tmt---tournament-match-tracker)
-  - [Getting Started](#getting-started)
-    - [Prerequisites](#prerequisites)
-    - [1. Start TMT](#1-start-tmt)
-    - [2. Log in with the Admin Token](#2-log-in-with-the-admin-token)
-    - [3. Create your first Match](#3-create-your-first-match)
-    - [Ingame Chat Commands](#ingame-chat-commands)
-    - [Docker Tags](#docker-tags)
-    - [Run without Docker Compose](#run-without-docker-compose)
-  - [Configuration](#configuration)
-  - [Match Configuration](#match-configuration)
-    - [Match Properties](#match-properties)
-    - [Maps](#maps)
-    - [Election Steps](#election-steps)
-      - [Map Modes](#map-modes)
-      - [Side Modes](#side-modes)
-      - [Teams (`who`)](#teams-who)
-      - [Rules](#rules)
-      - [Common Election Steps](#common-election-steps)
-    - [RCON Commands](#rcon-commands)
-  - [Integrate TMT into another System](#integrate-tmt-into-another-system)
-    - [1. Get an Access Token](#1-get-an-access-token)
-    - [2. Create a Match](#2-create-a-match)
-    - [3. Follow the Match](#3-follow-the-match)
-    - [4. Update a Match](#4-update-a-match)
-    - [5. Stop a Match](#5-stop-a-match)
-  - [API](#api)
-    - [Webhooks](#webhooks)
-  - [Security / Authentication](#security--authentication)
-    - [global access tokens](#global-access-tokens)
-    - [match specific access tokens](#match-specific-access-tokens)
-    - [Anonymous Access](#anonymous-access)
-  - [Troubleshooting](#troubleshooting)
-- [Development](#development)
-- [Project Status](#project-status)
 
 
 
@@ -138,7 +98,7 @@ services:
 Set the log address: remove the `#` in front of `environment:` and `TMT_LOG_ADDRESS`
 and replace `192.168.1.10` with the address of the machine TMT runs on, as the game server reaches it.
 Without `TMT_LOG_ADDRESS` the log address must be entered for every match
-(see [3. Create your first Match](#3-create-your-first-match)).
+(see [3. Create Your First Match](#3-create-your-first-match)).
 
 Start TMT in this folder:
 
@@ -162,14 +122,14 @@ At the first start TMT generates a random admin token. You can find it
 
 - in the log output, but only of the start which generated it:
   `docker compose logs tmt2` shows a line like `First auto generated access token: 2Mgog6ATqAs495NtUQUsph`
-- in the file `storage/access_tokens.json` (the key of the JSON object, see [global access tokens](#global-access-tokens))
+- in the file `storage/access_tokens.json` (the key of the JSON object, see [Global Access Tokens](#global-access-tokens))
 
 Open the web frontend (http://192.168.1.10:8080),
 choose "Login" in the settings menu in the upper right corner and enter the token.
 
 
 
-### 3. Create your first Match
+### 3. Create Your First Match
 
 Click "Create new Match" on the matches page and enter:
 
@@ -555,7 +515,7 @@ See also [Game Modes](https://developer.valvesoftware.com/wiki/Counter-Strike:_G
 
 
 
-## Integrate TMT into another System
+## Integrate TMT into Another System
 
 This guide shows how a 3rd party system (e.g. a tournament system) can control TMT with the HTTP API.
 The examples use `curl`. TMT is running at `192.168.1.10` and the game server at `192.168.1.20`,
@@ -567,7 +527,7 @@ All endpoints and properties are described in the [API](#api) section.
 ### 1. Get an Access Token
 
 Add an own global access token for your system to the `access_tokens.json` file and restart TMT
-(see [global access tokens](#global-access-tokens)). Send it with every request in the `Authorization` header.
+(see [Global Access Tokens](#global-access-tokens)). Send it with every request in the `Authorization` header.
 
 Check if the token is valid (responds with `204`, or `401` if the token is invalid):
 
@@ -624,7 +584,7 @@ curl -X POST http://192.168.1.10:8080/api/matches \
 TMT connects to the game server and responds with `201` and the created match. Store these properties:
 
 - `id`: needed for all further requests
-- `tmtSecret`: access token for this match only (see [match specific access tokens](#match-specific-access-tokens)).
+- `tmtSecret`: access token for this match only (see [Match Specific Access Tokens](#match-specific-access-tokens)).
   Use it to give somebody full access to only this match in the web frontend:
   `http://192.168.1.10:8080/matches/<id>?secret=<tmtSecret>`
 
@@ -794,7 +754,7 @@ Both are used in client requests in the Authorization header with a "Bearer "-pr
 
 
 
-### global access tokens
+### Global Access Tokens
 
 Global access tokens are persisted in the storage folder in the file `access_tokens.json`.
 
@@ -824,7 +784,7 @@ If the file does not exist at startup a new one with a single auto generated glo
 
 
 
-### match specific access tokens
+### Match Specific Access Tokens
 
 Every match will have a `tmtSecret` property. This can be used in the same way as a global access token.
 
