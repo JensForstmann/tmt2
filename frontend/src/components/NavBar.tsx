@@ -3,6 +3,7 @@ import { Component, For, Match, Show, Switch } from 'solid-js';
 import {
 	SvgCheck,
 	SvgInfo,
+	SvgLanguage,
 	SvgLogin,
 	SvgLogout,
 	SvgNotifications,
@@ -23,7 +24,7 @@ import {
 	setAlertSound,
 } from '../utils/attentionAlert';
 import { isLoggedIn } from '../utils/auth';
-import { t } from '../utils/locale';
+import { localeOptions, localeSetting, setLocale, t } from '../utils/locale';
 import { currentTheme, setTheme } from '../utils/theme';
 
 /** The dropdown stays open as long as it has the focus: close it when a page is opened. */
@@ -133,6 +134,35 @@ export const NavBar: Component = () => {
 											</Show>
 										</a>
 									</li>
+								</ul>
+							</details>
+						</li>
+						<li>
+							<details>
+								<summary>
+									<SvgLanguage />
+									{t('Language')}
+								</summary>
+								<ul>
+									<For
+										each={[
+											{ value: 'system' as const, label: t('System') },
+											...localeOptions,
+										]}
+									>
+										{(option) => (
+											<li>
+												<a onClick={() => setLocale(option.value)}>
+													{option.label}
+													<Show when={localeSetting() === option.value}>
+														<span class="justify-self-end">
+															<SvgCheck />
+														</span>
+													</Show>
+												</a>
+											</li>
+										)}
+									</For>
 								</ul>
 							</details>
 						</li>

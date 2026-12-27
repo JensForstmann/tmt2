@@ -22,6 +22,7 @@ import { Toasts } from './components/Toasts';
 import { startAttentionAlerts } from './utils/attentionAlert';
 import { getToken, isLoggedIn } from './utils/auth';
 import { onKillFeedEvent } from './utils/killFeed';
+import { currentLocale } from './utils/locale';
 import { forgetMatchesNotFound, isMyMatch, myMatches } from './utils/myMatches';
 import { syncServerTime } from './utils/serverTime';
 import { updateDarkClasses } from './utils/theme';
@@ -205,6 +206,11 @@ const loadMatches = (state: 'AUTHED' | 'ANONYMOUS') => {
 export const App: Component<RouteSectionProps> = (props) => {
 	onMount(updateDarkClasses);
 	startAttentionAlerts();
+
+	// e.g. for screen readers and the translation of the browser
+	createEffect(() => {
+		document.documentElement.lang = currentLocale();
+	});
 
 	// the error belongs to the previous page
 	createEffect(
