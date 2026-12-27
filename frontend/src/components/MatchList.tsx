@@ -12,6 +12,7 @@ import { SvgDelete, SvgNavigateNext } from '../assets/Icons';
 import { needsAttention } from '../utils/attentionAlert';
 import { createServerClock, formatDuration } from '../utils/duration';
 import { t } from '../utils/locale';
+import { hasMapScore } from '../utils/mapScore';
 import { mapStateLabel, matchStateLabel } from '../utils/stateLabels';
 
 export const MatchTableColumns = [
@@ -228,14 +229,16 @@ export const MatchList: Component<{
 							)}
 							{cts().MAP_STATE && (
 								<td>
-									<Show when={currentMap(match)}>
+									<Show when={match.state !== 'ELECTION' && currentMap(match)}>
 										{(map) => <MapStatus match={match} map={map()} />}
 									</Show>
 								</td>
 							)}
 							{cts().MAP_SCORE && (
 								<td>
-									<MapScore match={match} />
+									<Show when={hasMapScore(currentMap(match))}>
+										<MapScore match={match} />
+									</Show>
 								</td>
 							)}
 							{cts().GAME_SERVER && (

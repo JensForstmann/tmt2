@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Webhook requests are now canceled if there is no response within 10 seconds. Like all failed webhook requests, they are not repeated.
 - Add indexes to the event tables of the database, so TMT does not get slower with every stored match (e.g. at the start of each round or when opening a match in the frontend).
 - Load the list of all matches much faster if many matches are stored (e.g. 30 instead of 590 milliseconds with 1,000 matches), and no longer load all matches when a single match is opened in the frontend. TMT cannot do anything else during that time.
+- The match list of the frontend no longer shows a map score (0:0) before the current map goes live (e.g. during the election or the warmup), and no map state during the election.
 
 ### Fixed
 

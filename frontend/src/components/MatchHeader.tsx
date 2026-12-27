@@ -13,6 +13,7 @@ import { BASE_PATH } from '../utils/basePath';
 import { copyToClipboard } from '../utils/copyToClipboard';
 import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
+import { hasMapScore } from '../utils/mapScore';
 import { matchStateLabel } from '../utils/stateLabels';
 import { mustConfirm } from '../utils/mustConfirm';
 import { CardMenu } from './CardMenu';
@@ -167,10 +168,13 @@ export const MatchHeader: Component<{
 						<>
 							<span>·</span>
 							<span>
-								{map().name}{' '}
-								<span class="tabular-nums">
-									{map().score.teamA}:{map().score.teamB}
-								</span>
+								{map().name}
+								<Show when={hasMapScore(map())}>
+									{' '}
+									<span class="tabular-nums">
+										{map().score.teamA}:{map().score.teamB}
+									</span>
+								</Show>
 							</span>
 							<Show when={getVisiblePhaseTimer(props.match)}>
 								{(timer) => (
