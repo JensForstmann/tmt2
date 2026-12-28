@@ -11,6 +11,8 @@ TMT is a tool that tracks/watches/observes a Counter-Strike 2 match.
 It will keep track of matches and can interact with 3rd party applications like tournament systems,
 websites or others via a REST API and webhooks to send real time notifications.
 
+**Try the [demo](https://jensforstmann.github.io/tmt2/)**: it runs completely in your browser, with simulated matches.
+
 **FEATURES**
 
 - Fully configure the tournament match beforehand (and edit it after it's created)
