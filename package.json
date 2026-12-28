@@ -11,13 +11,19 @@
 		"frontend"
 	],
 	"scripts": {
-		"start": "npm run start -w backend",
-		"build": "npm run build -w backend && npm run build -w frontend",
 		"dev": "npm run dev -w backend & npm run dev -w frontend",
-		"clean": "prettier '!**/*md' '!backend/src/routes.ts' '!backend/swagger.json' . --write",
-		"prettier-check": "prettier '!**/*md' '!backend/src/routes.ts' '!backend/swagger.json' . --check",
+		"dev:demo": "npm run dev:demo -w frontend --",
+		"build": "npm run build -w backend && npm run build -w frontend",
+		"build:demo": "npm run build:demo -w frontend --",
+		"start": "npm run start -w backend",
+		"test": "npm run test -w backend --",
+		"test:coverage": "npm run test:coverage -w backend --",
+		"test:e2e": "npm run test:e2e -w frontend --",
+		"check": "npm run format:check && npm run check:types && npm run lint",
+		"check:types": "npm run check:types -w backend && npm run check:types -w frontend",
 		"lint": "eslint . --max-warnings 0",
-		"test": "npm run test -w backend"
+		"format": "prettier '!**/*md' '!backend/src/routes.ts' '!backend/swagger.json' . --write",
+		"format:check": "prettier '!**/*md' '!backend/src/routes.ts' '!backend/swagger.json' . --check"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

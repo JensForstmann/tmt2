@@ -35,7 +35,6 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Build
-        working-directory: frontend
         env:
           TMT_DEMO_BASE: ${{ steps.pages.outputs.base_path }}/
           TMT_COMMIT_SHA: ${{ github.sha }}

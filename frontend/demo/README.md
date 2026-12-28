@@ -4,7 +4,7 @@ The web frontend with everything it needs in the browser: no backend, no game se
 
 ## Commands
 
-Run them in the `frontend` folder:
+Run them in the root folder of the repository:
 
 - `npm run dev:demo`: start the demo with hot reload
 - `npm run build:demo`: build the demo into `frontend/demo/dist`

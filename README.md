@@ -870,16 +870,16 @@ Remove the passwords and secrets first: the file contains every RCON command TMT
 # Development
 
 You need Node.js 26. Install the dependencies once with `npm ci` in the root folder
-(backend and frontend are npm workspaces, so one install is enough).
+(backend and frontend are npm workspaces, so one install is enough). Run all commands there, too.
 
 | Command | Description |
 | --- | --- |
 | `npm run dev` | Start the backend (http://localhost:8080) and the frontend (http://localhost:5173) with hot reloading. |
 | `npm test` | Run the backend tests. |
-| `npm run test:e2e -w frontend` | Run the browser tests, need Chrome or Chromium. |
-| `npm run lint`, `npm run prettier-check` | Check the code. |
-| `npm run clean` | Format the code. |
-| `npm run dev:demo -w frontend` | Start the [demo](frontend/demo/README.md), which runs completely in the browser. |
+| `npm run test:e2e` | Run the browser tests, need Chrome or Chromium. |
+| `npm run check` | Check the code: formatting, types and lint rules. |
+| `npm run format` | Format the code. |
+| `npm run dev:demo` | Start the [demo](frontend/demo/README.md), which runs completely in the browser. |
 | `docker build -t tmt2 .` | Build the docker image. |
 
 

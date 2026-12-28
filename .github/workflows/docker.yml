@@ -23,7 +23,7 @@ jobs:
         run: npm ci
 
       - name: Check syntax (prettier)
-        run: npm run prettier-check
+        run: npm run format:check
 
       - name: Check generated files are up to date (tsoa)
         working-directory: backend
@@ -31,40 +31,20 @@ jobs:
           npx tsoa spec-and-routes
           git diff --exit-code src/routes.ts swagger.json
 
-      - name: Type check (backend)
-        working-directory: backend
-        run: npx tsc --noEmit
-
-      - name: Type check (backend tests)
-        working-directory: backend
-        run: npx tsc -p test
-
-      - name: Type check (frontend)
-        working-directory: frontend
-        run: npx tsc --noEmit
-
-      - name: Type check (demo)
-        working-directory: frontend
-        run: npm run check:demo
-
-      - name: Type check (browser tests)
-        working-directory: frontend
-        run: npm run check:e2e
+      - name: Type check
+        run: npm run check:types
 
       - name: Lint (eslint)
         run: npm run lint
 
       - name: Build (demo)
-        working-directory: frontend
-        run: npx vite build -c vite.demo.config.mts
+        run: npm run build:demo
 
       - name: Test (backend)
-        working-directory: backend
         run: npm run test:coverage
 
       # uses the installed Chrome, see frontend/playwright.config.ts
       - name: Test (browser)
-        working-directory: frontend
         run: npm run test:e2e
 
       - name: Upload traces of failed browser tests
