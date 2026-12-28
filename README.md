@@ -96,6 +96,8 @@ services:
     #   - TMT_STORAGE_FOLDER=storage # relative to /app/backend, change "volumes" too
     #   - "TMT_SAY_PREFIX=[TMT] " # quoted, because of the space at the end
     #   - TMT_DEBUG_LOG=false # true: one log file per match in storage/debug-logs
+    #   - PUID=1000 # user and group TMT runs as, the storage folder will belong to them
+    #   - PGID=1000
     volumes:
       - ./storage:/app/backend/storage
     restart: unless-stopped
@@ -266,6 +268,25 @@ TMT is configured with environment variables
 | `TMT_STORAGE_FOLDER` | no | `storage` | Folder where TMT stores its data. A relative path starts at the working directory (docker: `/app/backend`). |
 | `TMT_SAY_PREFIX` | no | `[TMT] ` (with a space at the end) | Ingame prefix of every chat message sent by TMT. |
 | `TMT_DEBUG_LOG` | no | `false` | `true`: writes everything the game servers send to TMT, and TMT's own messages for each match, into `<TMT_STORAGE_FOLDER>/debug-logs/<match id>.log`. For troubleshooting and development. The files are never deleted and can get large (several MB per match). They contain chat messages, Steam IDs and every RCON command, including passwords and the secret of the log address. |
+
+
+
+### User of the Docker Container
+
+These variables only exist in the docker image:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `PUID` | `1000` | ID of the user TMT runs as. |
+| `PGID` | `1000` | ID of the group TMT runs as. |
+
+At every start the storage folder and everything in it is given to this user and group.
+To access the files without `sudo`, use the IDs of your own user (`id -u` and `id -g`).
+
+- `PUID=0` runs TMT as root and doesn't change the owner,
+  e.g. if the storage folder is on a network drive which doesn't allow that.
+- `user:` in the `compose.yaml` (or `--user` for `docker run`) works, too. `PUID` and `PGID` are ignored then,
+  and the storage folder must already be writable for this user.
 
 
 

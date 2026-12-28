@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **BREAKING:** Matches can no longer be created without an access token by default (neither with the HTTP API nor in the frontend), also public presets are only available with one. Set the new environment variable `TMT_ALLOW_ANONYMOUS` to `true` to allow it again. A wrong access token is now always rejected with `401`, even if anonymous access is allowed.
 - **BREAKING:** The docker tag `latest` is now the latest release. Before, it was the latest commit, which now has the tag `dev`. The tag `v2` is no longer updated, use `2` instead (or `3` for this version).
+- TMT no longer runs as root in the docker container, but as user and group `1000`. The storage folder is given to them automatically at the start. Use the new environment variables `PUID` and `PGID` for other IDs, or `PUID=0` to run TMT as root like before (e.g. if the owner of the storage folder cannot be changed, or if `TMT_PORT` is below 1024 and the container uses the network of the host).
 - New design of the frontend, which can now also be used on phones. Before an action is executed which must be confirmed (e.g. stopping a match), it explains what will happen.
 - Move some navbar buttons to a new settings menu in the frontend: Login/logout, theme selection and hyperlink to about page.
 - The match list of the frontend no longer shows a map score (0:0) before the current map goes live (e.g. during the election or the warmup), and no map state during the election.

@@ -10,6 +10,8 @@ services:
     #   - TMT_STORAGE_FOLDER=storage # relative to /app/backend, change "volumes" too
     #   - "TMT_SAY_PREFIX=[TMT] " # quoted, because of the space at the end
     #   - TMT_DEBUG_LOG=false # true: one log file per match in storage/debug-logs
+    #   - PUID=1000 # user and group TMT runs as, the storage folder will belong to them
+    #   - PGID=1000
     volumes:
       - ./storage:/app/backend/storage
     restart: unless-stopped

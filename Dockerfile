@@ -15,6 +15,7 @@ RUN npm run build
 RUN npm ci -w backend --omit=dev
 
 FROM node:26-slim
+ENV NODE_ENV=production
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends tini \
 	&& rm -rf /var/lib/apt/lists/*
@@ -22,6 +23,7 @@ COPY --from=build_image /app/backend/package.json /app/backend/swagger.json /app
 COPY --from=build_image /app/backend/dist /app/backend/dist
 COPY --from=build_image /app/node_modules /app/node_modules
 COPY --from=build_image /app/frontend/dist /app/frontend/dist
+COPY docker-entrypoint.sh /app/
 VOLUME /app/backend/storage
 EXPOSE 8080
 ARG TMT_COMMIT_SHA
@@ -30,4 +32,6 @@ ARG TMT_VERSION
 ENV TMT_VERSION=${TMT_VERSION}
 RUN date -u +"%Y-%m-%dT%H:%M:%SZ" > /app/.TMT_IMAGE_BUILD_TIMESTAMP
 WORKDIR /app/backend
-CMD ["tini", "--", "node", "./dist/backend/src/index.js"]
+# started with sh, so the script doesn't have to be executable
+ENTRYPOINT ["tini", "--", "sh", "/app/docker-entrypoint.sh"]
+CMD ["node", "./dist/backend/src/index.js"]
