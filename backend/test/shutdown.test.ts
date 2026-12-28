@@ -255,4 +255,12 @@ describe('storage', () => {
 		assert.deepEqual(readTestFile(), { value: 2 });
 		assert.deepEqual(getTempFiles(), []);
 	});
+
+	it('is created if the folder does not exist yet', async () => {
+		const storageFolder = path.join(Storage.STORAGE_FOLDER, 'missing', 'storage');
+		const backend = await TestBackend.start(storageFolder);
+		await backend.kill();
+		assert.ok(existsSync(path.join(storageFolder, 'sqlite3.db')));
+		assert.ok(existsSync(path.join(storageFolder, 'access_tokens.json')));
+	});
 });

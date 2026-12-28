@@ -12,8 +12,6 @@ const reset = () => {
 };
 reset();
 
-export const setup = () => undefined;
-
 export const write = (fileName: string, content: unknown) => {
 	files[fileName] = JSON.stringify(content);
 };

@@ -8,11 +8,7 @@ import { getEnv } from './env';
 
 export const STORAGE_FOLDER = getEnv('TMT_STORAGE_FOLDER') ?? 'storage';
 
-export const setup = () => {
-	fs.mkdirSync(STORAGE_FOLDER, {
-		recursive: true,
-	});
-};
+fs.mkdirSync(STORAGE_FOLDER, { recursive: true });
 
 /**
  * Writes the file atomically: first to a temporary file which then replaces the file.

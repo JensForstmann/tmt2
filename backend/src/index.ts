@@ -24,7 +24,6 @@ import * as MatchService from './matchService';
 import { runMigrations } from './migrations/migrations';
 import * as Presets from './presets';
 import { RegisterRoutes } from './routes';
-import * as Storage from './storage';
 import * as WebSocket from './webSocket';
 
 runMigrations();
@@ -98,7 +97,6 @@ const main = () => {
 	if (TMT_DEBUG_LOG) {
 		console.info(`Debug log enabled (TMT_DEBUG_LOG): ${DebugLog.DEBUG_LOG_FOLDER}`);
 	}
-	Storage.setup();
 	Auth.setup();
 	WebSocket.setup(httpServer);
 	ManagedGameServers.setup();
