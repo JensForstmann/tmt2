@@ -55,6 +55,15 @@ jobs:
           path: frontend/test-results
           if-no-files-found: ignore
 
+  demo:
+    needs: test
+    if: ${{ github.event_name == 'push' }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/demo.yml
+
   build:
     needs: test
     runs-on: ubuntu-latest

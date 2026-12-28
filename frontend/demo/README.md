@@ -13,7 +13,7 @@ Set `TMT_DEMO_BASE` when building if the demo isn't hosted at the root of the do
 
 The web server must answer unknown paths with `404.html` (GitHub Pages does that by default) or `index.html`, otherwise reloading a page like `/matches/<id>` doesn't work.
 
-The workflow "Demo (GitHub Pages)" builds and deploys the demo. It must be started manually, and "GitHub Actions" must be selected as source in the Pages settings of the repository.
+Every push to `main` builds and deploys the demo with the workflow "Demo (GitHub Pages)", if the tests pass. It can also be started manually. "GitHub Actions" must be selected as source in the Pages settings of the repository.
 
 ## How it works
 

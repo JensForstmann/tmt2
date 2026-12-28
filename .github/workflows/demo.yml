@@ -1,6 +1,8 @@
 name: Demo (GitHub Pages)
 
 on:
+  # after the tests on every push to main, see docker.yml
+  workflow_call:
   workflow_dispatch:
 
 permissions:
