@@ -9,9 +9,10 @@ export const escapeRconString = (str: string) => {
 /**
  * Removes everything which would end the command: semicolons and line breaks.
  * Quotes are kept, because the message of `say` is not quoted.
+ * Carriage returns are kept, because they are a chat color and don't end the command.
  */
 export const escapeRconSayString = (str: string) => {
-	return str.replace(/[;\r\n]/g, '');
+	return str.replace(/[;\n]/g, '');
 };
 
 /**

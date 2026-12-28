@@ -1,5 +1,4 @@
 import {
-	escapeRconString,
 	getOtherTeamAB,
 	IElection,
 	IElectionStep,
@@ -14,7 +13,7 @@ import {
 } from '../../common';
 import * as commands from './commands';
 import * as Events from './events';
-import { colors, formatMapName } from './gameServer';
+import { colors, formatMapName, formatNegative, formatSide, formatTeamName } from './gameServer';
 import { getDefined } from './getDefined';
 import { HttpError } from './httpError';
 import * as Match from './match';
@@ -219,14 +218,14 @@ const sayWhatIsUp = async (match: Match.Match) => {
 			if (match.data.election.currentAgree.teamA)
 				await Match.say(
 					match,
-					`TEAM ${escapeRconString(match.data.teamA.name)} WANTS TO PLAY ${formatMapName(
+					`TEAM ${formatTeamName(match, 'TEAM_A')} WANTS TO PLAY ${formatMapName(
 						match.data.election.currentAgree.teamA
 					)}`
 				);
 			if (match.data.election.currentAgree.teamB)
 				await Match.say(
 					match,
-					`TEAM ${escapeRconString(match.data.teamB.name)} WANTS TO PLAY ${formatMapName(
+					`TEAM ${formatTeamName(match, 'TEAM_B')} WANTS TO PLAY ${formatMapName(
 						match.data.election.currentAgree.teamB
 					)}`
 				);
@@ -236,9 +235,7 @@ const sayWhatIsUp = async (match: Match.Match) => {
 			if (validTeam)
 				await Match.say(
 					match,
-					`TEAM ${escapeRconString(
-						Match.getTeamByAB(match, validTeam).name
-					)} MUST ${commands.formatFirstIngameCommand('BAN')} A MAP`
+					`TEAM ${formatTeamName(match, validTeam)} MUST ${commands.formatFirstIngameCommand('BAN')} A MAP`
 				);
 			if (!validTeam)
 				await Match.say(
@@ -251,9 +248,7 @@ const sayWhatIsUp = async (match: Match.Match) => {
 			if (validTeam)
 				await Match.say(
 					match,
-					`TEAM ${escapeRconString(
-						Match.getTeamByAB(match, validTeam).name
-					)} MUST ${commands.formatFirstIngameCommand('PICK')} A MAP`
+					`TEAM ${formatTeamName(match, validTeam)} MUST ${commands.formatFirstIngameCommand('PICK')} A MAP`
 				);
 			if (!validTeam)
 				await Match.say(
@@ -268,9 +263,7 @@ const sayWhatIsUp = async (match: Match.Match) => {
 			if (validTeam)
 				await Match.say(
 					match,
-					`TEAM ${escapeRconString(
-						Match.getTeamByAB(match, validTeam).name
-					)} MUST CHOOSE A SIDE FOR MAP ${formatMapName(
+					`TEAM ${formatTeamName(match, validTeam)} MUST CHOOSE A SIDE FOR MAP ${formatMapName(
 						match.data.election.currentStepMap
 					)} (${commands.formatFirstIngameCommand(
 						'CT'
@@ -475,7 +468,7 @@ const onAgreeCommand: commands.CommandHandler = async (e) => {
 			} else {
 				await Match.say(
 					match,
-					`MAP ${formatMapName(map)} SUGGESTED BY ${escapeRconString(team.name)}`
+					`MAP ${formatMapName(map)} SUGGESTED BY ${formatTeamName(match, teamAB)}`
 				);
 				await Match.say(
 					match,
@@ -484,7 +477,7 @@ const onAgreeCommand: commands.CommandHandler = async (e) => {
 				match.log(`${teamAB} (${team.name} - ${player.name}) suggests map ${map}`);
 			}
 		} else {
-			await Match.say(match, `INVALID MAP: ${map}`);
+			await Match.say(match, `${formatNegative('INVALID MAP')}: ${map}`);
 			await sayAvailableMaps(match);
 		}
 	}
@@ -515,11 +508,11 @@ const onBanCommand: commands.CommandHandler = async (e) => {
 				await auto(match);
 				await sayWhatIsUp(match);
 			} else {
-				await Match.say(match, `INVALID MAP: ${map}`);
+				await Match.say(match, `${formatNegative('INVALID MAP')}: ${map}`);
 				await sayAvailableMaps(match);
 			}
 		} else {
-			await Match.say(match, `NOT YOUR TURN!`);
+			await Match.say(match, formatNegative('NOT YOUR TURN!'));
 		}
 	}
 };
@@ -563,11 +556,11 @@ const onPickCommand: commands.CommandHandler = async (e) => {
 				await auto(match);
 				await sayWhatIsUp(match);
 			} else {
-				await Match.say(match, `INVALID MAP: ${map}`);
+				await Match.say(match, `${formatNegative('INVALID MAP')}: ${map}`);
 				await sayAvailableMaps(match);
 			}
 		} else {
-			await Match.say(match, `NOT YOUR TURN!`);
+			await Match.say(match, formatNegative('NOT YOUR TURN!'));
 		}
 	}
 };
@@ -593,13 +586,13 @@ const onTCommand: commands.CommandHandler = async (e) => {
 				match,
 				`${match.data.matchMaps.length}. MAP: ${formatMapName(
 					match.data.election.currentStepMap
-				)} (T-SIDE: ${escapeRconString(team.name)})`
+				)} (${formatSide('T')}-SIDE: ${formatTeamName(match, teamAB, 'T')})`
 			);
 			match.log(`${teamAB} (${team.name} - ${player.name}) picks t side`);
 			await auto(match);
 			await sayWhatIsUp(match);
 		} else {
-			await Match.say(match, `NOT YOUR TURN!`);
+			await Match.say(match, formatNegative('NOT YOUR TURN!'));
 		}
 	}
 };
@@ -625,13 +618,13 @@ const onCtCommand: commands.CommandHandler = async (e) => {
 				match,
 				`${match.data.matchMaps.length}. MAP: ${formatMapName(
 					match.data.election.currentStepMap
-				)} (CT-SIDE: ${escapeRconString(team.name)})`
+				)} (${formatSide('CT')}-SIDE: ${formatTeamName(match, teamAB, 'CT')})`
 			);
 			match.log(`${teamAB} (${team.name} - ${player.name}) picks ct side`);
 			await auto(match);
 			await sayWhatIsUp(match);
 		} else {
-			await Match.say(match, `NOT YOUR TURN!`);
+			await Match.say(match, formatNegative('NOT YOUR TURN!'));
 		}
 	}
 };
@@ -664,7 +657,7 @@ const onRestartCommand: commands.CommandHandler = async (e) => {
 	} else {
 		await Match.say(
 			match,
-			`${escapeRconString(team.name)} WANTS TO RESTART THE ELECTION PROCESS`
+			`${formatTeamName(match, teamAB)} WANTS TO RESTART THE ELECTION PROCESS`
 		);
 
 		await Match.say(
@@ -806,7 +799,7 @@ const autoSide = async (match: Match.Match, currentElectionStep: IElectionStep) 
 				match,
 				`${match.data.matchMaps.length}. MAP: ${formatMapName(
 					match.data.election.currentStepMap
-				)} (CT-SIDE: ${escapeRconString(Match.getTeamByAB(match, 'TEAM_A').name)})`
+				)} (${formatSide('CT')}-SIDE: ${formatTeamName(match, 'TEAM_A', 'CT')})`
 			);
 			await auto(match);
 			return;
@@ -819,7 +812,7 @@ const autoSide = async (match: Match.Match, currentElectionStep: IElectionStep) 
 				match,
 				`${match.data.matchMaps.length}. MAP: ${formatMapName(
 					match.data.election.currentStepMap
-				)} (CT-SIDE: ${escapeRconString(Match.getTeamByAB(match, 'TEAM_B').name)})`
+				)} (${formatSide('CT')}-SIDE: ${formatTeamName(match, 'TEAM_B', 'CT')})`
 			);
 			await auto(match);
 			return;
@@ -833,9 +826,7 @@ const autoSide = async (match: Match.Match, currentElectionStep: IElectionStep) 
 					match,
 					`${match.data.matchMaps.length}. MAP: ${formatMapName(
 						match.data.election.currentStepMap
-					)} (CT-SIDE: ${escapeRconString(
-						Match.getTeamByAB(match, match.data.election.teamX).name
-					)})`
+					)} (${formatSide('CT')}-SIDE: ${formatTeamName(match, match.data.election.teamX, 'CT')})`
 				);
 				await auto(match);
 				return;
@@ -848,9 +839,7 @@ const autoSide = async (match: Match.Match, currentElectionStep: IElectionStep) 
 					match,
 					`${match.data.matchMaps.length}. MAP: ${formatMapName(
 						match.data.election.currentStepMap
-					)} (CT-SIDE: ${escapeRconString(
-						Match.getTeamByAB(match, match.data.election.teamY).name
-					)})`
+					)} (${formatSide('CT')}-SIDE: ${formatTeamName(match, match.data.election.teamY, 'CT')})`
 				);
 				await auto(match);
 				return;
@@ -879,7 +868,7 @@ const autoSide = async (match: Match.Match, currentElectionStep: IElectionStep) 
 			match,
 			`${match.data.matchMaps.length}. MAP: ${formatMapName(
 				match.data.election.currentStepMap
-			)} (RANDOM CT-SIDE: ${escapeRconString(Match.getTeamByAB(match, startAsCtTeam).name)})`
+			)} (RANDOM ${formatSide('CT')}-SIDE: ${formatTeamName(match, startAsCtTeam, 'CT')})`
 		);
 		await auto(match);
 		return;

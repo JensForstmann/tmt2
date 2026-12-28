@@ -1,8 +1,12 @@
-import { IGameServer } from '../../common';
+import { escapeRconString, IGameServer, IPlayer, TTeamAB, TTeamSides } from '../../common';
 import * as Match from './match';
 import { parseMapParts } from './matchMap';
 import { Rcon } from './rcon-client';
 
+/**
+ * Color codes of the ingame chat, there are no others up to 1F.
+ * 0A is a color, too, but the game server cuts off the message of `say` there (line break).
+ */
 export const colors = {
 	white: '\u0001', // #FFFFFF
 	red: '\u0002', // #FF0000
@@ -13,6 +17,11 @@ export const colors = {
 	lightRed: '\u0007', // #FF4141
 	grey: '\u0008', // #C6CBD0
 	lightOrange: '\u0009', // #EDE47B
+	blue: '\u000b', // #5F99D9
+	darkBlue: '\u000c', // #4C6AFF
+	violet: '\u000d', // #8948FF
+	magenta: '\u000e', // #D32DE6
+	softRed: '\u000f', // #EB4C4C
 	orange: '\u0010', // #E4AF3A
 };
 
@@ -130,6 +139,36 @@ export const disconnect = async (match: Match.Match) => {
 	}
 };
 
-export const formatMapName = (mapName: string | null | undefined) => {
-	return colors.grey + parseMapParts(mapName ?? '').external + colors.white;
-};
+/** For chat messages, e.g. `MATCH IS ${formatNegative('PAUSED')}`. */
+const formatColor = (color: string, text: string) => color + text + colors.white;
+
+/** What happened: it goes on, e.g. a team is ready. */
+export const formatPositive = (text: string) => formatColor(colors.lime, text);
+
+/** What happened: it stops (e.g. a pause) or it is not possible (e.g. not your turn). */
+export const formatNegative = (text: string) => formatColor(colors.lightRed, text);
+
+/** @param side `TERRORIST` is the name of the T side in the log of the game server */
+export const formatSide = (side: TTeamSides | 'TERRORIST') =>
+	formatColor(side === 'CT' ? colors.blue : colors.orange, side);
+
+/**
+ * Has the color of the side.
+ *
+ * @param side default: the current side of the team
+ */
+export const formatTeamName = (
+	match: Match.Match,
+	teamAB: TTeamAB,
+	side: TTeamSides = Match.getCurrentCtTeamAB(match) === teamAB ? 'CT' : 'T'
+) =>
+	formatColor(
+		side === 'CT' ? colors.blue : colors.orange,
+		escapeRconString(Match.getTeamByAB(match, teamAB).name)
+	);
+
+export const formatPlayerName = (player: Pick<IPlayer, 'name'>) =>
+	formatColor(colors.lightGreen, escapeRconString(player.name));
+
+export const formatMapName = (mapName: string | null | undefined) =>
+	formatColor(colors.grey, escapeRconString(parseMapParts(mapName ?? '').external));

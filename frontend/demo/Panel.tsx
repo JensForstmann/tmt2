@@ -34,6 +34,11 @@ const COLOR_VALUES: Record<string, string> = {
 	[colors.lightRed]: '#ff4141',
 	[colors.grey]: '#c6cbd0',
 	[colors.lightOrange]: '#ede47b',
+	[colors.blue]: '#5f99d9',
+	[colors.darkBlue]: '#4c6aff',
+	[colors.violet]: '#8948ff',
+	[colors.magenta]: '#d32de6',
+	[colors.softRed]: '#eb4c4c',
 	[colors.orange]: '#e4af3a',
 };
 

@@ -617,6 +617,13 @@ export const getCurrentMatchMap = (match: Match) => {
 	return undefined;
 };
 
+export const getCurrentCtTeamAB = (match: Match): TTeamAB => {
+	const currentMatchMap = getCurrentMatchMap(match);
+	return currentMatchMap
+		? getCurrentTeamSideAndRoundSwitch(currentMatchMap).currentCtTeamAB
+		: 'TEAM_A'; // e.g. during the election, same as in setTeamNames()
+};
+
 export const getTeamByAB = (match: Match, teamAB: TTeamAB): ITeam => {
 	switch (teamAB) {
 		case 'TEAM_A':
@@ -1227,7 +1234,7 @@ const onPlayerSay = async (
 					teamString: teamString,
 				});
 			} else {
-				await say(match, `COMMAND UNKNOWN`);
+				await say(match, GameServer.formatNegative('COMMAND UNKNOWN'));
 			}
 		}
 	}
@@ -1282,10 +1289,7 @@ const checkPlayerTeamAssignment = async (
 	if (!player.team) {
 		return;
 	}
-	const currentMatchMap = getCurrentMatchMap(match);
-	const currentCtTeamAB = currentMatchMap
-		? getCurrentTeamSideAndRoundSwitch(currentMatchMap).currentCtTeamAB
-		: 'TEAM_A';
+	const currentCtTeamAB = getCurrentCtTeamAB(match);
 	const currentTTeamAB = getOtherTeamAB(currentCtTeamAB);
 	if (
 		(teamString === 'TERRORIST' && player.team !== currentTTeamAB) ||
@@ -1296,18 +1300,17 @@ const checkPlayerTeamAssignment = async (
 };
 
 export const sayNotAssigned = async (match: Match, player: IPlayer) => {
-	await say(match, `PLAYER ${escapeRconString(player.name)} NOT ASSIGNED!`);
 	await say(
 		match,
-		`TYPE ${commands.formatFirstIngameCommand('TEAM', 'a')} TO JOIN ${escapeRconString(
-			match.data.teamA.name
-		)}`
+		`PLAYER ${GameServer.formatPlayerName(player)} ${GameServer.formatNegative('NOT ASSIGNED!')}`
 	);
 	await say(
 		match,
-		`TYPE ${commands.formatFirstIngameCommand('TEAM', 'b')} TO JOIN ${escapeRconString(
-			match.data.teamB.name
-		)}`
+		`TYPE ${commands.formatFirstIngameCommand('TEAM', 'a')} TO JOIN ${GameServer.formatTeamName(match, 'TEAM_A')}`
+	);
+	await say(
+		match,
+		`TYPE ${commands.formatFirstIngameCommand('TEAM', 'b')} TO JOIN ${GameServer.formatTeamName(match, 'TEAM_B')}`
 	);
 };
 
@@ -1328,15 +1331,15 @@ const sayWrongTeamOrSide = async (
 		return;
 	}
 
-	const currentTeam = getTeamByAB(match, currentTeamAB);
-	const otherTeam = getTeamByAB(match, getOtherTeamAB(currentTeamAB));
 	await say(
 		match,
-		`PLAYER ${GameServer.colors.lightRed}${escapeRconString(player.name)}${
-			GameServer.colors.white
-		} IS REGISTERED FOR ${escapeRconString(
-			currentTeam.name
-		)} BUT CURRENTLY IN ${currentSite} (${escapeRconString(otherTeam.name)})`
+		`PLAYER ${GameServer.formatPlayerName(player)} IS REGISTERED FOR ${GameServer.formatTeamName(
+			match,
+			currentTeamAB
+		)} BUT CURRENTLY IN ${GameServer.formatSide(currentSite)} (${GameServer.formatTeamName(
+			match,
+			getOtherTeamAB(currentTeamAB)
+		)})`
 	);
 	await say(
 		match,
@@ -1348,35 +1351,24 @@ const sayWrongTeamOrSide = async (
 };
 
 export const sayWhatTeamToJoin = async (match: Match) => {
-	const currentMatchMap = getCurrentMatchMap(match);
-	const currentCtTeamAB = currentMatchMap
-		? getCurrentTeamSideAndRoundSwitch(currentMatchMap).currentCtTeamAB
-		: 'TEAM_A';
+	const currentCtTeamAB = getCurrentCtTeamAB(match);
 	if (currentCtTeamAB === 'TEAM_A') {
 		await say(
 			match,
-			`${escapeRconString(
-				match.data.teamA.name
-			)} MUST JOIN CT AND TYPE ${commands.formatFirstIngameCommand('TEAM', 'a')}`
+			`${GameServer.formatTeamName(match, 'TEAM_A')} MUST JOIN ${GameServer.formatSide('CT')} AND TYPE ${commands.formatFirstIngameCommand('TEAM', 'a')}`
 		);
 		await say(
 			match,
-			`${escapeRconString(
-				match.data.teamB.name
-			)} MUST JOIN T AND TYPE ${commands.formatFirstIngameCommand('TEAM', 'b')}`
+			`${GameServer.formatTeamName(match, 'TEAM_B')} MUST JOIN ${GameServer.formatSide('T')} AND TYPE ${commands.formatFirstIngameCommand('TEAM', 'b')}`
 		);
 	} else {
 		await say(
 			match,
-			`${escapeRconString(
-				match.data.teamB.name
-			)} MUST JOIN CT AND TYPE ${commands.formatFirstIngameCommand('TEAM', 'b')}`
+			`${GameServer.formatTeamName(match, 'TEAM_B')} MUST JOIN ${GameServer.formatSide('CT')} AND TYPE ${commands.formatFirstIngameCommand('TEAM', 'b')}`
 		);
 		await say(
 			match,
-			`${escapeRconString(
-				match.data.teamA.name
-			)} MUST JOIN T AND TYPE ${commands.formatFirstIngameCommand('TEAM', 'a')}`
+			`${GameServer.formatTeamName(match, 'TEAM_A')} MUST JOIN ${GameServer.formatSide('T')} AND TYPE ${commands.formatFirstIngameCommand('TEAM', 'a')}`
 		);
 	}
 };
@@ -1387,14 +1379,17 @@ const onTeamCommand: commands.CommandHandler = async ({ match, player, parameter
 		const forcedTeam = Player.getForcedTeam(match, player.steamId64);
 		const wantedTeam: TTeamAB = firstParameter === 'A' ? 'TEAM_A' : 'TEAM_B';
 		if (forcedTeam && forcedTeam !== wantedTeam) {
-			await say(match, `PLAYER ${escapeRconString(player.name)} CANNOT CHANGE THEIR TEAM`);
+			await say(
+				match,
+				`PLAYER ${GameServer.formatPlayerName(player)} ${GameServer.formatNegative('CANNOT CHANGE THEIR TEAM')}`
+			);
 			return;
 		}
 		player.team = wantedTeam;
 		const team = getTeamByAB(match, player.team);
 		await say(
 			match,
-			`PLAYER ${escapeRconString(player.name)} JOINED TEAM ${escapeRconString(team.name)}`
+			`PLAYER ${GameServer.formatPlayerName(player)} JOINED TEAM ${GameServer.formatTeamName(match, player.team)}`
 		);
 		match.log(`Player ${player.name} joined team ${player.team} (${team.name})`);
 	} else {
@@ -1402,12 +1397,10 @@ const onTeamCommand: commands.CommandHandler = async ({ match, player, parameter
 		if (playerTeam) {
 			await say(
 				match,
-				`PLAYER ${escapeRconString(player.name)} IS IN TEAM ${playerTeam === 'TEAM_A' ? 'A' : 'B'}: ${escapeRconString(
-					playerTeam === 'TEAM_A' ? match.data.teamA.name : match.data.teamB.name
-				)}`
+				`PLAYER ${GameServer.formatPlayerName(player)} IS IN TEAM ${playerTeam === 'TEAM_A' ? 'A' : 'B'}: ${GameServer.formatTeamName(match, playerTeam)}`
 			);
 		} else {
-			await say(match, `PLAYER ${escapeRconString(player.name)} HAS NO TEAM`);
+			await say(match, `PLAYER ${GameServer.formatPlayerName(player)} HAS NO TEAM`);
 		}
 	}
 };

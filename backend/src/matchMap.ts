@@ -15,7 +15,14 @@ import {
 import * as commands from './commands';
 import { db, prepareOnce } from './database';
 import * as Events from './events';
-import { colors, formatMapName } from './gameServer';
+import {
+	colors,
+	formatMapName,
+	formatNegative,
+	formatPlayerName,
+	formatPositive,
+	formatTeamName,
+} from './gameServer';
 import { getDefined } from './getDefined';
 import { HttpError } from './httpError';
 import * as Match from './match';
@@ -67,8 +74,10 @@ export const periodicJob = async (match: Match.Match, matchMap: IMatchMap) => {
 			return;
 		case 'AFTER_KNIFE':
 			if (matchMap.knifeWinner) {
-				const teamName = Match.getTeamByAB(match, matchMap.knifeWinner).name;
-				await Match.say(match, `${escapeRconString(teamName)} WON THE KNIFE`);
+				await Match.say(
+					match,
+					`${formatTeamName(match, matchMap.knifeWinner)} WON THE KNIFE`
+				);
 				await Match.say(match, `PLEASE CHOOSE A SIDE TO START THE MATCH`);
 			}
 			break;
@@ -80,7 +89,7 @@ export const periodicJob = async (match: Match.Match, matchMap: IMatchMap) => {
 		case 'MAP_CHANGE':
 			break;
 		case 'PAUSED':
-			await Match.say(match, `MATCH IS PAUSED`);
+			await Match.say(match, `MATCH IS ${formatNegative('PAUSED')}`);
 			break;
 		case 'PENDING':
 			break;
@@ -145,7 +154,8 @@ export const onRoundEnd = async (
 	const magic = getCurrentTeamSideAndRoundSwitch(matchMap);
 	const winnerTeamAB = winningTeamSide === 'CT' ? magic.currentCtTeamAB : magic.currentTTeamAB;
 	const winnerTeam = Match.getTeamByAB(match, winnerTeamAB);
-	const loserTeam = Match.getTeamByAB(match, getOtherTeamAB(winnerTeamAB));
+	const loserTeamAB = getOtherTeamAB(winnerTeamAB);
+	const loserSide = winningTeamSide === 'CT' ? 'T' : 'CT';
 	const winnerScore = winningTeamSide === 'CT' ? ctScore : tScore;
 	const loserScore = winningTeamSide === 'CT' ? tScore : ctScore;
 
@@ -162,8 +172,11 @@ export const onRoundEnd = async (
 	if (matchMap.state === 'IN_PROGRESS' || matchMap.state === 'PAUSED') {
 		matchMap.score.teamA = magic.currentCtTeamAB === 'TEAM_A' ? ctScore : tScore;
 		matchMap.score.teamB = magic.currentCtTeamAB === 'TEAM_A' ? tScore : ctScore;
-		await Match.say(match, `${escapeRconString(winnerTeam.name)} SCORED (${winnerScore})`);
-		await Match.say(match, `${escapeRconString(loserTeam.name)} (${loserScore})`);
+		// The sides of the finished round: with the new score, the teams might have switched already.
+		const winnerName = formatTeamName(match, winnerTeamAB, winningTeamSide);
+		const loserName = formatTeamName(match, loserTeamAB, loserSide);
+		await Match.say(match, `${winnerName} SCORED (${winnerScore})`);
+		await Match.say(match, `${loserName} (${loserScore})`);
 		match.log(`${winnerTeamAB} (${winnerTeam.name}) scored (CT ${ctScore}:${tScore} T)`);
 		Events.onRoundEnd(match, matchMap, winnerTeam);
 		if (magic.isSideSwitchNextRound) {
@@ -263,9 +276,9 @@ const startMatch = async (match: Match.Match, matchMap: IMatchMap) => {
 
 	// after mp_restartgame
 	Match.runDelayed(match, 11000, 'map start', async () => {
-		await Match.say(match, 'MAP IS LIVE!');
-		await Match.say(match, 'MAP IS LIVE!');
-		await Match.say(match, 'MAP IS LIVE!');
+		await Match.say(match, formatPositive('MAP IS LIVE!'));
+		await Match.say(match, formatPositive('MAP IS LIVE!'));
+		await Match.say(match, formatPositive('MAP IS LIVE!'));
 
 		Events.onMapStart(match, matchMap);
 	});
@@ -351,7 +364,7 @@ export const onMapEnd = async (match: Match.Match, matchMap: IMatchMap) => {
 		const winnerTeam = Match.getTeamByAB(match, winnerTeamAB);
 		await Match.say(
 			match,
-			`${mapNumber}. MAP FINISHED (WINNER: ${escapeRconString(winnerTeam.name)})`
+			`${mapNumber}. MAP FINISHED (WINNER: ${formatTeamName(match, winnerTeamAB)})`
 		);
 		match.log(`${mapNumber}. map finished (winner: ${winnerTeam.name})`);
 	}
@@ -408,7 +421,7 @@ const onRestartCommand: commands.CommandHandler = async (e) => {
 	) {
 		await startKnifeRound(match, matchMap);
 	} else {
-		await Match.say(match, `${escapeRconString(team.name)} WANTS TO RESTART THE KNIFE ROUND`);
+		await Match.say(match, `${formatTeamName(match, teamAB)} WANTS TO RESTART THE KNIFE ROUND`);
 		match.log(`${teamAB} (${team.name} - ${player.name}) wants to restart the knife round`);
 		await Match.say(match, `AGREE WITH ${commands.formatFirstIngameCommand('RESTART')}`);
 	}
@@ -431,7 +444,7 @@ const onReadyCommand: commands.CommandHandler = async (e) => {
 		matchMap.readyTeams.teamB = true;
 	}
 
-	await Match.say(match, `${escapeRconString(team.name)} IS READY`);
+	await Match.say(match, `${formatTeamName(match, teamAB)} IS ${formatPositive('READY')}`);
 	match.log(`${teamAB} (${team.name} - ${player.name}) is ready`);
 
 	if (matchMap.readyTeams.teamA && matchMap.readyTeams.teamB) {
@@ -448,7 +461,7 @@ const onReadyCommand: commands.CommandHandler = async (e) => {
 			matchMap.readyTeams.teamA = false;
 			matchMap.readyTeams.teamB = false;
 			await Match.execRcon(match, 'mp_unpause_match');
-			await Match.say(match, 'CONTINUE MAP');
+			await Match.say(match, formatPositive('CONTINUE MAP'));
 			matchMap.state = 'IN_PROGRESS';
 		}
 	}
@@ -464,7 +477,7 @@ const onUnreadyCommand: commands.CommandHandler = async (e) => {
 	}
 	const { match, teamAB, matchMap, player } = enrichedEvent;
 	const team = Match.getTeamByAB(match, teamAB);
-	await Match.say(match, `${escapeRconString(team.name)} IS NOT READY`);
+	await Match.say(match, `${formatTeamName(match, teamAB)} IS ${formatNegative('NOT READY')}`);
 	match.log(`${teamAB} (${team.name} - ${player.name}) is not ready`);
 	if (teamAB === 'TEAM_A') {
 		matchMap.readyTeams.teamA = false;
@@ -481,10 +494,13 @@ const onPauseCommand: commands.CommandHandler = async (e) => {
 	const { match, player } = e;
 	if (player.team) {
 		const team = Match.getTeamByAB(match, player.team);
-		await Match.say(match, `${escapeRconString(team.name)} PAUSED THE MAP`);
+		await Match.say(
+			match,
+			`${formatTeamName(match, player.team)} ${formatNegative('PAUSED')} THE MAP`
+		);
 		match.log(`${player.team} (${team.name} - ${player.name}) paused the match`);
 	} else {
-		await Match.say(match, `${escapeRconString(player.name)} PAUSED THE MAP`);
+		await Match.say(match, `${formatPlayerName(player)} ${formatNegative('PAUSED')} THE MAP`);
 		match.log(`${player.name} paused the match`);
 	}
 	matchMap.readyTeams.teamA = false;
@@ -502,7 +518,7 @@ const onTacticalCommand: commands.CommandHandler = async (e) => {
 	if (e.teamString !== 'CT' && e.teamString !== 'TERRORIST') {
 		await Match.say(
 			match,
-			`${escapeRconString(player.name)} NEEDS TO BE IN A TEAM TO TAKE A TACTICAL TIMEOUT`
+			`${formatPlayerName(player)} ${formatNegative('NEEDS TO BE IN A TEAM')} TO TAKE A TACTICAL TIMEOUT`
 		);
 		match.log(`${player.name} needs to be in a team to take a tactical timeout`);
 		return;
@@ -516,10 +532,16 @@ const onTacticalCommand: commands.CommandHandler = async (e) => {
 	}
 	if (player.team) {
 		const team = Match.getTeamByAB(match, player.team);
-		await Match.say(match, `${escapeRconString(team.name)} TOOK A TACTICAL TIMEOUT`);
+		await Match.say(
+			match,
+			`${formatTeamName(match, player.team)} TOOK A ${formatNegative('TACTICAL TIMEOUT')}`
+		);
 		match.log(`${player.team} (${team.name} - ${player.name}) took a tactical timeout`);
 	} else {
-		await Match.say(match, `${escapeRconString(player.name)} TOOK A TACTICAL TIMEOUT`);
+		await Match.say(
+			match,
+			`${formatPlayerName(player)} TOOK A ${formatNegative('TACTICAL TIMEOUT')}`
+		);
 		match.log(`${player.name} took a tactical timeout`);
 	}
 };
@@ -538,7 +560,7 @@ const onStayCommand: commands.CommandHandler = async (e) => {
 		return;
 	}
 	const team = Match.getTeamByAB(match, teamAB);
-	await Match.say(match, `${escapeRconString(team.name)} WANTS TO STAY`);
+	await Match.say(match, `${formatTeamName(match, teamAB)} WANTS TO STAY`);
 	match.log(`${teamAB} (${team.name} - ${player.name}) wants to stay`);
 	Events.onKnifeSideChosen(match, matchMap, teamAB);
 	await startMatch(match, matchMap);
@@ -558,7 +580,7 @@ const onSwitchCommand: commands.CommandHandler = async (e) => {
 		return;
 	}
 	const team = Match.getTeamByAB(match, teamAB);
-	await Match.say(match, `${escapeRconString(team.name)} WANTS TO SWITCH SIDES`);
+	await Match.say(match, `${formatTeamName(match, teamAB)} WANTS TO SWITCH SIDES`);
 	match.log(`${teamAB} (${team.name} - ${player.name}) wants to switch sides`);
 	await Match.execRcon(match, 'mp_swapteams');
 	matchMap.startAsCtTeam = getOtherTeamAB(matchMap.startAsCtTeam);
@@ -636,7 +658,10 @@ const enrichEvent = async (e: commands.CommandEvent) => {
 };
 
 const sayOnlyKnifeWinner = async (match: Match.Match) => {
-	await Match.say(match, 'ONLY THE WINNER OF THE KNIFE ROUND CAN CHOOSE THE SIDE!');
+	await Match.say(
+		match,
+		formatNegative('ONLY THE WINNER OF THE KNIFE ROUND CAN CHOOSE THE SIDE!')
+	);
 };
 
 /**

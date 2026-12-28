@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New design of the frontend, which can now also be used on phones. Before an action is executed which must be confirmed (e.g. stopping a match), it explains what will happen.
 - Move some navbar buttons to a new settings menu in the frontend: Login/logout, theme selection and hyperlink to about page.
 - The match list of the frontend no longer shows a map score (0:0) before the current map goes live (e.g. during the election or the warmup), and no map state during the election.
+- The chat messages of TMT are easier to read: names of teams (in the color of their side), players and sides as well as important words (e.g. `READY` and `NOT READY`) now have their own color.
 - When TMT is shut down (e.g. with `docker stop`), it tells the players that the match continues after the restart.
 - Connecting to a game server which cannot be reached now fails after 2 seconds, e.g. when creating a match.
 - Improve WebSocket connection between browser and TMT.
