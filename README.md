@@ -40,11 +40,17 @@ websites or others via a REST API and webhooks to send real time notifications.
   - manage pool of game servers (can be used for new matches)
 - **No server side plugin or mod needed**
 
-_Example screenshot: Live scoreboard of a running map with player stats and the bomb timer:_
+_Example screenshot: The match page in dark and light mode:_
+![Match page in dark and light mode (screenshot)](docs/screenshot-dark-light.png)
+
+_Example screenshot: Live scoreboard of a running map with player stats, weapons, kill feed and the bomb timer:_
 ![Live scoreboard (screenshot)](docs/screenshot-live-scoreboard.png)
 
 _Example screenshot: Banning a map from the map pool in the ingame chat:_
 ![Ban a map (screenshot)](docs/screenshot-ban-map.png)
+
+_Example screenshot: Matches and a running map on a phone:_<br>
+<img src="docs/screenshot-phone.png" alt="Matches and a running map on a phone (screenshot)" width="500">
 
 
 
@@ -141,6 +147,9 @@ Click "Create new Match" on the matches page and enter:
 The map pool and the election steps are prefilled for a best of 1 ("Quick Load" switches to a best of 3),
 see [Match Configuration](#match-configuration) to change them.
 
+_Example screenshot: Creating a best of 1 match on your own game server:_
+![Create a match (screenshot)](docs/screenshot-create-match.png)
+
 The "TMT Log Address" (in the advanced settings) is prefilled with `TMT_LOG_ADDRESS`.
 If `TMT_LOG_ADDRESS` is not set, the address from your browser is prefilled.
 It might not be reachable from the game server, especially if you have opened the web frontend via `localhost`.
@@ -152,13 +161,18 @@ If TMT doesn't react to them see [Troubleshooting](#troubleshooting).
 The match page shows everything about the match, e.g. the scores, the election, the players and the connection info.
 Below that you can read and write in the ingame chat, see the logs and send RCON commands to the game server.
 
-_Example screenshot: Chat, logs and RCON console on the match page (both dark and light mode available):_
+_Example screenshot: Chat, logs and RCON console on the match page:_
 ![Chat, logs and RCON console (screenshot)](docs/screenshot-chat-logs-rcon.png)
 
-Instead of entering the game server for every match, you can add your game servers in the settings menu under "Game Servers".
+The matches page shows all live matches. Use the filter to see finished matches too, and the search to find a team.
+
+_Example screenshot: All matches, one of them needs the attention of an admin:_
+![Match list (screenshot)](docs/screenshot-match-list.png)
+
+Instead of entering the game server for every match, you can add your game servers under "Game Servers" in the navigation bar (on phones in the settings menu).
 If "Use Own Game Server" is not checked when creating a match, TMT chooses a free one.
 
-_Example screenshot: Managed game servers, two of them are used by matches:_
+_Example screenshot: Managed game servers, four of them are used by matches and one is disabled:_
 ![Managed game servers (screenshot)](docs/screenshot-game-servers.png)
 
 
@@ -198,6 +212,9 @@ After the knife round only its winner can select the side.
 Logged-in users are alerted for all matches, others only for the matches which were created or opened in their browser.
 The tab must stay open. The sound is off by default, select one in the settings menu (saved per browser).
 Browsers usually block it until you click or press a key on the page once after loading it.
+
+_Example screenshot: A player has used `.admin`:_
+![Alert after a player used .admin (screenshot)](docs/screenshot-admin-alert.png)
 
 Players need to choose a team with `.team` before they can execute most of the other commands.
 It's not needed for `.pause`, `.tac`, `.admin` and `.version`, or if the Steam ID of the player is already configured for a team.
