@@ -12,6 +12,7 @@ import {
 	Switch,
 } from 'solid-js';
 import { colors } from '../../backend/src/gameServer';
+import { SvgKeyboardArrowDown } from '../src/assets/Icons';
 import { SideBadge } from '../src/components/SideBadge';
 import { resetDemo, skipTime } from './backend';
 import { createDraggable } from './draggable';
@@ -84,6 +85,85 @@ const Feed: Component<{ entry: FeedEntry }> = (props) => (
 		</Switch>
 	</div>
 );
+
+/** Distance to the bottom (px) which still counts as "at the bottom". */
+const BOTTOM_TOLERANCE = 32;
+
+/**
+ * Stays at the bottom, unless the visitor scrolls up to read older lines. Like the ScrollArea of the
+ * frontend, but that one doesn't support that old lines are removed.
+ */
+const FeedArea: Component<{
+	feed: FeedEntry[];
+	/** another one: starts at the bottom again */
+	serverKey: string;
+	ref: (area: { scrollToBottom: () => void }) => void;
+}> = (props) => {
+	let element!: HTMLDivElement;
+	let isFollowing = true;
+	let lastScrollTop = 0;
+	/** New lines arrived while the visitor was reading older ones. */
+	const [hasNewLines, setHasNewLines] = createSignal(false);
+
+	const scrollToBottom = () => {
+		isFollowing = true;
+		setHasNewLines(false);
+		element.scrollTop = element.scrollHeight;
+		lastScrollTop = element.scrollTop;
+	};
+	// eslint-disable-next-line solid/reactivity
+	props.ref({ scrollToBottom });
+
+	const onScroll = () => {
+		const { scrollTop, scrollHeight, clientHeight } = element;
+		if (scrollHeight - scrollTop - clientHeight < BOTTOM_TOLERANCE) {
+			isFollowing = true;
+			setHasNewLines(false);
+		} else if (scrollTop < lastScrollTop) {
+			// only scrolling up stops it: new lines can be added before the event of the last scroll arrives
+			isFollowing = false;
+		}
+		lastScrollTop = scrollTop;
+	};
+
+	// memos, because the props are set again with each tick, even if nothing has changed
+	const serverKey = createMemo(() => props.serverKey);
+	const lastId = createMemo(() => props.feed.at(-1)?.id);
+	createEffect(
+		on([serverKey, lastId], ([key], previous) => {
+			if (isFollowing || key !== previous?.[0]) {
+				scrollToBottom();
+			} else {
+				setHasNewLines(true);
+			}
+		})
+	);
+
+	return (
+		<div class="relative">
+			{/* can be focused to scroll with the keyboard */}
+			<div
+				ref={element}
+				class="rounded-field h-56 overflow-y-auto bg-neutral-900 p-2 font-mono text-xs leading-5 text-neutral-100"
+				role="log"
+				aria-label="Game chat"
+				tabindex="0"
+				onScroll={onScroll}
+			>
+				<For each={props.feed}>{(entry) => <Feed entry={entry} />}</For>
+			</div>
+			<Show when={hasNewLines()}>
+				<button
+					class="btn btn-primary btn-sm absolute bottom-3 left-1/2 -translate-x-1/2 shadow-md"
+					onClick={scrollToBottom}
+				>
+					<SvgKeyboardArrowDown class="h-5" />
+					New messages
+				</button>
+			</Show>
+		</div>
+	);
+};
 
 /** The commands which are useful in the current state of the match. */
 const getCommands = (server: SimServer): string[] => {
@@ -168,9 +248,9 @@ export const DemoPanel: Component<{ isFirstVisit: boolean }> = (props) => {
 	const feed = createMemo<FeedEntry[]>(() => [...(server()?.feed ?? [])]);
 
 	const open = () => {
-		// show the server of the match which is currently opened
+		// show the server of the match which is currently opened, otherwise stay at the first one
 		const matchId = /\/matches\/([^/]+)/.exec(window.location.pathname)?.[1];
-		const current = World.getServers().find((s) => getMatch(s)?.id === matchId);
+		const current = World.getServers().find((s) => getMatch(s)?.id === matchId) ?? server();
 		if (current) {
 			setServerKey(getKey(current));
 		}
@@ -178,13 +258,7 @@ export const DemoPanel: Component<{ isFirstVisit: boolean }> = (props) => {
 		setIsOpen(true);
 	};
 
-	let feedElement: HTMLDivElement | undefined;
-	createEffect(
-		on(
-			() => [feed().at(-1)?.id, isOpen()],
-			() => feedElement?.scrollTo({ top: feedElement.scrollHeight })
-		)
-	);
+	let feedArea: { scrollToBottom: () => void } | undefined;
 
 	const send = (text: string) => {
 		const currentServer = server();
@@ -192,6 +266,7 @@ export const DemoPanel: Component<{ isFirstVisit: boolean }> = (props) => {
 		if (currentServer && currentPlayer && text.trim()) {
 			World.sayAsPlayer(currentServer, currentPlayer, text, isTeamChat());
 			setTick((n) => n + 1);
+			feedArea?.scrollToBottom();
 		}
 	};
 
@@ -299,12 +374,11 @@ export const DemoPanel: Component<{ isFirstVisit: boolean }> = (props) => {
 										)}
 									</For>
 								</select>
-								<div
-									ref={(element) => (feedElement = element)}
-									class="rounded-field h-56 overflow-y-auto bg-neutral-900 p-2 font-mono text-xs leading-5 text-neutral-100"
-								>
-									<For each={feed()}>{(entry) => <Feed entry={entry} />}</For>
-								</div>
+								<FeedArea
+									feed={feed()}
+									serverKey={getKey(server())}
+									ref={(area) => (feedArea = area)}
+								/>
 								<Show
 									when={player()}
 									fallback={<p>The players are joining the server …</p>}

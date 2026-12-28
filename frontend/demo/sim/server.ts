@@ -143,7 +143,7 @@ const log = (server: SimServer, line: string) => {
 	outbox.set(server, lines);
 };
 
-const FEED_LENGTH = 80;
+const FEED_LENGTH = 300;
 const addToFeed = (
 	server: SimServer,
 	kind: FeedEntry['kind'],
