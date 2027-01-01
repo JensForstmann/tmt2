@@ -135,6 +135,36 @@ const DEFAULT_PRESETS: IPreset[] = [
 				},
 				{
 					map: {
+						mode: 'BAN',
+						who: 'TEAM_A',
+					},
+				},
+				{
+					map: {
+						mode: 'BAN',
+						who: 'TEAM_B',
+					},
+				},
+				{
+					map: {
+						mode: 'BAN',
+						who: 'TEAM_A',
+					},
+				},
+				{
+					map: {
+						mode: 'BAN',
+						who: 'TEAM_B',
+					},
+				},
+				{
+					map: {
+						mode: 'BAN',
+						who: 'TEAM_A',
+					},
+				},
+				{
+					map: {
 						mode: 'RANDOM_PICK',
 					},
 					side: {
