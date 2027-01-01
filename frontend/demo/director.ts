@@ -22,13 +22,13 @@ const FREE_SERVERS = 2;
 const MINUTE = 60_000;
 
 const MAP_POOL = [
-	'de_ancient',
-	'de_anubis',
-	'de_dust2',
 	'de_inferno',
 	'de_mirage',
+	'de_dust2',
+	'de_anubis',
 	'de_nuke',
-	'de_vertigo',
+	'de_cache',
+	'de_ancient',
 ];
 
 const ban = (who: 'TEAM_A' | 'TEAM_B'): IElectionStep => ({ map: { mode: 'BAN', who } });

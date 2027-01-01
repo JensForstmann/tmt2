@@ -19,13 +19,13 @@ const DEFAULT_PRESETS: IPreset[] = [
 			},
 			gameServer: null,
 			mapPool: [
-				'de_ancient',
-				'de_anubis',
-				'de_dust2',
 				'de_inferno',
 				'de_mirage',
+				'de_dust2',
+				'de_anubis',
 				'de_nuke',
-				'de_vertigo',
+				'de_cache',
+				'de_ancient',
 			],
 			electionSteps: [
 				{
@@ -110,7 +110,16 @@ const DEFAULT_PRESETS: IPreset[] = [
 				advantage: 0,
 			},
 			gameServer: null,
-			mapPool: ['de_inferno', 'de_nuke', 'de_vertigo'],
+			mapPool: [
+				'de_cbble',
+				'de_inferno',
+				'de_nuke',
+				'de_overpass',
+				'de_vertigo',
+				'de_debris',
+				'de_eldorado',
+				'de_poseidon',
+			],
 			electionSteps: [
 				{
 					map: {

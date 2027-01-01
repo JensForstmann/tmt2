@@ -7,13 +7,13 @@ import { createFetcher } from '../utils/fetcher';
 import { t } from '../utils/locale';
 
 const DEFAULT_MAPS = [
-	'de_ancient',
-	'de_anubis',
 	'de_inferno',
 	'de_mirage',
+	'de_dust2',
+	'de_anubis',
 	'de_nuke',
-	'de_overpass',
-	'de_vertigo',
+	'de_cache',
+	'de_ancient',
 ];
 
 const DEFAULT_RCON_INIT = [
